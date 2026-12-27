@@ -1,0 +1,8 @@
+{
+  "_about": "The booking reader's recorded answers to requests.jsonl, keyed by request id. An entry with \"error\" stands for a model call that failed. Every request and answer is invented.",
+  "REQ-1040": {"outcome": "booked", "postcode": "LE10 3JA", "window_start": "2027-01-18T08:00:00Z", "window_end": "2027-01-18T11:00:00Z"},
+  "REQ-1041": {"outcome": "booked", "postcode": "DE1 3AA", "window_start": "2027-01-19T09:00:00Z", "window_end": "2027-01-19T12:00:00Z"},
+  "REQ-1042": {"outcome": "booked", "postcode": "CV1 2GT", "window_start": "2027-01-18T09:00:00Z", "window_end": "2027-01-18T17:00:00Z"},
+  "REQ-1043": {"error": "the model did not answer within 20 seconds"},
+  "REQ-1044": {"outcome": "hand-over", "postcode": null, "window_start": null, "window_end": null}
+}

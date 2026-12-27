@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Names everyone reads the same way",
+  "description": "Give the booking reader's model call the names of OpenTelemetry's GenAI semantic conventions: the operation, the provider, the model asked for and the model that answered, why the reply stopped, and its tokens, with the error's type when the call fails; and check that a span uses no old or home-made names.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement request_attributes, response_attributes, traced_call and naming_problems in main.py, then run the tests."
+}

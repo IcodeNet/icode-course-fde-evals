@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Spans from Python, tested in memory",
+  "description": "Record every booking request as a trace with the OpenTelemetry SDK: a span for the request, the model call and the booking, with attributes, an event for the legal-documents rule, and a failed model call recorded and marked as an error on its own span, all checked through an in-memory exporter.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement tracer_provider and handle in main.py, then run the tests."
+}

@@ -551,6 +551,309 @@ PLANTED = [
         "    approving = {login.casefold() for login in approvers}\n",
         "    approving = set(approvers)\n",
     ),
+    (
+        "40",
+        "a span is never ended",
+        '                with tracer.start_as_current_span("book delivery") as book:\n'
+        '                    book.set_attribute("acme.booking.postcode", booking.postcode or "")\n',
+        '                book = tracer.start_span("book delivery")\n'
+        '                book.set_attribute("acme.booking.postcode", booking.postcode or "")\n',
+    ),
+    (
+        "40",
+        "an exception is recorded without setting the span's status",
+        "                    call.set_status(Status(StatusCode.ERROR, str(error)))\n",
+        "",
+    ),
+    (
+        "40",
+        "a batch processor, so the spans are not exported when they end",
+        "    provider.add_span_processor(SimpleSpanProcessor(exporter))\n",
+        "    from opentelemetry.sdk.trace.export import BatchSpanProcessor\n\n"
+        "    provider.add_span_processor(BatchSpanProcessor(exporter))\n",
+    ),
+    (
+        "40",
+        "the request's own span is marked as an error when the model fails",
+        '                    booking, reason = HAND_OVER, "reader failed"\n',
+        '                    booking, reason = HAND_OVER, "reader failed"\n'
+        "                    root.set_status(Status(StatusCode.ERROR, str(error)))\n",
+    ),
+    (
+        "40",
+        "the model is asked before the legal-documents rule",
+        "        if LEGAL.search(request.text):\n",
+        "        if LEGAL.search(request.text) and reader(request).outcome:\n",
+    ),
+    (
+        "40",
+        "the service is not named",
+        '    provider = TracerProvider(resource=Resource.create({"service.name": SERVICE}))\n',
+        "    provider = TracerProvider()\n",
+    ),
+    (
+        "42",
+        "tokens are recorded under a home-made name",
+        "        gen_ai.GEN_AI_USAGE_INPUT_TOKENS: reply.usage.input_tokens + cache_read + cache_creation,\n",
+        '        "llm.usage.input_tokens": reply.usage.input_tokens + cache_read + cache_creation,\n',
+    ),
+    (
+        "42",
+        "the requested model is reported as the one that answered",
+        "        gen_ai.GEN_AI_RESPONSE_MODEL: reply.model,\n",
+        "        gen_ai.GEN_AI_RESPONSE_MODEL: MODEL,\n",
+    ),
+    (
+        "42",
+        "the request attributes are set only after the call",
+        ", kind=SpanKind.CLIENT, attributes=request_attributes(MODEL, MAX_TOKENS)\n",
+        ", kind=SpanKind.CLIENT\n",
+    ),
+    (
+        "42",
+        "a failed call has no error.type",
+        "            span.set_attribute(error_attributes.ERROR_TYPE, qualified_name(error))\n",
+        "",
+    ),
+    (
+        "42",
+        "the model call is not a client span",
+        "kind=SpanKind.CLIENT",
+        "kind=SpanKind.INTERNAL",
+    ),
+    (
+        "42",
+        "an old name is accepted",
+        "        if name in OLD_NAMES:\n",
+        "        if name in ():\n",
+    ),
+    (
+        "42",
+        "a missing required name is not reported",
+        '    problems.extend(f"{name} is missing" for name in REQUIRED if name not in attributes)\n',
+        "",
+    ),
+    (
+        "44",
+        "the worker starts a new trace",
+        'start_as_current_span("process booking", context=context, kind=SpanKind.CONSUMER)',
+        'start_as_current_span("process booking", kind=SpanKind.CONSUMER)',
+    ),
+    (
+        "44",
+        "the context is read from the wrong message",
+        '        context = PROPAGATOR.extract(message.get("headers", {}))\n',
+        '        context = PROPAGATOR.extract((queue or [message])[-1].get("headers", {}))\n',
+    ),
+    (
+        "44",
+        "the caller's context is ignored",
+        "    return PROPAGATOR.extract(headers)\n",
+        "    return PROPAGATOR.extract({})\n",
+    ),
+    (
+        "44",
+        "the worker's span is not a consumer span",
+        "kind=SpanKind.CONSUMER",
+        "kind=SpanKind.INTERNAL",
+    ),
+    (
+        "46",
+        "a redacted attribute is still present in an event",
+        "Event(redact_value(event.name), redact_attributes(event.attributes), timestamp=event.timestamp)",
+        "Event(event.name, event.attributes, timestamp=event.timestamp)",
+    ),
+    (
+        "46",
+        "redaction after export",
+        "        self.inner.on_end(copy)\n",
+        "        self.inner.on_end(span)\n",
+    ),
+    (
+        "46",
+        "the status description is not redacted",
+        '"[text]" if span.status.description else None',
+        "span.status.description",
+    ),
+    (
+        "46",
+        "phone numbers are matched before email addresses",
+        '    return PHONE.sub("[phone]", EMAIL.sub("[email]", text))\n',
+        '    return EMAIL.sub("[email]", PHONE.sub("[phone]", text))\n',
+    ),
+    (
+        "46",
+        "a personal attribute is redacted by pattern only",
+        "        if name in PERSONAL:\n",
+        "        if name in PERSONAL and not isinstance(value, str):\n",
+    ),
+    (
+        "46",
+        "the copy loses its trace ids",
+        "            context=span.context,\n            parent=span.parent,\n",
+        "            context=None,\n            parent=None,\n",
+    ),
+    (
+        "48",
+        "a head sampler is promised to keep error traces",
+        "    provider = TracerProvider(sampler=ALWAYS_ON,",
+        "    from opentelemetry.sdk.trace.sampling import TraceIdRatioBased\n\n"
+        "    provider = TracerProvider(sampler=TraceIdRatioBased(rate),",
+    ),
+    (
+        "48",
+        "the exporter's keys are in code",
+        "    return OTLPSpanExporter(session=session)\n",
+        '    return OTLPSpanExporter(\n        endpoint="http://localhost:3000/api/public/otel/v1/traces",\n'
+        '        headers={"Authorization": "Bearer sk-lf-in-code"},\n        session=session,\n    )\n',
+    ),
+    (
+        "48",
+        "hand-overs are kept only at the rate",
+        '    if any((span.attributes or {}).get("acme.booking.outcome") == "hand-over" for span in spans):\n'
+        "        return True\n",
+        "",
+    ),
+    (
+        "48",
+        "the high bits of the trace id are used",
+        "    low: int = spans[0].context.trace_id & LOW_BITS\n",
+        "    low: int = spans[0].context.trace_id >> 64\n",
+    ),
+    (
+        "48",
+        "the redacting processor is left out",
+        "    provider.add_span_processor(TailSampler(RedactingProcessor(SimpleSpanProcessor(exporter)), rate))",
+        "    provider.add_span_processor(TailSampler(SimpleSpanProcessor(exporter), rate))",
+    ),
+    (
+        "46",
+        "the span's name is not redacted",
+        "            name=redact_value(span.name),\n",
+        "            name=span.name,\n",
+    ),
+    (
+        "46",
+        "link attributes are not redacted",
+        "        links = [Link(link.context, redact_attributes(link.attributes)) for link in span.links]\n",
+        "        links = list(span.links)\n",
+    ),
+    (
+        "46",
+        "the copy loses its links",
+        "            links=links,\n",
+        "            links=(),\n",
+    ),
+    (
+        "46",
+        "the copy loses its kind",
+        "            kind=span.kind,\n",
+        "",
+    ),
+    (
+        "46",
+        "an error's message is redacted by pattern only",
+        '    exception_attributes.EXCEPTION_MESSAGE: "[text]",\n',
+        "",
+    ),
+    (
+        "46",
+        "a model call's prompt is redacted by pattern only",
+        '    gen_ai_attributes.GEN_AI_INPUT_MESSAGES: "[text]",\n',
+        "",
+    ),
+    (
+        "46",
+        "the email pattern tries every position",
+        'EMAIL = re.compile(r"(?<![\\w.+-])[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+\\b")',
+        'EMAIL = re.compile(r"\\b[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+\\b")',
+    ),
+    (
+        "42",
+        "cached input tokens are left out",
+        "reply.usage.input_tokens + cache_read + cache_creation,\n        gen_ai.GEN_AI_USAGE_OUTPUT_TOKENS",
+        "reply.usage.input_tokens,\n        gen_ai.GEN_AI_USAGE_OUTPUT_TOKENS",
+    ),
+    (
+        "42",
+        "a removed name is reported as an old name with no replacement",
+        '                problems.append(f"{name} is removed: do not send it")\n',
+        '                problems.append(f"{name} is an old name: use {replacement}")\n',
+    ),
+    (
+        "48",
+        "a trace is exported before its last span ends",
+        "            self.held.setdefault(group, []).append(span)\n",
+        "            self.held.setdefault(group, []).append(span)\n            self.inner.on_end(span)\n",
+    ),
+    (
+        "48",
+        "spans are held by trace id, not by local root",
+        "            group = self.roots.pop(span_id, span_id)\n",
+        "            self.roots.pop(span_id, None)\n            group = span.context.trace_id\n",
+    ),
+    (
+        "48",
+        "spans still open when their group is decided stay in it",
+        "            for open_span in [span_id for span_id, root in self.roots.items() if root == group]:\n"
+        "                del self.roots[open_span]\n",
+        "",
+    ),
+    (
+        "48",
+        "a later part of a trace with a kept part is decided by rate",
+        "            if trace_id in self.kept_traces or keep(spans, self.rate):\n",
+        "            if keep(spans, self.rate):\n",
+    ),
+    (
+        "48",
+        "kept traces are never forgotten",
+        "                while len(self.kept_traces) > MAX_KEPT:\n"
+        "                    self.kept_traces.popitem(last=False)\n",
+        "",
+    ),
+    (
+        "48",
+        "the newest kept trace is forgotten first",
+        "                    self.kept_traces.popitem(last=False)\n",
+        "                    self.kept_traces.popitem()\n",
+    ),
+    (
+        "48",
+        "open spans are never forgotten",
+        "            while len(self.roots) > MAX_OPEN:\n                self.roots.popitem(last=False)\n",
+        "",
+    ),
+    (
+        "48",
+        "spans whose root never ends are held for ever",
+        "if now - (spans[0].end_time or now) > MAX_HOLD_NS]",
+        "if False]",
+    ),
+    (
+        "48",
+        "a group's own spans reset its time limit",
+        "if now - (spans[0].end_time or now) > MAX_HOLD_NS]",
+        "if now - (spans[-1].end_time or now) > MAX_HOLD_NS]",
+    ),
+    (
+        "48",
+        "held spans are dropped at shutdown",
+        "            out = self.decide(list(self.held))\n",
+        "            self.held.clear()\n            out: list[ReadableSpan] = []\n",
+    ),
+    (
+        "46",
+        "a tool call's arguments are redacted by pattern only",
+        '    gen_ai_attributes.GEN_AI_TOOL_CALL_ARGUMENTS: "[text]",\n',
+        "",
+    ),
+    (
+        "42",
+        "the OpenAI conventions' names are called home-made",
+        "        elif name not in GENERAL_NAMES | PROVIDER_NAMES and not name.startswith(OWN):\n",
+        "        elif name not in GENERAL_NAMES and not name.startswith(OWN):\n",
+    ),
 ]
 
 

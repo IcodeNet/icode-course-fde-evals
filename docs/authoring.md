@@ -49,8 +49,14 @@ Every folder ID this course uses, with its learner number. Add a line when a ste
 | `34` | 3.3 | Flaky cases |
 | `36` | 3.4 | The gate in GitHub Actions, and who may move the bar |
 | `39` | 3.5 | Recap: what we learned (Module 3) |
+| `40` | 4.1 | Spans from Python, tested in memory |
+| `42` | 4.2 | Names everyone reads the same way |
+| `44` | 4.3 | One trace across a service and a worker |
+| `46` | 4.4 | What never leaves the customer |
+| `48` | 4.5 | Sampling, and export to Langfuse |
+| `49` | 4.6 | Recap: what we learned (Module 4) |
 
-The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `21`, `23`, `25`, `27`, `28`, `31`, `33`, `35`, `37` and `38` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 4 to 8, which are coming soon; they are reserved here as each module is written.
+The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `21`, `23`, `25`, `27`, `28`, `31`, `33`, `35`, `37`, `38`, `41`, `43`, `45` and `47` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 5 to 8, which are coming soon; they are reserved here as each module is written.
 
 ## Plan the course
 

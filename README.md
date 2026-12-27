@@ -37,7 +37,12 @@ Every lesson connects a concept, the theory with links to official sources, chec
 | 3.3 | Flaky cases | Cases a real model passes only sometimes, set aside with an owner and an end date, never a "never" case | Flaky-case detection and a checked quarantine list | Written |
 | 3.4 | The gate in GitHub Actions, and who may move the bar | The baseline from a push run on the base branch, the decision in the step summary, inconclusive decided by a named owner, and the gate, golden sets, workflows, eval code and recorded outputs changed only by their owners, on their own | A baseline choice, an override check, the gate's exit code and a protected-change check | Written |
 | 3.5 | Recap | What Module 3 solved | | Written |
-| 4 | Tracing in production with OpenTelemetry | Spans, the GenAI naming conventions, context across a service and a worker, redaction, sampling, and export to Langfuse | | Coming soon |
+| 4.1 | Spans from Python, tested in memory | A trace of every request, with a span for the request, the model call and the booking, and a caught failure marked on its own span | A tracer provider and a traced request handler, read through an in-memory exporter | Written |
+| 4.2 | Names everyone reads the same way | The model call under the GenAI convention names: the model asked for and the one that answered, why it stopped, its tokens and the error | Request and response attributes, a traced model call and a naming check | Written |
+| 4.3 | One trace across a service and a worker | The W3C `traceparent` from the caller through the FastAPI service and a queue to the worker | Context read from HTTP headers, written into messages and continued in the worker | Written |
+| 4.4 | What never leaves the customer | Every span redacted at the export boundary: names, contact details and free text replaced, in attributes, events and the status | A redacting span processor | Written |
+| 4.5 | Sampling, and export to Langfuse | Every error and hand-over kept and a share of the rest, decided when the trace ends; the kept traces sent over OTLP with the key in the environment | A tail sampler and an OTLP exporter for Langfuse | Written |
+| 4.6 | Recap | What Module 4 solved | | Written |
 | 5 | Scoring live traffic | Checks on every request, a judge on a sample within a budget, a review queue, and reviewed failures turned into new golden cases | | Coming soon |
 | 6 | Drift and cost alerts | Inputs and scores that move, cost and latency from spans, burn-rate alerts, and alert rules tested as code | | Coming soon |
 | 7 | Evals as the contract | The eval spec, the acceptance run and its report, change control, quality after go-live, and what evals cannot promise | | Coming soon |
@@ -106,7 +111,7 @@ From `course/`:
 | Command | What it does |
 |---|---|
 | `npm run help` | A set-up tutorial in the terminal: shows what is done, explains each step and gives the next command. It changes nothing |
-| `npm run setup` | Installs the engine and the Python environment, with Pydantic, packaging, pytest, uv, ruff and mypy |
+| `npm run setup` | Installs the engine and the Python environment, with Pydantic, packaging, the Anthropic SDK and httpx2, FastAPI, the OpenTelemetry SDK and its OTLP exporter, pytest, uv, ruff and mypy |
 | `npm run doctor` | Checks the engine, Node.js, Python, the packages and the uv, ruff and mypy commands, and says whether Ollama runs |
 | `npm run local-model` | Optional: checks Ollama, starts it, and downloads the course's free model, llama3.2. It installs no program itself |
 | `npm start` | Starts the workshop |

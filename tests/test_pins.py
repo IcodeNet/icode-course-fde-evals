@@ -9,7 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def pinned():
     dependencies = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
-    pins = dict(re.fullmatch(r"([a-z0-9-]+)==([0-9.]+)", dependency).groups() for dependency in dependencies)
+    pins = dict(
+        re.fullmatch(r"([a-z0-9-]+)==([0-9.]+(?:b[0-9]+)?)", dependency).groups() for dependency in dependencies
+    )
     assert len(pins) == len(dependencies), "pin every direct dependency exactly, with =="
     return pins
 
