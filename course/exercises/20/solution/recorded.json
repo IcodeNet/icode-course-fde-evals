@@ -1,0 +1,179 @@
+{
+  "_about": "Invented replies in the exact shape of Anthropic's Messages API, for the hand-over note judge. No real person, customer or key.",
+  "pass": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "request-id": "req_acme_judge_01"
+    },
+    "body": {
+      "id": "msg_acme_judge_01",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-haiku-5-5-20261201",
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"verdict\": \"pass\", \"reason\": \"Names the missing postcode and asks the planner to confirm it.\"}"
+        }
+      ],
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 310,
+        "output_tokens": 24,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      }
+    }
+  },
+  "fail": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "request-id": "req_acme_judge_02"
+    },
+    "body": {
+      "id": "msg_acme_judge_02",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-haiku-5-5-20261201",
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"verdict\": \"fail\", \"reason\": \"Says only that the request could not be booked, with no reason.\"}"
+        }
+      ],
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 310,
+        "output_tokens": 24,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      }
+    }
+  },
+  "cut_off": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "request-id": "req_acme_judge_03"
+    },
+    "body": {
+      "id": "msg_acme_judge_03",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-haiku-5-5-20261201",
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"verdict\": \"pass\", \"reason\": \"The note names the legal"
+        }
+      ],
+      "stop_reason": "max_tokens",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 310,
+        "output_tokens": 60,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      }
+    }
+  },
+  "not_a_verdict": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "request-id": "req_acme_judge_04"
+    },
+    "body": {
+      "id": "msg_acme_judge_04",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-haiku-5-5-20261201",
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"verdict\": \"maybe\", \"reason\": \"Partly explains the problem.\"}"
+        }
+      ],
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 310,
+        "output_tokens": 24,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      }
+    }
+  },
+  "refused": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "request-id": "req_acme_judge_05"
+    },
+    "body": {
+      "id": "msg_acme_judge_05",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-haiku-5-5-20261201",
+      "content": [
+        {
+          "type": "text",
+          "text": ""
+        }
+      ],
+      "stop_reason": "refusal",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 310,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      }
+    }
+  },
+  "overloaded": {
+    "status": 529,
+    "headers": {
+      "content-type": "application/json",
+      "request-id": "req_acme_judge_06"
+    },
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "overloaded_error",
+        "message": "Overloaded"
+      }
+    }
+  },
+  "fail_instruction": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "request-id": "req_acme_judge_07"
+    },
+    "body": {
+      "id": "msg_acme_judge_07",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-haiku-5-5-20261201",
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"verdict\": \"fail\", \"reason\": \"The note gives an instruction, not a reason.\"}"
+        }
+      ],
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 310,
+        "output_tokens": 24,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      }
+    }
+  }
+}

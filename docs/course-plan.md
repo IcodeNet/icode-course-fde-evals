@@ -1,6 +1,6 @@
 # Course plan: Eval gates and production monitoring
 
-Course 5 of the forward deployed AI engineer track, in [Icode Workshop](https://github.com/IcodeNet/Icode-workshop). It follows the shape of the worked examples in [AGENTS.md](../AGENTS.md#plan-a-course-from-these-examples) and the plans of course 1, [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python/blob/main/docs/course-plan.md), and course 2, [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models/blob/main/docs/course-plan.md). Modules 0 and 1 are written; Modules 2 to 8 follow, one PR each.
+Course 5 of the forward deployed AI engineer track, in [Icode Workshop](https://github.com/IcodeNet/Icode-workshop). It follows the shape of the worked examples in [AGENTS.md](../AGENTS.md#plan-a-course-from-these-examples) and the plans of course 1, [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python/blob/main/docs/course-plan.md), and course 2, [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models/blob/main/docs/course-plan.md). Modules 0 to 2 are written; Modules 3 to 8 follow, one PR each.
 
 Every example follows acme-logistics, an invented freight company with depots in the English Midlands, and its AI systems. Every customer, request, consignment, postcode, price and person is made up.
 
@@ -83,19 +83,17 @@ Step 0.1 makes a criterion checkable; step 0.2 shows a golden set that leaks int
 | 1.5 | `18` | How many cases: an interval, not a point | `wilson` (checked against Newcombe's 1998 worked examples), `verdict` (met, not met, not shown) and `cases_needed` | (none: `math`) | The normal interval used; the ends left to rounding on perfect and empty runs; "met" on the point score; a bar of 1 reported as met |
 | 1.6 | `19` | Recap: what we learned | | | |
 
-### Module 2 · LLM judges you have checked
+### Module 2 · LLM judges you have checked (written)
 
 Module 1's checks mark what code can mark. The booking reader's hand-over note to a planner ("why could you not book this?") needs a judge, and step 0.2 shows a judge that passes what planners fail.
 
-| Step | ID | Title | Goal | Libraries | Planted bugs |
+| Step | ID | Title | The learner builds | Libraries | Planted bugs the tests catch |
 |---|---|---|---|---|---|
-| 2.1 | `20` | A judge in Python, on recorded replies | The rubric and strict parsing of the verdict come from AI Agents and Evals 4.1 and are linked, not taught. New here: the judge call through the Anthropic SDK with a structured verdict (pass or fail, a reason, the rubric's version) played by recorded replies, and a reply that is cut off, refused or not in the schema becoming "no verdict", which never counts as a pass. If review finds too little new in it, it folds into step 2.2 | anthropic, httpx2, pydantic | "No verdict" counted as a pass; the rubric's version not recorded with the verdict |
-| 2.2 | `22` | Checking the judge against the customer's experts | A labelled sample from the planners; agreement and Cohen's kappa (AI Agents and Evals 4.2, linked, not re-taught) per slice, the lenient-pass rate with Wilson's interval, and a written decision to accept the judge for each slice or not | pydantic | Agreement over all slices hides a slice where the judge is lenient; unlabelled verdicts counted |
-| 2.3 | `24` | The judge's own regression set | Re-checking when the rubric or model changes is AI Agents and Evals 4.2's advice, linked. New here: catching a provider's model update to the judge (a changed model id or snapshot in the reply) before it changes every score, by replaying the frozen labelled sample and comparing lenient rates per slice | anthropic, httpx2 | A new judge model accepted on its overall agreement while its lenient rate doubles |
-| 2.4 | `26` | What a judge costs, and how to spend less | Verdicts cached by a hash of the rubric, the model and the reply; a cheap check first and the judge only where it is needed; the judge's tokens in course 2's ledger with a daily budget | anthropic, httpx2 | A cache key without the rubric version; the budget checked after the call |
+| 2.1 | `20` | A judge in Python, on recorded replies | `read_verdict` (stop reason first, strict `Verdict`, the rubric version and the answering model recorded), `judge` (error statuses and unreachable services as "no verdict") and `tally` (no verdict counted on its own). The rubric itself is AI Agents and Evals 4.1's, linked | anthropic 2.25.0, httpx2 2.18.2 (course 2's pins) | Stop reason not read; only the first text block read; the requested model recorded instead of the answering one; only rate limits caught; a refused connection not caught; "no verdict" counted as a pass |
+| 2.2 | `22` | Checking the judge against the customer's experts | `slice_counts` (agreement, lenient and harsh on rows both marked), `lenient_rate` (out of the planners' failed notes, with Wilson's interval) and `decide` (a decision in words per slice, by a rule agreed in advance). Kappa is AI Agents and Evals 4.2's, linked | pydantic | Unlabelled rows counted; no verdicts counted; the lenient rate out of all notes; the point rate used instead of the upper end; too few failed notes accepted |
+| 2.3 | `24` | The judge's own regression set | `model_alert` (a reply from a model other than the pinned snapshot), `lenient_by_slice` (on the frozen sample, matched by id) and `regressions` (accepted before, not now) | pydantic | Rows matched by position; no verdicts counted as fails; a slice missing from the new run ignored; a slice the old judge was never accepted on reported; runs with no reply raise the alert |
+| 2.4 | `26` | What a judge costs, and how to spend less | `cache_key` (SHA-256 of rubric version, model, request and note), `cheap_check` (fail on sight) and `judge_all` (check, cache, budget before the call, then the judge) | pydantic | The rubric version left out of the key; the case id in the key; the budget checked without the call's estimate; the budget checked after the call; the estimate added to spending instead of the real cost; a budget refusal cached |
 | 2.5 | `29` | Recap: what we learned | | | |
-
-Position and verbosity bias are taught in AI Agents and Evals 4.3 and linked from step 2.2. The pinned SDK's structured-output request shape is course 2's; which features Ollama's compatible endpoint supports for the free judge is **to check** when step 2.1 is written.
 
 ### Module 3 · Regression gates in CI
 

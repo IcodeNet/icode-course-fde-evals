@@ -27,7 +27,11 @@ Every lesson connects a concept, the theory with links to official sources, chec
 | 1.4 | A versioned set, checked against every prompt | A content hash that changes with any case, and no comparing scores across sets | A canonical set hash, a leak check across prompt versions, and a guarded comparison | Written |
 | 1.5 | How many cases: an interval, not a point | Wilson's interval: met, not met, or not shown, and the cases a bar needs | An interval, a verdict and a set size | Written |
 | 1.6 | Recap | What Module 1 solved | | Written |
-| 2 | LLM judges you have checked | A judge in Python on recorded replies, checked against the customer's experts slice by slice, with its own regression set and a cost limit | | Coming soon |
+| 2.1 | A judge in Python, on recorded replies | A structured verdict with its rubric version and answering model; every failed judge call is "no verdict", never a pass | A judge through the Anthropic SDK, played by recorded replies, and a tally | Written |
+| 2.2 | Checking the judge against the customer's experts | The lenient rate on the planners' failed notes, slice by slice, with an interval and a rule agreed in advance | Per-slice counts, a lenient rate and a written decision per slice | Written |
+| 2.3 | The judge's own regression set | Catch the provider moving the model alias, replay the frozen sample, and refuse a judge that regresses on any slice | A model alert, lenient counts per slice and a regression check | Written |
+| 2.4 | What a judge costs, and how to spend less | Code checks first, a cache keyed by rubric, model and text, and a budget checked before the call | A cache key, a cheap check and a budgeted judge run | Written |
+| 2.5 | Recap | What Module 2 solved | | Written |
 | 3 | Regression gates in CI | pytest as the gate, a paired comparison with the baseline, flaky cases, GitHub Actions, and who may move the bar | | Coming soon |
 | 4 | Tracing in production with OpenTelemetry | Spans, the GenAI naming conventions, context across a service and a worker, redaction, sampling, and export to Langfuse | | Coming soon |
 | 5 | Scoring live traffic | Checks on every request, a judge on a sample within a budget, a review queue, and reviewed failures turned into new golden cases | | Coming soon |

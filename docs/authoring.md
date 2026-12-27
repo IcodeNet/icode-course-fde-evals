@@ -39,8 +39,13 @@ Every folder ID this course uses, with its learner number. Add a line when a ste
 | `16` | 1.4 | A versioned set, checked against every prompt |
 | `18` | 1.5 | How many cases: an interval, not a point |
 | `19` | 1.6 | Recap: what we learned (Module 1) |
+| `20` | 2.1 | A judge in Python, on recorded replies |
+| `22` | 2.2 | Checking the judge against the customer's experts |
+| `24` | 2.3 | The judge's own regression set |
+| `26` | 2.4 | What a judge costs, and how to spend less |
+| `29` | 2.5 | Recap: what we learned (Module 2) |
 
-The free IDs `03`–`08`, `11`, `13`, `15` and `17` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 2 to 8, which are coming soon; they are reserved here as each module is written.
+The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `21`, `23`, `25`, `27` and `28` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 3 to 8, which are coming soon; they are reserved here as each module is written.
 
 ## Plan the course
 

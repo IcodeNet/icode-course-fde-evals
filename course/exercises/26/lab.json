@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "What a judge costs, and how to spend less",
+  "description": "Spend less on the judge without losing a verdict: fail on sight the notes code can fail, reuse a cached verdict keyed by the rubric version, the model and the text, and check a daily budget before every call.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement cache_key, cheap_check and judge_all in main.py, then run the tests."
+}
