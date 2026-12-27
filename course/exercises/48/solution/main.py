@@ -209,8 +209,10 @@ class TailSampler(SpanProcessor):
           ended; and the span's own group, last, when the span is its group's root.
         - The due groups go to self.decide, and what it returns is passed on.
 
-        Within one decision the spans are passed on in the order they ended. Across threads the exporter may receive
-        two decisions' spans in either order, which tracing tools do not mind: they order spans by their times.
+        Within one decision the spans are passed on in the order their on_end calls took the lock, which for spans
+        ending at the same moment on two threads can differ from the order of their end times. Across threads the
+        exporter may receive two decisions' spans in either order. Tracing tools do not mind: they order spans by
+        their times. A keep holds for later parts only while the trace is among the last MAX_KEPT kept traces.
         """
         span_id = span.context.span_id
         with self.lock:

@@ -111,13 +111,12 @@ def test_a_batch_processor_sends_its_spans_when_flushed_and_its_defaults_are_the
     from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
     exporter = InMemorySpanExporter()
-    # A long delay, so the batch thread cannot send on its own while the test looks.
-    processor = BatchSpanProcessor(exporter, schedule_delay_millis=60_000)
+    processor = BatchSpanProcessor(exporter)
     provider = TracerProvider(shutdown_on_exit=False)
     provider.add_span_processor(processor)
     with provider.get_tracer("test").start_as_current_span("queued"):
         pass
-    assert exporter.get_finished_spans() == ()
+    # Only what force_flush guarantees is checked: the batch thread may also send on its own, at any moment.
     assert provider.force_flush()
     assert [span.name for span in exporter.get_finished_spans()] == ["queued"]
     provider.shutdown()

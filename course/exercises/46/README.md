@@ -42,11 +42,13 @@ id: why-boundary
 prompt: Why redact in a span processor in front of the exporter, instead of where each attribute is set?
 options:
   - Because it is faster
-  - Because every span passes through it, whoever made it, so no code has to remember the rule and none can forget it
+  - Because every span passes through it, whoever made it, so the attributes it lists and the patterns it applies hold for all code, libraries included
   - Because attributes cannot be redacted where they are set
-answer: Because every span passes through it, whoever made it, so no code has to remember the rule and none can forget it
+answer: Because every span passes through it, whoever made it, so the attributes it lists and the patterns it applies hold for all code, libraries included
 explanation: >-
-  Libraries and future code set attributes too. One place at the boundary covers them all.
+  Libraries and future code set attributes too, and one place at the boundary covers them. What it cannot cover still
+  needs people: span and event names stay fixed strings, checked by a test, and a new attribute that can hold free
+  text is added to PERSONAL in the same change.
 ```
 
 ```question

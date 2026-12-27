@@ -208,6 +208,19 @@ def test_kept_traces_are_forgotten_oldest_first_past_the_limit(monkeypatch):
     assert sampler.held == {} and sampler.roots == {}
 
 
+def test_a_keep_holds_for_later_parts_only_while_the_trace_is_remembered(monkeypatch):
+    monkeypatch.setattr(main, "MAX_KEPT", 1)
+    tracer, exporter = provider(rate=0)
+    root = tracer.start_span("booking request")
+    late = tracer.start_span("send confirmation", context=trace.set_span_in_context(root))
+    root.set_attribute("acme.booking.outcome", "hand-over")
+    root.end()
+    request_trace(tracer, "hand-over")  # a second kept trace pushes the first out of kept_traces
+    late.end()
+    names = [item.name for item in exporter.get_finished_spans()]
+    assert names[0] == "booking request" and "send confirmation" not in names
+
+
 def test_spans_started_and_never_ended_are_forgotten_past_the_limit(monkeypatch):
     monkeypatch.setattr(main, "MAX_OPEN", 5)
     provider_ = tracer_provider(InMemorySpanExporter(), rate=0)
