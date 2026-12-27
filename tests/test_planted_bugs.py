@@ -843,6 +843,12 @@ PLANTED = [
         "            self.held.clear()\n            out: list[ReadableSpan] = []\n",
     ),
     (
+        "48",
+        "a flush stops at the sampler and leaves the inner processor's queue unsent",
+        "        self.decide_all()\n        return self.inner.force_flush(timeout_millis)\n",
+        "        self.decide_all()\n        return True\n",
+    ),
+    (
         "46",
         "a tool call's arguments are redacted by pattern only",
         '    gen_ai_attributes.GEN_AI_TOOL_CALL_ARGUMENTS: "[text]",\n',

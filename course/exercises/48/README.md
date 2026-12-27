@@ -26,13 +26,29 @@ A head sampler that drops a trace drops it whole: its spans are never recorded, 
 | An error or a hand-over under a local root, ending before it | The whole group is kept |
 | A second local root of the same trace, with a hand-over, after the first was dropped by rate | It is kept: each local root is decided on its own |
 | A later part of a trace that already has a kept part, including a span that ends after its own root was dropped | It is kept, so the trace is as complete as possible |
-| A span that ends after its group was decided, such as background work the request started | It is a group of its own: dropped by rate like the rest of its trace, unless it is an error or a hand-over, or its trace has a kept part. A drop can become a keep. A keep holds for later parts while the trace is among the last `MAX_KEPT` kept traces; after that, a later ordinary part is decided by rate like any other |
+| A span that ends after its group was decided, such as background work the request started | It is a group of its own: dropped by rate like the rest of its trace, unless it is an error or a hand-over, or its trace has a kept part. A drop can become a keep |
 | A group whose root has not ended after 60 seconds | Decided at the next span end, with what it holds |
 | Spans still waiting when the provider is flushed or shut down | Every waiting group is decided, so an error under a root that never ends is still sent |
 
+A kept part keeps the later parts of its trace only while the trace is among the last `MAX_KEPT` kept traces (see **Memory** below). After that, a later ordinary part is decided by rate like any other.
+
 What it cannot bring back is a span already dropped: when a late error is kept after its group was dropped, the spans dropped with the first decision are gone, and the trace shows the error without them.
 
-**Memory, threads and time.** Spans end on whichever thread ends them, so `on_end` holds the span and decides what is due under one lock: otherwise a child ending on another thread could be held just after its root's group was decided, and stay held. It passes spans on after letting the lock go, so a slow exporter never holds up other threads; within one decision the spans go in the order their `on_end` calls took the lock, which for spans ending at the same moment on two threads can differ from the order of their end times, and across threads two decisions may reach the exporter in either order, which tracing tools do not mind, because they order spans by their times. Three limits keep memory bounded however long the service runs: the kept traces remembered for later parts, at most `MAX_KEPT`, 10,000, which at a rate of 10% with a few percent of hand-overs is well over a week of acme-logistics' traffic; the open spans whose local root it remembers, at most `MAX_OPEN`, 10,000, so a span started and never ended is forgotten; and the time a group may wait, `MAX_HOLD_NS`, 60 seconds. The wait is measured by the spans' own end times, not by a clock, so tests can set them: a group is decided at the first span end, its own spans' included, after its first span has waited 60 seconds. `force_flush` and `shutdown` decide every waiting group first, so nothing waiting is lost when the process ends.
+A flush decides every waiting group at once, including the groups of requests still running on other threads, so call `force_flush` when the work has stopped, not on a timer while requests run. Flushed early, an open hand-over request's earlier spans are dropped by rate, and its root, ending later, is kept on its own.
+
+**Threads.** Spans end on whichever thread ends them, so `on_end` holds the span and decides what is due under one **lock** (a `threading.Lock`, which lets one thread at a time run the code inside it). Without it, a child ending on another thread could be held just after its root's group was decided, and stay held for ever. `on_end` passes the kept spans on after it lets the lock go, so a slow exporter never holds up other threads.
+
+**Order.** Within one decision, the spans go on in the order their `on_end` calls took the lock. For spans that end at the same moment on two threads, that can differ from the order of their end times. Across threads, two decisions may reach the exporter in either order. Tracing tools do not mind, because they order spans by their start and end times.
+
+**Memory.** Three limits keep memory bounded however long the service runs:
+
+- `MAX_KEPT`, 10,000: the kept traces remembered, so their later parts are kept too. At a rate of 10% with a few percent of hand-overs, that is well over a week of acme-logistics' traffic. The trace kept first is forgotten first.
+- `MAX_OPEN`, 10,000: the open spans whose local root it remembers. A span started and never ended is forgotten once 10,000 newer spans have started.
+- `MAX_HOLD_NS`, 60 seconds (written in nanoseconds, the unit of span times): how long a group may wait for its root. The wait is measured by the spans' own end times, not by a clock, so tests can set them. A group is decided at the first span end, its own spans' included, after its first span has waited 60 seconds.
+
+For clarity, this sampler reads its maps in full: `decide` looks through every open span in `roots`, and `on_end` looks through every waiting group. Under the lock, that work grows with the number of requests running at once. At acme-logistics' traffic it does not matter, but a production sampler (or the Collector below) keeps an index instead, such as each group's open spans, and stops at the first waiting group that is not yet due.
+
+**Flush and shutdown.** `force_flush` and `shutdown` decide every waiting group first, so a span waiting in the sampler is not lost when the process ends. A span that ends while the provider is shutting down can still be lost: the sampler may have decided it just before, and the SDK's own `SimpleSpanProcessor` and `BatchSpanProcessor` drop any span that reaches them after shutdown. That is true of every OpenTelemetry processor, so shut the provider down after the work has stopped.
 
 **The same choice everywhere.** For the rest, `keep` reads the lowest 64 bits of the trace id, which are random, and keeps the trace when they fall below `rate × 2⁶⁴`, as the pinned SDK's `TraceIdRatioBased` does. A random number would also keep about 10%, but two processes holding parts of the same trace would choose differently. The trace id gives them the same answer. (Newer OpenTelemetry specifications sample on the lowest 56 bits, the part that the W3C random flag of step 4.3 promises is random; the pinned Python SDK still reads 64.)
 
@@ -120,7 +136,7 @@ cd .workshop/tracks/python/playgrounds/48   # this step's folder: 48 is step 4.5
 python main.py
 ```
 
-It makes 42 traces, 40 booked and 2 handed over, one of them with a failed model call, and says how many it kept: about four of the booked ones, and both hand-overs. With the two variables above set and Langfuse running, it sends the kept traces there instead, redacted, and shuts the provider down before it ends, so nothing waiting is lost.
+It makes 42 traces, 40 booked and 2 handed over, one of them with a failed model call, and says how many it kept: about four of the booked ones, and both hand-overs. With the two variables above set and Langfuse running, it sends the kept traces there instead, redacted. It shuts the provider down after the last request, so no span waiting in the sampler is lost.
 
 ## Recap and next
 

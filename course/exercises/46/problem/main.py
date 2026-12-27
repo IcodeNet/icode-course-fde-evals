@@ -1,6 +1,7 @@
 """Step 4.4: no phone number or email address leaves the service in any text a span holds, and no name or message
 text leaves in the attributes listed in PERSONAL. Span and event names are fixed strings chosen in code, never
-customer data; the patterns are only a safety net for them.
+customer data; the patterns are only a safety net for them. The span's resource and instrumentation scope are passed
+on as they are: code sets them when the provider and the tracer are made, never a request.
 
 Spans carry what the code puts on them, and code written by anyone puts personal details there: the request's text in
 an attribute, a phone number in a hand-over note, an email address in an exception's message. RedactingProcessor sits
