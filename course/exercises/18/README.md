@@ -18,7 +18,7 @@ half   = z / (1 + z²/n) × √( p(1 − p)/n + z²/(4n²) )
 interval = centre − half  to  centre + half
 ```
 
-On a perfect run of n cases its lower end is n / (n + z²): 72% for 10 cases, 94% for 60. [Newcombe's 1998 comparison of seven methods for one proportion](https://doi.org/10.1002/%28SICI%291097-0258%2819980430%2917%3A8%3C857%3A%3AAID-SIM777%3E3.0.CO%3B2-E) in *Statistics in Medicine* recommends it over the simple formula, and its worked examples are this step's tests ([background: binomial proportion confidence intervals](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval)).
+On a perfect run of n cases its lower end is n / (n + z²): 72% for 10 cases, 94% for 60. Newcombe's 1998 comparison of seven methods for one proportion recommends it over the simple formula, and its worked examples are this step's tests (Newcombe, R. G. (1998), "Two-sided confidence intervals for the single proportion: comparison of seven methods", *Statistics in Medicine* 17(8), 857–872, DOI `10.1002/(SICI)1097-0258(19980430)17:8<857::AID-SIM777>3.0.CO;2-E`) ([background: binomial proportion confidence intervals](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval)).
 
 **Three answers, not two.**
 
