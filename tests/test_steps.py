@@ -1,0 +1,151 @@
+"""The shape of every step: shared tests and given files, starters that say "Not implemented", module blocks and
+recaps, sizes, costs, and no secrets."""
+
+import ast
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+EXERCISES = ROOT / "course" / "exercises"
+HANDS_ON = sorted(path.name for path in EXERCISES.iterdir() if (path / "problem" / "test_main.py").exists())
+# Each file in a step stays under this size, so the workshop's editor and the engine's checks handle it.
+MAX_FILE_BYTES = 100_000
+# Text that looks like a real key: Anthropic keys start "sk-ant-", OpenAI keys "sk-", Langfuse keys "sk-lf-" or
+# "pk-lf-", and then a long run of letters and digits. Placeholders in tests are short on purpose.
+KEY_PATTERN = re.compile(r"(?:sk|pk)-(?:ant-|proj-|lf-)?[A-Za-z0-9_-]{24,}")
+
+
+def course():
+    return json.loads((ROOT / "course" / "course.json").read_text(encoding="utf-8"))
+
+
+def listed_steps():
+    return [step for module in course()["modules"] for exercise in module["exercises"] for step in exercise["steps"]]
+
+
+def lab(step):
+    return json.loads((EXERCISES / step / "lab.json").read_text(encoding="utf-8"))
+
+
+def test_every_listed_step_that_is_not_a_recap_has_tests():
+    recaps = [step for step in listed_steps() if lab(step).get("isRecap")]
+    assert sorted(set(listed_steps()) - set(recaps)) == HANDS_ON
+
+
+def test_each_module_owns_its_block_of_ids_and_ends_with_its_recap():
+    for number, module in enumerate(course()["modules"]):
+        assert module["title"].startswith(f"Module {number} · "), module["title"]
+        steps = [step for exercise in module["exercises"] for step in exercise["steps"]]
+        if not steps:
+            # A module that is not written yet is listed with no steps, and says so in its title.
+            assert module["title"].endswith("(planned)"), module["title"]
+            continue
+        assert not module["title"].endswith("(planned)"), module["title"]
+        assert all(step[0] == str(number) for step in steps), module["title"]
+        assert steps == sorted(steps) and steps[-1] == f"{number}9", module["title"]
+        assert lab(steps[-1]).get("isRecap") is True
+
+
+def test_planned_modules_come_after_every_written_one():
+    written = [bool(module["exercises"]) for module in course()["modules"]]
+    assert written == sorted(written, reverse=True)
+
+
+@pytest.mark.parametrize("step", HANDS_ON)
+def test_problem_and_solution_share_their_tests_and_given_files(step):
+    problem, solution = EXERCISES / step / "problem", EXERCISES / step / "solution"
+    assert sorted(path.name for path in problem.iterdir() if path.is_file()) == sorted(
+        path.name for path in solution.iterdir() if path.is_file()
+    )
+    for path in problem.iterdir():
+        if path.is_file() and path.name != "main.py":
+            assert path.read_bytes() == (solution / path.name).read_bytes(), f"{step}: {path.name}"
+
+
+@pytest.mark.parametrize("step", HANDS_ON)
+def test_every_starter_function_says_not_implemented(step):
+    source = (EXERCISES / step / "problem" / "main.py").read_text(encoding="utf-8")
+    names = re.findall(r'raise NotImplementedError\("Not implemented: (\w+)"\)', source)
+    assert names
+    for name in names:
+        assert f"def {name}(" in source
+
+
+@pytest.mark.parametrize("step", HANDS_ON)
+def test_starter_and_solution_differ_only_inside_the_functions_to_write(step):
+    # Everything given (models, loaders, data, the functions written for the learner) is the same in both.
+    def outside(path):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        starter = (EXERCISES / step / "problem" / "main.py").read_text(encoding="utf-8")
+        todo = set(re.findall(r'raise NotImplementedError\("Not implemented: (\w+)"\)', starter))
+        return [ast.dump(node) for node in tree.body if not (isinstance(node, ast.FunctionDef) and node.name in todo)]
+
+    assert outside(EXERCISES / step / "problem" / "main.py") == outside(EXERCISES / step / "solution" / "main.py")
+
+
+def test_every_file_in_a_step_is_under_the_size_limit():
+    for path in EXERCISES.rglob("*"):
+        if path.is_file() and not any(part.startswith((".", "__")) for part in path.relative_to(EXERCISES).parts):
+            assert path.stat().st_size < MAX_FILE_BYTES, path.relative_to(ROOT)
+
+
+def test_the_key_pattern_finds_a_key_and_not_a_placeholder():
+    assert KEY_PATTERN.search("sk-ant-" + "a1B2" * 8)
+    assert KEY_PATTERN.search("pk-lf-" + "a1B2" * 8)
+    assert not KEY_PATTERN.search("sk-ant-test-0000")
+
+
+def test_no_file_holds_something_that_looks_like_a_real_key():
+    for folder in ("course/exercises", "docs", "tests"):
+        for path in (ROOT / folder).rglob("*"):
+            if path.is_file() and path.suffix in {".py", ".json", ".jsonl", ".md", ".ini", ".toml"}:
+                assert not KEY_PATTERN.search(path.read_text(encoding="utf-8")), path.relative_to(ROOT)
+
+
+CLIENTS = {"Anthropic", "AsyncAnthropic", "OpenAI", "AsyncOpenAI", "Langfuse"}
+
+
+def clients_that_can_reach_out(source):
+    """Each SDK client built without both an explicit key and a fake transport: such a client looks for keys on the
+    computer and talks to the real service. Langfuse takes its keys as public_key and secret_key."""
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Call):
+            name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", None)
+            keywords = {keyword.arg for keyword in node.keywords}
+            key = {"api_key"} if name != "Langfuse" else {"public_key", "secret_key"}
+            if name in CLIENTS and not (key | {"http_client"}) <= keywords:
+                found.append(f"{name} on line {node.lineno}")
+    return found
+
+
+def test_the_client_check_finds_a_client_with_no_fake_key_or_transport():
+    assert clients_that_can_reach_out("import anthropic\nanthropic.Anthropic()") == ["Anthropic on line 2"]
+    assert clients_that_can_reach_out("OpenAI(api_key='test-key-not-real')") == ["OpenAI on line 1"]
+    assert clients_that_can_reach_out("AsyncAnthropic(api_key='k', http_client=fake)") == []
+    assert clients_that_can_reach_out("Langfuse()") == ["Langfuse on line 1"]
+
+
+def test_a_step_that_can_reach_a_real_service_says_it_can_cost_money():
+    # A step whose code reads a provider's key from the environment, or builds a client that can find one itself,
+    # declares "paid-optional", so the workshop shows a notice before anything is called.
+    for step in HANDS_ON:
+        for variant in ("problem", "solution"):
+            for path in sorted((EXERCISES / step / variant).glob("*.py")):
+                source = path.read_text(encoding="utf-8")
+                reads_a_key = re.search(r"environ(?:\.get)?\(?\[?[\"'](?:ANTHROPIC|OPENAI|LANGFUSE)_[A-Z_]+", source)
+                reaches_out = reads_a_key or clients_that_can_reach_out(source)
+                if reaches_out:
+                    cost = lab(step).get("cost")
+                    kind = cost.get("kind") if isinstance(cost, dict) else cost
+                    assert kind == "paid-optional", f"{step} {variant}/{path.name}: {reaches_out}"
+
+
+def test_the_opening_has_its_three_paragraphs_in_both_places():
+    for path in (EXERCISES / "01" / "README.md", EXERCISES / "README.md"):
+        text = path.read_text(encoding="utf-8")
+        for start in ("**The goal.**", "**The main terms.**", "**Where this course fits.**"):
+            assert start in text, f"{path.relative_to(ROOT)}: {start}"

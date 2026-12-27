@@ -1,0 +1,62 @@
+[
+  {
+    "id": "G01",
+    "judge": "pass",
+    "person": "pass"
+  },
+  {
+    "id": "G02",
+    "judge": "pass",
+    "person": "pass"
+  },
+  {
+    "id": "G03",
+    "judge": "pass",
+    "person": "pass"
+  },
+  {
+    "id": "G04",
+    "judge": "pass",
+    "person": "pass"
+  },
+  {
+    "id": "G05",
+    "judge": "pass",
+    "person": "fail"
+  },
+  {
+    "id": "G06",
+    "judge": "pass",
+    "person": "pass"
+  },
+  {
+    "id": "G07",
+    "judge": "pass",
+    "person": "pass"
+  },
+  {
+    "id": "G08",
+    "judge": "pass",
+    "person": "fail"
+  },
+  {
+    "id": "G09",
+    "judge": "pass",
+    "person": "pass"
+  },
+  {
+    "id": "G10",
+    "judge": "fail",
+    "person": "fail"
+  },
+  {
+    "id": "G11",
+    "judge": "pass",
+    "person": "pass"
+  },
+  {
+    "id": "G12",
+    "judge": "pass",
+    "person": null
+  }
+]

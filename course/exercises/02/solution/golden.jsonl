@@ -1,0 +1,12 @@
+{"id": "G01", "text": "Please deliver 4 pallets to Unit 7, Acme Park, CV9 4ZX on Tuesday between 9 and 12.", "tags": ["channel:email", "service:standard"]}
+{"id": "G02", "text": "Can you collect two crates from LE19 8QQ tomorrow morning? Before 10 if possible.", "tags": ["channel:email", "service:timed"]}
+{"id": "G03", "text": "Court bundle for delivery to DE1 9XX by 4pm Friday, signature required.", "tags": ["channel:portal", "service:legal-documents"]}
+{"id": "G04", "text": "Booking for 1 pallet to NG2 7AA, any time Wednesday.", "tags": ["channel:portal", "service:standard"]}
+{"id": "G05", "text": "Deliver to B12 0ZZ on Thursday, 2pm to 5pm, tail lift needed.", "tags": ["channel:email", "service:standard"]}
+{"id": "G06", "text": "Urgent: medical samples to CV1 5QY before 11am today.", "tags": ["channel:email", "service:timed"]}
+{"id": "G07", "text": "Please send the signed contracts to LE1 6ZZ by noon Monday.", "tags": ["channel:portal", "service:legal-documents"]}
+{"id": "G08", "text": "3 cages to NG7 2XX Tuesday or Wednesday, whichever is cheaper.", "tags": ["channel:email", "service:standard"]}
+{"id": "G09", "text": "Pick up from DE21 4AA at 8, deliver to B90 4ZZ same day.", "tags": ["channel:portal", "service:timed"]}
+{"id": "G10", "text": "Can you deliver to CV34 6XX next week? Not Monday.", "tags": ["channel:email", "service:standard"]}
+{"id": "G11", "text": "Pallet to le3 1zz, morning delivery please.", "tags": ["channel:email", "service:standard"]}
+{"id": "G12", "text": "Two pallets for NG16 3QQ, booked in for 13:00 to 15:00 Friday.", "tags": ["channel:portal", "service:standard"]}

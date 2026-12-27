@@ -1,21 +1,27 @@
-This is the course home page, the first thing a learner sees. Say in one or two sentences which problem the course solves. Keep the page short, so that the outline below stays in view. Step 01 explains everything in full.
+An AI system that works in a demo still has to be shown to work before release, and kept working after it, while the prompt, the model and the customers' requests all change under it. This course teaches that engineering, in Python, for acme-logistics, an invented freight company, with every test offline and at no cost.
 
-**The goal.** Say in one sentence what the learner can do at the end.
+**The goal.** Prove that an AI system works and keep proving it: golden sets from the customer's success criteria, an LLM judge checked against the customer's experts, a regression gate in CI on every change, traces in production with OpenTelemetry, scores on live traffic, drift and cost alerts, and evals written into the contract with the customer.
 
 **The main terms.**
 
 | Term | The question it answers |
 |---|---|
-| First term | Replace with a plain question |
-| Second term | Replace with a plain question |
+| Success criterion | What does "it works" mean, in a form a test can check, and who accepts it? |
+| Golden set | Which cases do we measure on, and which version of them? |
+| Check and LLM judge | Who marks each answer: code, or a model that we have checked against people? |
+| Regression gate | Does this change make the system worse than the last accepted version? |
+| Trace and span | What happened to one real request in production, step by step? |
+| Live score | How good are the answers to real requests, after release? |
+| Drift and alert | Has real traffic, quality or cost moved, and who is told? |
+| Eval spec | What did we promise the customer, and how do we both know it is kept? |
 
-**Where this course fits.** Show the path to becoming an AI engineer, with this course on it.
+**Where this course fits.** It is course 5 of the forward deployed AI engineer track, after [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python) and [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models), whose conventions it uses, and after course 4, Retrieval in the enterprise (planned). Course 6, Data pipelines for AI, is planned and comes next. The ideas of evals are taught in [AI Agents and Evals](https://github.com/IcodeNet/icode-course-agents-evals), Langfuse in [Langfuse 101](https://github.com/IcodeNet/langfuse-101), and a first test and trace of an agent in lessons 13 and 14 of [LangChain and LangGraph](https://github.com/IcodeNet/langchain-langgraph-course); this course links them and does not teach them again.
 
-1. The course before, with a link: what it gives the learner.
-2. **This course:** what it adds.
-3. The course after, with a link: what it builds on top.
+**What is ready:** Module 0, the opening and a score that is not evidence yet. Modules 1 to 8, with the capstone, the acme-logistics AI quality gate, are planned.
 
-**Before you start:** say what the learner needs to know and install, with a link for each program and the command that checks it.
+**Before you start:** you need courses 1 and 2, or the same skills, the ideas of AI Agents and Evals, and Python 3.12 or later from [python.org](https://www.python.org/downloads/) (`python3 --version` checks it). `npm run setup` installs the course's packages into its own environment, and `npm run doctor` checks them. No API key is needed. Step 0.1, **Start here**, explains everything in full.
+
+**Optional, free: a real model on your computer.** [Ollama](https://ollama.com/download) runs open models locally, for a learner who wants to try a judge on a real model. No test needs it. `npm run local-model` checks it, starts it, and downloads the course's model, llama3.2; if Ollama is missing, it says how to install it.
 
 **Not sure what is set up?** Run `npm run help` in the `course` folder. It shows what is done, explains each step and gives the next command. It changes nothing.
 

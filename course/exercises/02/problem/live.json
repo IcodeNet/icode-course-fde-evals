@@ -1,0 +1,13 @@
+{
+  "week": "2027-W02",
+  "requests": 2400,
+  "tags": {
+    "channel:email": 1452,
+    "channel:portal": 601,
+    "channel:whatsapp": 347,
+    "service:standard": 1610,
+    "service:timed": 518,
+    "service:legal-documents": 168,
+    "service:hazardous": 104
+  }
+}
