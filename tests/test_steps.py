@@ -39,8 +39,8 @@ def test_each_module_owns_its_block_of_ids_and_ends_with_its_recap():
     for number, module in enumerate(course()["modules"]):
         assert module["title"].startswith(f"Module {number} · "), module["title"]
         steps = [step for exercise in module["exercises"] for step in exercise["steps"]]
-        # Only written modules are listed; the plan, the README and step 0.1 name the planned ones.
-        assert steps and "planned" not in module["title"].lower(), module["title"]
+        # Only written modules are listed; the plan, the README and step 0.1 name the ones coming soon.
+        assert steps and "coming soon" not in module["title"].lower(), module["title"]
         assert all(step[0] == str(number) for step in steps), module["title"]
         assert steps == sorted(steps) and steps[-1] == f"{number}9", module["title"]
         assert lab(steps[-1]).get("isRecap") is True

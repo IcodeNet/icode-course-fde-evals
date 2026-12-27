@@ -33,9 +33,9 @@ When a course needs a program that `npm run setup` does not install, such as Oll
 ## The learning path
 Suggested order: [Homer AI](https://github.com/IcodeNet/homer-ai) → [Prompt engineering with local models](https://github.com/IcodeNet/icode-course-prompt-engineering) → [LangChain and LangGraph](https://github.com/IcodeNet/langchain-langgraph-course) → [AI Agents and Evals](https://github.com/IcodeNet/icode-course-agents-evals) → [Azure AI Search for Apps and Agents](https://github.com/IcodeNet/senior-ai-engineer-labs).
 
-Say which course comes before yours and which comes after. If you are not sure, ask. Name a course that does not exist yet only as planned, without a link.
+Say which course comes before yours and which comes after. If you are not sure, ask. Never call a course, module or project "planned". Link another course by its repository. Call this course's unwritten modules "coming soon".
 
-This course is course 5 of the forward deployed AI engineer track: FDE 1 → FDE 2 → prompt engineering (if new to prompting) → LangChain and LangGraph → FDE 3 → RAG and semantic search → FDE 4 → **FDE 5** → FDE 6 → FDE 7 → FDE 8. Course 4, Retrieval in the enterprise, is planned and comes before it; course 6, Data pipelines for AI, is planned and comes after. [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python) (course 1) and [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models) (course 2) give the engineering and the model calls: link their steps rather than teaching them again. The ideas of evals (golden sets, checks, pass rates, judges, calibration, judge bias, traces and scores) are taught in [AI Agents and Evals](https://github.com/IcodeNet/icode-course-agents-evals), in TypeScript; Langfuse itself is taught in [Langfuse 101](https://github.com/IcodeNet/langfuse-101); testing and observability of an agent are lessons 13 and 14 of [LangChain and LangGraph](https://github.com/IcodeNet/langchain-langgraph-course). This course assumes them, links them, and teaches only what they do not: the production engineering around evals, and evals as the contract with a customer. A lesson that repeats one of them is a must-fix in review.
+This course is course 5 of the forward deployed AI engineer track: FDE 1 → FDE 2 → prompt engineering (if new to prompting) → LangChain and LangGraph → FDE 3 → RAG and semantic search → FDE 4 → **FDE 5** → FDE 6 → FDE 7 → FDE 8. [Course 4, Retrieval in the enterprise](https://github.com/IcodeNet/icode-course-fde-retrieval), comes before it; [course 6, Data pipelines for AI](https://github.com/IcodeNet/icode-course-fde-data), comes after. [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python) (course 1) and [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models) (course 2) give the engineering and the model calls: link their steps rather than teaching them again. The ideas of evals (golden sets, checks, pass rates, judges, calibration, judge bias, traces and scores) are taught in [AI Agents and Evals](https://github.com/IcodeNet/icode-course-agents-evals), in TypeScript; Langfuse itself is taught in [Langfuse 101](https://github.com/IcodeNet/langfuse-101); testing and observability of an agent are lessons 13 and 14 of [LangChain and LangGraph](https://github.com/IcodeNet/langchain-langgraph-course). This course assumes them, links them, and teaches only what they do not: the production engineering around evals, and evals as the contract with a customer. A lesson that repeats one of them is a must-fix in review.
 
 ## Plan a course from these examples
 Before you write any lesson, write the plan of the course in the shape below and check it against the examples. Each one turns a request into a structure that fits the path to becoming an AI engineer.
@@ -62,7 +62,7 @@ A plan has seven parts: **problem**, **goal**, **main terms**, **before** (what 
 - **Before:** scoring against trusted answers, from the prompt engineering course. Link to it and do not teach it again.
 - **Lessons:** Module 0, the opening: guess tomorrow's hotel bookings by eye, then see how far off you are. Then regression → classification → clustering → preparing features → serving a model → names and moods in text → summaries checked for faithfulness → classic model or language model?
 - **Ends with:** the same task solved both ways, compared on quality, speed and cost.
-- **Next:** the planned course on RAG and semantic search (answering from your own documents, and search by meaning), which uses the idea of similar items being close together.
+- **Next:** the course [RAG and semantic search](https://github.com/IcodeNet/icode-course-rag-search) (answering from your own documents, and search by meaning), which uses the idea of similar items being close together.
 
 ### Example 3: an advanced course
 **Request:** "A course on governance and compliance for AI."
@@ -101,7 +101,7 @@ Every hands-on step is written in this order:
 ## Present tense only
 - Lessons, READMEs, docs, code comments, test names and UI text describe what exists now and why, as if written fresh today.
 - Never mention history: no "was step NN", "formerly", "renamed", "replaces", "moved from", "previously", "now does X instead of Y", and no references to old commits.
-- Name planned work only as a plan ("Module 3 covers evaluation"). History belongs in commit messages and PR descriptions.
+- Name work still to come only as a plan ("Module 3 covers evaluation"). History belongs in commit messages and PR descriptions.
 
 ## Secrets and data
 - Never commit credentials, API keys, tokens, connection strings or private data. Commit `.env.example` placeholders only.
@@ -115,7 +115,7 @@ Every hands-on step is written in this order:
 
 ## Evidence-first delivery
 - No statement without evidence. Never claim something is implemented, tested, reviewed, merged or complete without a verifiable artefact: a commit SHA, a CI run, test output or a PR.
-- Distinguish planned, implemented, committed locally, pushed, CI verified and complete. A local commit is not a push; a green check proves only what it ran.
+- Distinguish proposed, implemented, committed locally, pushed, CI verified and complete. A local commit is not a push; a green check proves only what it ran.
 - Report the commands you ran and their results, what is untested, and any limitations.
 
 ## Pull requests and review

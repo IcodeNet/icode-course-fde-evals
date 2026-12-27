@@ -22,7 +22,7 @@ Module 7   evals as the contract: the eval spec, the acceptance run, change cont
 Module 8   capstone (advanced): the acme-logistics AI quality gate
 ```
 
-Module 0 is written. Modules 1 to 8 are planned in the course plan, `docs/course-plan.md` in [the course's repository](https://github.com/IcodeNet/icode-course-fde-evals). Each module starts with what the module before it leaves unsolved.
+Module 0 is written. Modules 1 to 8 are coming, and are described in the course plan, `docs/course-plan.md` in [the course's repository](https://github.com/IcodeNet/icode-course-fde-evals). Each module starts with what the module before it leaves unsolved.
 
 **New to Icode Workshop?** Watch how it works before you go on: the [short video](https://cdn.jsdelivr.net/gh/IcodeNet/Icode-workshop@bd0797be1fec09676fd2e42664b6fc4026d1062d/docs/video/workshop-how-it-works-90s.mp4) (1 minute 24 seconds) or the [full tour](https://cdn.jsdelivr.net/gh/IcodeNet/Icode-workshop@bd0797be1fec09676fd2e42664b6fc4026d1062d/docs/video/workshop-how-it-works-3min.mp4) (3 minutes 20 seconds). Both show how to read a lesson, run the tests, reset your code and compare it with the solution. They are filmed in another iCode course, so the lessons look different and the buttons are the same. The voice is AI-generated, and [captions](https://github.com/IcodeNet/Icode-workshop/tree/main/docs/video) are available.
 
@@ -57,14 +57,14 @@ How they differ:
 |---|---|---|
 | 1. [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python) | Projects, checks, validation, tests, calls to other systems and a service | Written |
 | 2. [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models) | Calling hosted models safely, tested on recorded replies | Being written |
-| 3. MCP servers and agent skills for customer systems | Giving agents safe access to a customer's systems | Planned |
-| 4. Retrieval in the enterprise | Finding the right passage in a customer's own documents | Planned |
+| 3. [MCP servers and agent skills for customer systems](https://github.com/IcodeNet/icode-course-fde-agents) | Giving agents safe access to a customer's systems | Coming soon |
+| 4. [Retrieval in the enterprise](https://github.com/IcodeNet/icode-course-fde-retrieval) | Finding the right passage in a customer's own documents | Coming soon |
 | **5. Eval gates and production monitoring (this course)** | Proving the system works before release, and watching it after | Module 0 written |
-| 6. Data pipelines for AI | Moving and preparing a customer's data for AI | Planned |
-| 7. Ship it in the customer's environment | Containers and deployment where the customer runs things | Planned |
-| 8. The field engagement capstone | A whole engagement, from first meeting to handover | Planned |
+| 6. [Data pipelines for AI](https://github.com/IcodeNet/icode-course-fde-data) | Moving and preparing a customer's data for AI | Coming soon |
+| 7. [Ship it in the customer's environment](https://github.com/IcodeNet/icode-course-fde-ship) | Containers and deployment where the customer runs things | Coming soon |
+| 8. [The field engagement capstone](https://github.com/IcodeNet/icode-course-fde-capstone) | A whole engagement, from first meeting to handover | Coming soon |
 
-Between courses 2 and 3 the track runs through [LangChain and LangGraph](https://github.com/IcodeNet/langchain-langgraph-course), whose lessons 13 (testing and evaluation) and 14 (observability) are where you first test and trace an agent; this course takes those ideas into production for a customer. [Langfuse 101](https://github.com/IcodeNet/langfuse-101) teaches the Langfuse product in depth; this course uses Langfuse only as one place to send traces, and never needs it. After this course, course 6 (planned) feeds the same systems with a customer's data, and course 8 (planned) writes its success criteria as evals from the first meeting.
+Between courses 2 and 3 the track runs through [LangChain and LangGraph](https://github.com/IcodeNet/langchain-langgraph-course), whose lessons 13 (testing and evaluation) and 14 (observability) are where you first test and trace an agent; this course takes those ideas into production for a customer. [Langfuse 101](https://github.com/IcodeNet/langfuse-101) teaches the Langfuse product in depth; this course uses Langfuse only as one place to send traces, and never needs it. After this course, [course 6, Data pipelines for AI](https://github.com/IcodeNet/icode-course-fde-data) feeds the same systems with a customer's data, and [course 8, The field engagement capstone](https://github.com/IcodeNet/icode-course-fde-capstone) writes its success criteria as evals from the first meeting.
 
 **What it costs: nothing.** No step needs an API key, a cloud account or a running server. A step that *can* use a key, for a learner who wants to see a paid model judge real answers, is marked **paid-optional**: its lesson says what a call costs, its tests still run without a key, and it reads the key from the environment, never from a file in the repository. Langfuse, where a lesson shows it, runs self-hosted on your own computer and is optional.
 
