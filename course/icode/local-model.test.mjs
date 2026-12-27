@@ -114,5 +114,8 @@ describe("local-model", () => {
 
   it("keeps the variables Ollama needs", () => {
     expect(withoutProviderKeys({ HOME: "/home/a", OLLAMA_MODELS: "/m", OPENAI_BASE_URL: "x", GOOGLE_API_KEY: "y" })).toEqual({ HOME: "/home/a", OLLAMA_MODELS: "/m" });
+    // Cloud credentials too, under the names the AWS tools read; PATH, HOME and OLLAMA_MODELS stay.
+    const aws = { AWS_ACCESS_KEY_ID: "a", AWS_SECRET_ACCESS_KEY: "b", AWS_SESSION_TOKEN: "c", AWS_PROFILE: "d" };
+    expect(withoutProviderKeys({ PATH: "/usr/bin", HOME: "/home/a", OLLAMA_MODELS: "/m", ...aws })).toEqual({ PATH: "/usr/bin", HOME: "/home/a", OLLAMA_MODELS: "/m" });
   });
 });

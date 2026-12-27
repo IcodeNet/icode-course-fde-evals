@@ -102,14 +102,16 @@ CLIENTS = {"Anthropic", "AsyncAnthropic", "OpenAI", "AsyncOpenAI", "Langfuse"}
 
 def clients_that_can_reach_out(source):
     """Each SDK client built without both an explicit key and a fake transport: such a client looks for keys on the
-    computer and talks to the real service. Langfuse takes its keys as public_key and secret_key."""
+    computer and talks to the real service. Langfuse takes its keys as public_key and secret_key. An http_client counts
+    as a fake transport only in a file that builds a MockTransport."""
     found = []
+    fake_transport = "MockTransport(" in source
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Call):
             name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", None)
             keywords = {keyword.arg for keyword in node.keywords}
             key = {"api_key"} if name != "Langfuse" else {"public_key", "secret_key"}
-            if name in CLIENTS and not (key | {"http_client"}) <= keywords:
+            if name in CLIENTS and (not (key | {"http_client"}) <= keywords or not fake_transport):
                 found.append(f"{name} on line {node.lineno}")
     return found
 
@@ -117,8 +119,26 @@ def clients_that_can_reach_out(source):
 def test_the_client_check_finds_a_client_with_no_fake_key_or_transport():
     assert clients_that_can_reach_out("import anthropic\nanthropic.Anthropic()") == ["Anthropic on line 2"]
     assert clients_that_can_reach_out("OpenAI(api_key='test-key-not-real')") == ["OpenAI on line 1"]
-    assert clients_that_can_reach_out("AsyncAnthropic(api_key='k', http_client=fake)") == []
+    fake = "fake = httpx2.Client(transport=httpx2.MockTransport(answer))\n"
+    assert clients_that_can_reach_out(fake + "AsyncAnthropic(api_key='k', http_client=fake)") == []
+    # A real HTTP client is not a fake transport.
+    assert clients_that_can_reach_out("Anthropic(api_key='k', http_client=httpx2.Client())") == ["Anthropic on line 1"]
     assert clients_that_can_reach_out("Langfuse()") == ["Langfuse on line 1"]
+
+
+KEY_READ = re.compile(r"""(?:environ(?:\.get)?\(?\[?|getenv\()\s*["'](?:ANTHROPIC|OPENAI|LANGFUSE)_[A-Z_]+""")
+
+
+def reads_a_provider_key(source):
+    """True when the code reads a provider's key from the environment: os.environ[...], .get(...) or os.getenv(...)."""
+    return bool(KEY_READ.search(source))
+
+
+def test_the_key_read_check_finds_every_way_of_reading_the_environment():
+    assert reads_a_provider_key('os.environ["ANTHROPIC_API_KEY"]')
+    assert reads_a_provider_key("os.environ.get('OPENAI_API_KEY')")
+    assert reads_a_provider_key('os.getenv("LANGFUSE_SECRET_KEY")')
+    assert not reads_a_provider_key('os.getenv("COURSE_CHAT_MODEL")')
 
 
 def test_a_step_that_can_reach_a_real_service_says_it_can_cost_money():
@@ -128,7 +148,7 @@ def test_a_step_that_can_reach_a_real_service_says_it_can_cost_money():
         for variant in ("problem", "solution"):
             for path in sorted((EXERCISES / step / variant).glob("*.py")):
                 source = path.read_text(encoding="utf-8")
-                reads_a_key = re.search(r"environ(?:\.get)?\(?\[?[\"'](?:ANTHROPIC|OPENAI|LANGFUSE)_[A-Z_]+", source)
+                reads_a_key = reads_a_provider_key(source)
                 reaches_out = reads_a_key or clients_that_can_reach_out(source)
                 if reaches_out:
                     cost = lab(step).get("cost")

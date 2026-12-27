@@ -89,6 +89,16 @@ function setup() {
     }
   }
   const python = venvPython();
+  // An environment that exists but has no working pip (an interrupted set-up, or a Python upgraded underneath it) is
+  // repaired with ensurepip; if that fails too, the learner is told how to make it again. Nothing is deleted here.
+  if (run(python, ["-m", "pip", "--version"]).status !== 0) {
+    console.log("The virtual environment in course/.venv has no working pip. Repairing it with ensurepip ...");
+    const repaired = run(python, ["-m", "ensurepip", "--upgrade"], { stdio: "inherit" }).status === 0 && run(python, ["-m", "pip", "--version"]).status === 0;
+    if (!repaired) {
+      console.error("The virtual environment in course/.venv cannot be repaired. Delete the course/.venv folder, then run `npm run setup` again.");
+      return 1;
+    }
+  }
   console.log("Installing the pinned packages from requirements.lock ...");
   const args = ["-m", "pip", "install", "--disable-pip-version-check", "-r", join(repoRoot, "requirements.lock")];
   if (run(python, args, { stdio: "inherit" }).status !== 0) {
