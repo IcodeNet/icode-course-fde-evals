@@ -16,7 +16,7 @@ So the set gets a **version** that changes whenever its content changes, every s
 
 **A changelog.** Each version's entry says what changed and why: "v2: 12 WhatsApp cases from the week of 4 January, labelled by planners; BR-003 moved out of the prompt". The hash proves that something changed; the changelog says what, for the customer and for reviewers. Module 3 stores the baseline with its version and hash, and Module 7 puts the version into the eval spec.
 
-**Leaks across prompt versions.** The prompt has versions too, and every new one is a chance for a golden case to become a worked example. Step 0.2 checks one prompt; here every set version is checked against every prompt version, after `normalise` folds case, punctuation and spacing. A leak names the case and the prompt version, so whoever edits either side can fix it.
+**Leaks across prompt versions.** The prompt has versions too, and every new one is a chance for a golden case to become a worked example. Step 0.2 checks one prompt; here every set version is checked against every prompt version, after `normalise` folds case, punctuation and spacing. A leak names the case and the prompt version, so whoever edits either side can fix it. Duplicate ids never reach this check, because step 1.2's loader refuses them, and texts are compared after `normalise` only: two texts that look the same but use different Unicode forms of a character (an accented letter written as one character or as two) are not matched.
 
 ## Check questions
 

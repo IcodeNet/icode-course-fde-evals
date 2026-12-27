@@ -78,7 +78,7 @@ explanation: >-
 
 ## Hands-on
 
-`main.py` holds `Request` and `Candidate`, loaders for `requests.jsonl` (six invented requests from one week) and `contacts.json` (the contacts' names), and the patterns `EMAIL`, `PHONE` and `PLACEHOLDER`. Write three functions, and read `test_main.py` first:
+`main.py` holds `Request` and `Candidate`, loaders for `requests.jsonl` (six invented requests from one week) and `contacts.json` (the contacts' names), and the patterns `EMAIL` and `PHONE`. Write three functions, and read `test_main.py` first:
 
 - `redact(text, names, seen)` replaces emails, phone numbers and names with consistent placeholders, updating `seen`.
 - `duplicate_key(text)` returns what two copies of one request share.

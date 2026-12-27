@@ -58,7 +58,7 @@ def test_half_a_window_is_missing():
 
 @pytest.mark.parametrize("end", [NINE, datetime(2027, 1, 12, 8, tzinfo=UTC)])
 def test_a_window_that_does_not_end_after_it_starts_is_refused(end):
-    assert booking_problems("booked", "CV9 4ZX", NINE, end) == ["the window ends before it starts"]
+    assert booking_problems("booked", "CV9 4ZX", NINE, end) == ["the window does not end after it starts"]
 
 
 def test_a_sound_hand_over_has_nothing_set():
@@ -164,5 +164,5 @@ def test_the_golden_set_refuses_one_case_and_misses_two_slices():
     cases, errors = load_cases((Path(__file__).parent / "golden.jsonl").read_text(encoding="utf-8"))
     assert len(cases) == 6
     assert len(errors) == 1 and errors[0].startswith("line 4: expected: ")
-    assert "the window ends before it starts" in errors[0]
+    assert "the window does not end after it starts" in errors[0]
     assert coverage_gaps(cases, REQUIRED) == ["C2: no case for channel:whatsapp", "C7: no case serves it"]

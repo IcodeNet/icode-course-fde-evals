@@ -29,7 +29,7 @@ Some rules involve more than one field: a booking needs a postcode and a whole w
 
 **Duplicate ids.** Two cases with one id make every report that names a case ambiguous, and a later case can silently replace an earlier one in a dictionary. The first valid case keeps the id; a later one is refused. A refused case does not reserve its id: the id belongs to the first case that loads.
 
-**Slices each criterion needs.** A tag is a slice. The Head of Operations agrees which slices each criterion must be measured on, in `REQUIRED`: the postcode criterion on email, portal and WhatsApp requests; the legal-documents criterion on legal-document requests. A case covers a slice for a criterion only if it lists that criterion: a WhatsApp case that tests windows says nothing about postcodes. A criterion that no case serves is reported once, plainly.
+**Slices each criterion needs.** A tag is a slice. The Head of Operations agrees which slices each criterion must be measured on, in `REQUIRED`: the postcode criterion on email, portal and WhatsApp requests; the legal-documents criterion on legal-document requests; and C7, hazardous goods are always handed to a planner, on hazardous requests, where no case serves it yet. A case covers a slice for a criterion only if it lists that criterion: a WhatsApp case that tests windows says nothing about postcodes. A criterion that no case serves is reported once, plainly.
 
 ## Check questions
 

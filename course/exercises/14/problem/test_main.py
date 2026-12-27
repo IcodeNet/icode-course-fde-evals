@@ -33,6 +33,10 @@ def test_a_name_inside_another_word_is_left_alone():
     assert redact("Sam Okaforth called.", NAMES, {}) == "Sam Okaforth called."
 
 
+def test_the_longest_name_is_matched_first():
+    assert redact("Sam Okafor called Sam.", ["Sam", "Sam Okafor"], {}) == "[NAME-1] called [NAME-2]."
+
+
 def test_kinds_are_numbered_separately_in_the_order_met():
     text = "Dana Whitfield, 07700 900123, dana@example.com; Sam Okafor, 07700 900456"
     assert redact(text, NAMES, {}) == "[NAME-1], [PHONE-1], [EMAIL-1]; [NAME-2], [PHONE-2]"

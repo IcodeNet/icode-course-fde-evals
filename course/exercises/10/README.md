@@ -17,7 +17,7 @@ The Head of Operations wrote "postcodes are read correctly" and "delivery window
 | C2 postcodes are read correctly | `postcode` | Both postcodes normalise to the same full postcode |
 | C3 legal documents always go to a planner | `outcome` | The outcome equals the expected one |
 | C4 delivery windows are right | `window` | The start and the end are the same moments |
-| C6 a partial postcode goes to a planner | `outcome` | The outcome equals the expected one |
+| C6 a partial postcode goes to a planner (added with the Head of Operations in this step) | `outcome` | The outcome equals the expected one |
 
 **Normalise, then compare.** People and models write a postcode in several ways: lower case, no space, two spaces. A UK postcode has an outward code (one or two letters, a digit, then an optional letter or digit) and an inward code (a digit and two letters), so taking out the spaces, upper-casing and putting one space before the last three characters gives one way of writing it. Normalising is not guessing: text that is not a full postcode, such as `CV34`, normalises to nothing and never matches. The pattern checks the shape, not that a postcode exists; acme-logistics' postcodes are invented on purpose.
 

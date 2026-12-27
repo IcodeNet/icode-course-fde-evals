@@ -28,6 +28,12 @@ def test_a_run_with_no_passes_starts_at_zero():
     assert wilson(0, 20)[0] == 0.0
 
 
+@pytest.mark.parametrize("cases", [1, 6, 11, 21, 22, 263])
+def test_the_ends_are_exact_on_perfect_and_empty_runs(cases):
+    assert wilson(cases, cases)[1] == 1.0
+    assert wilson(0, cases)[0] == 0.0
+
+
 def test_the_interval_is_never_a_single_point_at_one_hundred_percent():
     # The plain normal interval, p +/- z * sqrt(p(1-p)/n), collapses to (1, 1) on a perfect run.
     p = 1.0

@@ -16,7 +16,7 @@ Verdict = Literal["met", "not met", "not shown"]
 RESULTS = [
     ("C2 postcodes", 118, 120, 0.98),
     ("C3 legal documents to a planner", 15, 15, 1.0),
-    ("C4 delivery windows", 190, 200, 0.9),
+    ("C4 delivery windows", 497, 500, 0.98),
     ("C6 partial postcodes to a planner", 7, 12, 0.9),
 ]
 
@@ -27,7 +27,8 @@ def wilson(passed: int, cases: int, z: float = Z95) -> tuple[float, float]:
     With p = passed / cases and n = cases:
         centre = (p + z**2 / (2 * n)) / (1 + z**2 / n)
         half   = z / (1 + z**2 / n) * sqrt(p * (1 - p) / n + z**2 / (4 * n**2))
-    and the interval is (centre - half, centre + half). Raise ValueError when cases is below 1 or passed is not
+    and the interval is (centre - half, centre + half). A perfect run ends at exactly 1.0 and no passes start at
+    exactly 0.0, whatever the rounding of the arithmetic. Raise ValueError when cases is below 1 or passed is not
     between 0 and cases.
     """
     if cases < 1 or not 0 <= passed <= cases:
@@ -36,7 +37,9 @@ def wilson(passed: int, cases: int, z: float = Z95) -> tuple[float, float]:
     denominator = 1 + z**2 / n
     centre = (p + z**2 / (2 * n)) / denominator
     half = z / denominator * math.sqrt(p * (1 - p) / n + z**2 / (4 * n**2))
-    return max(0.0, centre - half), min(1.0, centre + half)
+    low = 0.0 if passed == 0 else max(0.0, centre - half)
+    high = 1.0 if passed == cases else min(1.0, centre + half)
+    return low, high
 
 
 def verdict(passed: int, cases: int, bar: float, z: float = Z95) -> Verdict:

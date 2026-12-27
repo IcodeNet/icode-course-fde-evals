@@ -56,7 +56,7 @@ Courses 1 and 2 of the track, or the same skills, and the ideas of evals from [A
 - **Langfuse is optional and self-hosted.** Step 4.5 shows the OTLP exporter pointed at a Langfuse running on the learner's own computer, by [its self-hosting guide](https://langfuse.com/self-hosting) and Langfuse 101's lesson 00b; the step's tests use a fake endpoint. No step needs a Langfuse Cloud account.
 - **A real judge is optional.** Free with Ollama (`npm run local-model`, llama3.2). With a paid key only in a step marked `paid-optional`, whose tests still pass without it.
 - **CI never calls a provider, Ollama or Langfuse.**
-- **No new statistics library.** The intervals and tests that the course uses (Wilson's interval, the exact sign test on paired results, the population stability index) are short, and the learner writes them in plain Python with `math` and `fractions`, checked against published worked examples. Whether to add SciPy for a second check in `tests/` is a decision for Module 1's PR.
+- **No new statistics library.** The intervals and tests that the course uses (Wilson's interval, the exact sign test on paired results, the population stability index) are short, and the learner writes them in plain Python with `math` and `fractions`, checked against published worked examples. Module 1 adds no SciPy: step 1.5's tests check Newcombe's published values.
 
 ## Lessons
 
@@ -78,9 +78,9 @@ Step 0.1 makes a criterion checkable; step 0.2 shows a golden set that leaks int
 |---|---|---|---|---|---|
 | 1.1 | `10` | From the customer's words to metrics | `normalise_postcode` (one way of writing a UK-shaped postcode, None for a partial one), `metric_results` (postcode, window and outcome per case, leaving out what does not apply) and `criterion_scores` (each criterion on the cases that list it, a missing output measured as a failure) | pydantic | Postcodes compared without normalising; a partial postcode matched; windows compared as text; a hand-over counted against the postcode; a missing output skipped |
 | 1.2 | `12` | A case schema with slices | `booking_problems` (a check across fields, run by a Pydantic model validator), `load_cases` (JSON Lines, one error per problem with its line and location, duplicates refused) and `coverage_gaps` (every criterion's required slices) | pydantic | A booking with no postcode loads; a window ending at its start loads; blank lines shift the numbering; a duplicate replaces the first; a case for another criterion counts as coverage |
-| 1.3 | `14` | Cases from production, safely | `redact` (consistent placeholders for emails, UK mobiles and contact names, matched in a normal form), `duplicate_key` and `candidates` (redacted, copies left out, source kept) | (none: `re`) | `+44` and `07` numbers given two placeholders; a name matched inside another word; placeholders numbered across kinds; copies kept; copies looked for before redaction, so one number written two ways is two requests |
+| 1.3 | `14` | Cases from production, safely | `redact` (consistent placeholders for emails, UK mobiles and contact names, matched in a normal form), `duplicate_key` and `candidates` (redacted, copies left out, source kept) | (none: `re`) | `+44` and `07` numbers given two placeholders; a name matched inside another word; names matched shortest first; placeholders numbered across kinds; copies kept; copies looked for before redaction, so one number written two ways is two requests |
 | 1.4 | `16` | A versioned set, checked against every prompt | `set_hash` (SHA-256 of canonical JSON sorted by id), `leaks` (every case against every prompt version) and `compare` (refuses scores on different versions, or on one version with two contents) | (none: `hashlib`) | A hash that changes with the order of the cases or keys; text outside ASCII escaped; a leak checked against one prompt version only; an edited set compared under its old name |
-| 1.5 | `18` | How many cases: an interval, not a point | `wilson` (checked against Newcombe's 1998 worked examples), `verdict` (met, not met, not shown) and `cases_needed` | (none: `math`) | The normal interval used; the interval not clipped; "met" on the point score; a bar of 1 reported as met |
+| 1.5 | `18` | How many cases: an interval, not a point | `wilson` (checked against Newcombe's 1998 worked examples), `verdict` (met, not met, not shown) and `cases_needed` | (none: `math`) | The normal interval used; the ends left to rounding on perfect and empty runs; "met" on the point score; a bar of 1 reported as met |
 | 1.6 | `19` | Recap: what we learned | | | |
 
 ### Module 2 · LLM judges you have checked
@@ -222,7 +222,7 @@ A recorded output:
 - A retrieval system's output may also record `leaked_documents` (ids of documents returned that the asker may not see) and `stale_passages` (ids of passages older than the index's freshness limit), both lists, empty when none.
 - Ids are synthetic; no field holds a real person's data.
 
-Each system also gives an adapter, a Python class with `name`, `outcomes` and `metrics(case, output) -> dict[str, bool | float]` (a pass or fail, or a number such as recall@k or MRR for a retrieval system), so the gate never reads one system's cases with another's metrics (step 8.8's planted bug).
+Each system also gives an adapter, a Python class with `name`, `outcomes` and `metrics(case, output) -> dict[str, bool | float]` (a pass or fail, or a number such as recall@k, the share of the right passages found in the top k results, or MRR, mean reciprocal rank: how near the top the first right passage comes, for a retrieval system); a float metric meets a bar when `value >= bar`. An adapter that uses `partial` lists it in its `outcomes`. So the gate never reads one system's cases with another's metrics (step 8.8's planted bug).
 
 ## What's new here
 
@@ -307,7 +307,7 @@ The Langfuse Python SDK is not used: Langfuse receives OpenTelemetry spans over 
 - The status ("development" or "stable") of each GenAI semantic-convention attribute in the pinned release (step 4.2).
 - How the OTLP HTTP exporter sends its requests, and how a test fakes the endpoint (step 4.5).
 - Langfuse's OTLP endpoint path and authentication for a self-hosted instance (step 4.5).
-- That the worked examples used to check Wilson's interval and the population stability index come from citable sources (steps 1.5 and 6.1).
+- That the worked examples used to check the population stability index come from citable sources (step 6.1).
 
 ## Departures from plans/fde-track.md
 

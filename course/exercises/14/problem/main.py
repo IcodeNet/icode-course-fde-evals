@@ -53,7 +53,7 @@ def redact(text: str, names: list[str], seen: dict[str, str]) -> str:
     """`text` with every email address, UK mobile number and contact name replaced by a placeholder.
 
     - Replace email addresses first (EMAIL), then phone numbers (PHONE), then each name in `names` as a whole word,
-      ignoring case.
+      ignoring case, longest name first, so "Sam Okafor" is replaced before a shorter name such as "Sam".
     - Placeholders are "[EMAIL-1]", "[PHONE-1]", "[NAME-1]": numbered per kind, in the order each value is first met.
     - `seen` maps a value to its placeholder and is shared across a batch, so the same person gets the same
       placeholder in every request. Add new values to it. Key each value by kind and its normal form: an email in

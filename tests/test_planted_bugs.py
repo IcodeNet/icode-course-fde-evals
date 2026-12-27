@@ -128,6 +128,12 @@ PLANTED = [
         'count = sum(1 for known in seen if known.startswith(f"{kind}:"))',
         "count = len(seen)",
     ),
+    (
+        "14",
+        "names are matched shortest first",
+        "    for name in sorted(names, key=len, reverse=True):\n",
+        "    for name in sorted(names, key=len):\n",
+    ),
     ("14", "copies are kept", "        if key in keys:\n            continue\n", ""),
     (
         "14",
@@ -168,15 +174,15 @@ PLANTED = [
     (
         "18",
         "the normal interval is used",
-        "    half = z / denominator * math.sqrt(p * (1 - p) / n + z**2 / (4 * n**2))\n"
-        "    return max(0.0, centre - half), min(1.0, centre + half)\n",
-        "    half = z * math.sqrt(p * (1 - p) / n)\n    return max(0.0, p - half), min(1.0, p + half)\n",
+        "    half = z / denominator * math.sqrt(p * (1 - p) / n + z**2 / (4 * n**2))\n",
+        "    half = z * math.sqrt(p * (1 - p) / n)\n    centre = p\n",
     ),
     (
         "18",
-        "the interval is not clipped",
-        "return max(0.0, centre - half), min(1.0, centre + half)",
-        "return centre - half, centre + half",
+        "the ends are left to rounding on perfect and empty runs",
+        "    low = 0.0 if passed == 0 else max(0.0, centre - half)\n"
+        "    high = 1.0 if passed == cases else min(1.0, centre + half)\n",
+        "    low, high = max(0.0, centre - half), min(1.0, centre + half)\n",
     ),
     ("18", "met is decided on the point score", "    if low >= bar:\n", "    if passed / cases >= bar:\n"),
     (

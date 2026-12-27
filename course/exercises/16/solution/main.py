@@ -106,6 +106,8 @@ if __name__ == "__main__":
     baseline, *others = load_scores()
     for score in others:
         try:
-            print(f"{score.run}: {compare(baseline, score):+d} cases against {baseline.run}")
+            difference = compare(baseline, score)
+            unit = "case" if abs(difference) == 1 else "cases"
+            print(f"{score.run}: {difference:+d} {unit} against {baseline.run}")
         except SetMismatch as error:
             print(f"{score.run}: {error}")

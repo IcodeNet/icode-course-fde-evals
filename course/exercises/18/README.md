@@ -18,14 +18,14 @@ half   = z / (1 + z²/n) × √( p(1 − p)/n + z²/(4n²) )
 interval = centre − half  to  centre + half
 ```
 
-On a perfect run of n cases its lower end is n / (n + z²): 72% for 10 cases, 94% for 60. Newcombe's 1998 comparison of seven methods for one proportion in *Statistics in Medicine* recommends it over the simple formula, and its worked examples are this step's tests ([background: binomial proportion confidence intervals](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval)).
+On a perfect run of n cases its lower end is n / (n + z²): 72% for 10 cases, 94% for 60. [Newcombe's 1998 comparison of seven methods for one proportion](https://doi.org/10.1002/(SICI)1097-0258(19980430)17:8%3C857::AID-SIM777%3E3.0.CO;2-E) in *Statistics in Medicine* recommends it over the simple formula, and its worked examples are this step's tests ([background: binomial proportion confidence intervals](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval)).
 
 **Three answers, not two.**
 
-| Result | Interval | Against a 98% bar |
+| Result | Interval | Against its bar |
 |---|---|---|
-| 118 of 120 | 94.1% to 99.5% | Not shown: it reaches below the bar |
-| 190 of 200, bar 90% | 91.0% to 97.3% | Met |
+| 118 of 120, bar 98% | 94.1% to 99.5% | Not shown: it reaches below the bar |
+| 497 of 500, bar 98% | 98.3% to 99.8% | Met |
 | 7 of 12, bar 90% | 32.0% to 80.7% | Not met |
 
 "Not shown" is an honest result, and the fix is more cases, not a lower bar. Module 3 uses the same idea for comparing a change with the baseline, and Module 7 puts intervals into the customer's acceptance report.

@@ -32,7 +32,7 @@ def booking_problems(outcome: str, postcode: str | None, start: datetime | None,
     For "booked":
     - no postcode, or only spaces: "a booking needs a postcode"
     - a start or an end missing: "a booking needs a window start and end"
-    - both present and the end not after the start: "the window ends before it starts"
+    - both present and the end not after the start: "the window does not end after it starts"
     For "hand-over":
     - a postcode, a start or an end set: "a hand-over has no postcode or window"
     """
