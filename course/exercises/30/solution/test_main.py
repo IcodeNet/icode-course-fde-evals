@@ -188,6 +188,18 @@ def test_a_run_where_everything_passes_writes_exit_status_zero(tmp_path):
     assert code == 0 and document["exitstatus"] == 0
 
 
+def test_a_param_id_that_looks_like_another_tests_node_id_never_overwrites_it(tmp_path):
+    source = "import pytest\n"
+    source += "@pytest.mark.parametrize('v', [pytest.param(1, id='suite_lookalike.py::test_plain')])\n"
+    source += "def test_first(v):\n    assert False\n"
+    source += "def test_plain():\n    pass\n"
+    _, document = run(tmp_path, source, "suite_lookalike")
+    assert document["results"] == {
+        "suite_lookalike.py::test_plain": "failed",
+        "suite_lookalike.py::test_plain (2)": "passed",
+    }
+
+
 def test_results_are_sorted_by_case_id(tmp_path):
     source = (
         "import pytest\n"

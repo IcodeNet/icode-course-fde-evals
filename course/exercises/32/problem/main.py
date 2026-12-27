@@ -85,9 +85,9 @@ def gate(baseline: dict[str, str], candidate: dict[str, str], never: list[str], 
 
     Block, with every reason that applies, in this order:
     - cases with no result in the candidate: "results missing for <ids joined by ', '>"
-    - each case in `never` that the candidate has a result for and that is not "passed" there, in id order, whether
-      it passed on main or not: "<id> is not passing, and it serves a criterion that allows no failures". One failure
-      breaks "never", so a case failing on both runs, or new and failing, blocks too
+    - each case in `never` that is not "passed" in the candidate, in id order, whether it passed on main or not, and
+      whether or not either run has it at all: "<id> is not passing, and it serves a criterion that allows no
+      failures". One failure breaks "never", so a case failing on both runs, new and failing, or missing, blocks too
     Otherwise, with r regressions and f fixes and p = sign_test(r, f) shown to 3 decimal places:
     Write "<r> regressions" and "<f> fixes" with `count`, such as "1 regression" and "0 fixes".
     - r > f and p < alpha: block, "worse: <r> regressions and <f> fixes, p = <p>"

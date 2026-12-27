@@ -27,7 +27,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 ### 3.4 · The gate in GitHub Actions, and who may move the bar
 
 - **The problem.** Nothing runs the gate on a pull request, nobody is named to decide an inconclusive result, and the bar or the eval itself can be changed beside the change it would have caught.
-- **Our approach.** A workflow that takes the baseline from a push run on the base branch at the base commit, writes the decision to the step summary and exits 1 unless the result is a pass or an inconclusive result a gate-policy owner accepted in an override file; `CODEOWNERS` on the gate, the golden sets, the workflows, the eval code and the recorded outputs; a change to any of them refused beside other code.
+- **Our approach.** A workflow that takes the baseline from a push run on the base branch at the base commit, writes the decision to the step summary and exits 1 unless the result is a pass or an inconclusive result a gate-policy owner accepted in an override file; `CODEOWNERS` on the gate, the golden sets, the workflows, the eval code, the recorded outputs and itself; a change to any of them refused beside other code, by a check run from the base commit.
 - **In production?** Yes, with the actions pinned by commit, branch protection requiring the gate job and code-owner review, and a second workflow, run by hand, that records a real model's outputs for the suite (a paid-optional step, or free with Ollama).
 
 ## Check questions

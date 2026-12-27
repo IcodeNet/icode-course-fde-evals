@@ -151,6 +151,12 @@ def test_a_new_never_case_that_fails_blocks():
     ]
 
 
+def test_a_never_case_missing_from_both_runs_blocks():
+    assert gate({"BR-001": "passed"}, {"BR-001": "passed"}, ["BR-099"]) == Decision(
+        result="block", reasons=["BR-099 is not passing, and it serves a criterion that allows no failures"]
+    )
+
+
 def test_every_never_case_that_is_not_passing_is_listed_in_id_order():
     base = baseline()
     assert gate(base, candidate(base, regress=["BR-005", "BR-003"]), ["BR-005", "BR-003"]).reasons == [

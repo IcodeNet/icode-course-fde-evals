@@ -80,8 +80,9 @@ def normalise_postcode(text: str | None) -> str | None:
 
 def case_params(cases: list[Case], outputs: dict[str, Output]) -> list[ParameterSet]:
     """One pytest.param per case, in order: the case and its output (None when nothing was recorded), with the case id
-    as the test's id, and one mark, pytest.mark.slice, carrying every tag of the case, so that `-m` and reports can pick
-    slices. A missing output is a param too: step 1.1's rule, a missing output is a failure, never a gap."""
+    as the test's id, and one mark, pytest.mark.slice, carrying every tag of the case as metadata that plugins and
+    reports can read to group results by slice. A missing output is a param too: step 1.1's rule, a missing output is a
+    failure, never a gap."""
     return [
         pytest.param(case, outputs.get(case.id), id=case.id, marks=[pytest.mark.slice(*case.tags)]) for case in cases
     ]
@@ -138,7 +139,9 @@ class Recorder:
         report unchanged.
 
         The case id is the param id (item.callspec.id), or the test's node id (item.nodeid) when it has no params or
-        when another test has already recorded that param id. Read `report = yield`, then, using report.when,
+        when another test already holds that id. If another test holds the node id too (a param id can look like a
+        node id), it is the node id followed by " (2)", so no two tests ever share a key.
+        Read `report = yield`, then, using report.when,
         report.outcome, getattr(report, "wasxfail", None) and call.excinfo:
 
         - "setup": a failure is "error"; a skip is "xfailed" when wasxfail is set, otherwise "skipped".
@@ -153,6 +156,8 @@ class Recorder:
         case_id = callspec.id if callspec is not None else item.nodeid
         if self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:
             case_id = item.nodeid
+            if self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:
+                case_id = f"{item.nodeid} (2)"
         xfail = getattr(report, "wasxfail", None) is not None
         excinfo = call.excinfo
         if report.when == "setup":
@@ -174,7 +179,8 @@ class Recorder:
         return report
 
     def pytest_sessionfinish(self, session: pytest.Session, exitstatus: int) -> None:
-        """Write the file however the run ended, failures and errors included:
+        """Write the file however the session ended, failures and errors included. pytest calls this once a session
+        has started; a command line it cannot read (exit status 4) stops it before that, and no file is written:
         {"set_version": ..., "commit": ..., "exitstatus": pytest's exit code as a number,
          "results": {case id: result, sorted by id}, "counts": {each of RESULTS: how many}},
         as JSON with an indent of 2."""

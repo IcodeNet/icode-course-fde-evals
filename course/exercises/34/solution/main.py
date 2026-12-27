@@ -86,11 +86,20 @@ def apply_quarantine(
 
     For each entry, in the order given: with no problems, its case is left out of the results and the note is
     "<id> quarantined until <until> by <owner>: <reason>"; with problems, its case stays in the results and each
-    problem is a note. Results for cases that are not on the list are kept as they are.
+    problem is a note. A case on the list more than once, whatever its entries say and in whatever order, stays in the
+    results, with one note where its first entry is: "<id>: on the quarantine list more than once. Keep one entry".
+    Results for cases that are not on the list are kept as they are.
     """
     kept = dict(results)
     notes = []
+    listed = [entry.case_id for entry in entries]
+    seen: set[str] = set()
     for entry in entries:
+        if listed.count(entry.case_id) > 1:
+            if entry.case_id not in seen:
+                notes.append(f"{entry.case_id}: on the quarantine list more than once. Keep one entry")
+            seen.add(entry.case_id)
+            continue
         problems = quarantine_problems(entry, today, never)
         if problems:
             notes.extend(problems)

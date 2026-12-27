@@ -5,7 +5,15 @@ from pathlib import Path
 
 import pytest
 
-from main import PROTECTED, bar_change_problems, baseline_source, gate_exit, override_problems, owners_of
+from main import (
+    PROTECTED,
+    approving_teams,
+    bar_change_problems,
+    baseline_source,
+    gate_exit,
+    override_problems,
+    owners_of,
+)
 
 HERE = Path(__file__).parent
 CODEOWNERS = (HERE / "CODEOWNERS").read_text(encoding="utf-8")
@@ -166,9 +174,40 @@ def test_the_codeowners_file_names_the_owners_of_each_path():
     assert owners_of("golden/v2/bookings.jsonl", CODEOWNERS) == [OPS]
 
 
-def test_every_protected_folder_has_owners_other_than_the_team():
-    for folder in PROTECTED:
-        assert owners_of(folder + "any/file.txt", CODEOWNERS) != [TEAM], folder
+def test_every_protected_path_has_owners_other_than_the_team():
+    for entry in PROTECTED:
+        path = entry + "any/file.txt" if entry.endswith("/") else entry
+        assert owners_of(path, CODEOWNERS) != [TEAM], entry
+
+
+def test_codeowners_itself_is_protected():
+    assert bar_change_problems(["CODEOWNERS"], [TEAM], CODEOWNERS) == [
+        f"CODEOWNERS needs an approval from {OPS} or {LEADS}"
+    ]
+    assert bar_change_problems(["CODEOWNERS", "reader/prompt.py"], [OPS], CODEOWNERS) == [
+        "the bar and the code it judges change in one pull request: move the protected change to its own pull request"
+    ]
+
+
+# approving_teams: from the logins that approved to the teams that own paths.
+
+MEMBERS = {OPS: ["ops-lead", "ops-planner"], LEADS: ["reader-lead"], TEAM: ["reader-lead", "reader-dev"]}
+
+
+def test_an_approver_counts_for_every_team_they_are_in():
+    assert approving_teams(["reader-lead"], MEMBERS) == sorted([LEADS, TEAM])
+
+
+def test_an_approver_in_no_owner_team_counts_for_nothing():
+    assert approving_teams(["visitor"], MEMBERS) == []
+
+
+def test_logins_are_matched_whatever_their_case():
+    assert approving_teams(["Ops-Lead"], MEMBERS) == [OPS]
+
+
+def test_teams_come_out_sorted_once_each():
+    assert approving_teams(["reader-dev", "ops-planner", "ops-lead"], MEMBERS) == sorted([OPS, TEAM])
 
 
 def test_a_code_change_alone_needs_nothing_more():
@@ -224,8 +263,8 @@ def test_an_override_may_sit_beside_the_code_it_accepts_once_an_owner_approves()
 WORKFLOW = (HERE / "eval-gate.yml").read_text(encoding="utf-8")
 
 
-def test_the_workflow_runs_on_pull_requests_and_pushes_to_main():
-    assert "  pull_request:\n  push:\n    branches: [main]\n" in WORKFLOW
+def test_the_workflow_runs_on_pull_requests_into_main_and_pushes_to_main():
+    assert "  pull_request:\n    branches: [main]\n  push:\n    branches: [main]\n" in WORKFLOW
 
 
 def test_the_baseline_is_a_push_run_on_the_base_branch_at_the_base_commit():
@@ -236,11 +275,20 @@ def test_the_baseline_is_a_push_run_on_the_base_branch_at_the_base_commit():
 
 
 def test_the_first_push_to_main_records_a_baseline():
-    assert 'elif [ "${{ github.event_name }}" = "push" ]; then' in WORKFLOW and "--first" in WORKFLOW
+    assert "--first" in WORKFLOW
 
 
-def test_the_workflow_checks_who_may_move_the_bar_on_pull_requests():
-    assert "python3 -m evals.bar_check changed.txt approvers.txt CODEOWNERS" in WORKFLOW
+def test_the_bar_check_runs_from_the_base_commit_not_the_pull_request():
+    assert "ref: ${{ github.event.pull_request.base.sha }}\n          path: base" in WORKFLOW
+    check = WORKFLOW.split("- name: Check who may move the bar\n")[1].split("- name:")[0]
+    assert "working-directory: base" in check
+    assert "python3 -m evals.bar_check ../changed.txt ../approvers.txt CODEOWNERS" in check
+
+
+def test_an_expired_baseline_is_never_downloaded_and_only_a_push_starts_a_new_one():
+    download = WORKFLOW.split("- name: Download the baseline from main's last run\n")[1].split("- name:")[0]
+    assert ".expired == false" in download
+    assert 'elif [ "${{ github.event_name }}" = "push" ]; then' in download
 
 
 def test_the_gate_step_always_runs_and_passes_the_override_for_this_pull_request():

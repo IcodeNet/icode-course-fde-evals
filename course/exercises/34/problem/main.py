@@ -70,7 +70,9 @@ def apply_quarantine(
 
     For each entry, in the order given: with no problems, its case is left out of the results and the note is
     "<id> quarantined until <until> by <owner>: <reason>"; with problems, its case stays in the results and each
-    problem is a note. Results for cases that are not on the list are kept as they are.
+    problem is a note. A case on the list more than once, whatever its entries say and in whatever order, stays in the
+    results, with one note where its first entry is: "<id>: on the quarantine list more than once. Keep one entry".
+    Results for cases that are not on the list are kept as they are.
     """
     raise NotImplementedError("Not implemented: apply_quarantine")
 

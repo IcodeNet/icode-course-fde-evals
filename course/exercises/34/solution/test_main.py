@@ -113,6 +113,25 @@ def test_apply_quarantine_uses_the_day_and_never_list_given():
     assert kept == {"BR-004": "failed"} and notes[0].startswith("BR-004: serves a criterion")
 
 
+@pytest.mark.parametrize("order", [0, 1])
+def test_a_case_listed_twice_stays_in_whatever_its_entries_say(order):
+    expired = GOOD.model_copy(update={"until": date(2027, 1, 4)})
+    entries = [GOOD, expired] if order == 0 else [expired, GOOD]
+    kept, notes = apply_quarantine({"BR-004": "failed", "BR-001": "passed"}, entries)
+    assert kept == {"BR-004": "failed", "BR-001": "passed"}
+    assert notes == ["BR-004: on the quarantine list more than once. Keep one entry"]
+
+
+def test_the_note_for_a_case_listed_twice_is_where_its_first_entry_is():
+    other = GOOD.model_copy(update={"case_id": "BR-008", "reason": "Window end varies."})
+    expired = GOOD.model_copy(update={"until": date(2027, 1, 4)})
+    _, notes = apply_quarantine({}, [GOOD, other, expired])
+    assert notes == [
+        "BR-004: on the quarantine list more than once. Keep one entry",
+        "BR-008 quarantined until 2027-01-25 by lead engineer: Window end varies.",
+    ]
+
+
 def test_the_results_given_are_not_changed():
     results = {"BR-004": "failed"}
     apply_quarantine(results, [GOOD])

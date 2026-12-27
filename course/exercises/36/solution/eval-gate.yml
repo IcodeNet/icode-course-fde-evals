@@ -3,7 +3,9 @@
 # CI pins them, so a moved tag cannot change what runs. Python is the runner's own python3.
 name: Eval gate
 on:
+  # Pull requests into main only: the baseline is main's, so a pull request into another branch has none.
   pull_request:
+    branches: [main]
   push:
     branches: [main]
 permissions:
@@ -18,18 +20,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # --require-hashes: pip installs only packages whose hashes are in the lock, so nothing else can slip in.
       - run: python3 -m pip install --require-hashes -r requirements.lock
-      # Step 3.4: who may move the bar. Protected paths (/gate/, /golden/, /.github/, /evals/, /recorded/) need a
-      # code owner's approval, and never change beside other code. GitHub's "Require review from Code Owners" enforces
-      # the approval; this step also refuses the mix, and reports both in the summary.
+      # Step 3.4: who may move the bar. Protected paths (/gate/, /golden/, /.github/, /evals/, /recorded/ and
+      # /CODEOWNERS) need a code owner's approval, and never change beside other code. GitHub's "Require review from
+      # Code Owners" enforces the approval; this step also refuses the mix. It runs the check and reads CODEOWNERS from
+      # the base commit, checked out on its own, so the pull request being judged cannot change the check.
+      - name: Check out the base commit for the bar check
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
       - name: Check who may move the bar
         if: github.event_name == 'pull_request'
+        working-directory: base
         env:
           GH_TOKEN: ${{ github.token }}
+          # Reading team membership needs a token allowed to read the organisation's teams, such as a GitHub App's;
+          # the job's own token cannot.
+          TEAMS_TOKEN: ${{ secrets.TEAMS_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          gh pr diff "$PR" --name-only > changed.txt
-          gh api "repos/${{ github.repository }}/pulls/$PR/reviews" --jq '.[] | select(.state == "APPROVED") | .user.login' > approvers.txt
-          python3 -m evals.bar_check changed.txt approvers.txt CODEOWNERS
+          gh pr diff "$PR" --name-only > ../changed.txt
+          gh api "repos/${{ github.repository }}/pulls/$PR/reviews" --jq '.[] | select(.state == "APPROVED") | .user.login' > ../approvers.txt
+          python3 -m evals.bar_check ../changed.txt ../approvers.txt CODEOWNERS
       # Step 3.1: the suite on the recorded outputs, with the recorder. A failing case must not stop the job here:
       # the decision comes later, from the report.
       - name: Run the eval on recorded outputs
@@ -41,11 +54,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.base_ref || github.event.repository.default_branch }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        # The shell stops at the first failing command, so an error from gh (no access, no network) fails this step,
+        # the Decide step is skipped, and the Gate step blocks on the missing report: an error is never "no baseline".
         run: |
           run_id=$(gh run list --workflow "Eval gate" --event push --branch "$BASE" --commit "$BASE_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          artifact=""
           if [ -n "$run_id" ]; then
+            artifact=$(gh api "repos/${{ github.repository }}/actions/runs/$run_id/artifacts" --jq '.artifacts[] | select(.name == "eval-results" and .expired == false) | .id')
+          fi
+          if [ -n "$artifact" ]; then
             gh run download "$run_id" --name eval-results --dir baseline
           elif [ "${{ github.event_name }}" = "push" ]; then
+            # No run, or its results have expired: this push records the first baseline, or a new one.
             echo "first=yes" >> "$GITHUB_OUTPUT"
           fi
         id: baseline

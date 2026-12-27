@@ -12,8 +12,8 @@ from typing import Any
 
 HERE = Path(__file__).parent
 # The paths that decide what "worse" means: the gate's policy, quarantine list and overrides; the golden sets; the
-# workflows; the eval code; and the recorded outputs.
-PROTECTED = ("gate/", "golden/", ".github/", "evals/", "recorded/")
+# workflows; the eval code; the recorded outputs; and CODEOWNERS itself, which says who owns all of them.
+PROTECTED = ("gate/", "golden/", ".github/", "evals/", "recorded/", "CODEOWNERS")
 # A gate-policy owner's acceptance of an inconclusive result, one file per pull request. It may sit beside other code.
 OVERRIDES = "gate/overrides/"
 # The results that let a pull request through. Anything else, including a result the gate does not know, blocks.
@@ -46,6 +46,14 @@ def owners_of(path: str, codeowners: str) -> list[str]:
     return owners
 
 
+def approving_teams(approvers: list[str], members: dict[str, list[str]]) -> list[str]:
+    """The owner handles (teams, such as "@acme-logistics/operations") with at least one approver among their members,
+    sorted. GitHub logins are not case-sensitive, so "Ops-Lead" and "ops-lead" are one person. `members` maps each
+    team handle to its members' logins; the workflow reads it from GitHub's team API, which needs a token allowed to
+    read the organisation's teams (a GitHub App's, for example), not the job's own token."""
+    raise NotImplementedError("Not implemented: approving_teams")
+
+
 def baseline_source(event_name: str, event: dict[str, Any]) -> tuple[str, str]:
     """The branch and the commit whose last successful push run is the baseline, from GitHub's event name and payload.
 
@@ -69,7 +77,8 @@ def override_problems(override: Path, pull_request: int) -> list[str]:
       a different pull request number: "the override is for pull request <its number>, not <pull_request>";
       no approver, or only spaces: "the override names no approver"; no reason, or only spaces: "the override gives
       no reason".
-    The file sits under /gate/, so GitHub asks a gate-policy owner to approve the pull request that adds it.
+    The file sits under /gate/, so GitHub asks a gate-policy owner to approve the pull request that adds it. The
+    approver's name is what the file says, and nothing here checks it: the check is GitHub's code-owner review.
     """
     raise NotImplementedError("Not implemented: override_problems")
 

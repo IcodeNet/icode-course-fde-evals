@@ -23,7 +23,7 @@ This module runs the eval on every change, automatically, and blocks the changes
 **A plugin that writes the results.** pytest calls hooks on any object passed in `plugins=[...]` ([pytest: writing hook functions](https://docs.pytest.org/en/stable/how-to/writing_hook_functions.html)). `Recorder` implements two:
 
 - `pytest_runtest_makereport(item, call)` makes the report of each phase of each test: setup, call and teardown. The recorder wraps pytest's own version of the hook (`@pytest.hookimpl(wrapper=True)`): `report = yield` hands over to pytest, then the recorder reads the finished report's `when` (the phase), its outcome, its `wasxfail` (set for an expected failure) and `call.excinfo` (the exception, if one was raised), records a result under the case id, and returns the report unchanged. The case id is the param id, `item.callspec.id`; pytest gives two params with the same id distinct ids (`A0`, `A1`), and a test with no params, or a param id that another test already used, is recorded under its node id, the file and test name pytest prints.
-- `pytest_sessionfinish(session, exitstatus)` is called once, when the run ends, however it ends. Writing the file there means failures and errors never lose the results.
+- `pytest_sessionfinish(session, exitstatus)` is called once, when the session ends, however its tests went. Writing the file there means failures and errors never lose the results. It is only called once a session has started: a command line pytest cannot read stops the run before that (exit status 4) and no file is written, which the gate in step 3.4 treats as a missing report, and blocks.
 
 The file holds the set version (step 1.4), the commit, pytest's exit status, every case's result sorted by id, and the counts. pytest's exit status is a number: 0 when every test passed, 1 when some failed, 2 when the run was interrupted, 3 for an internal error, 4 for a misused command line and 5 when no test was collected ([pytest: exit codes](https://docs.pytest.org/en/stable/reference/exit-codes.html)). `run_suite` passes `-p no:cacheprovider`, which turns off pytest's cache plugin, so a run in CI writes no `.pytest_cache` folder. Step 3.2 compares two such files.
 
@@ -40,7 +40,7 @@ options:
   - As skipped, because there was nothing to check
 answer: As an error, because the eval itself broke and it says nothing about the booking reader
 explanation: >-
-  Only an AssertionError from the case's check is a verdict on the system. Anything else means the eval needs fixing,
+  Only an AssertionError or pytest.fail from the case's check is a verdict on the system. Anything else means the eval needs fixing,
   and step 3.2 treats an error as not passing, so it cannot hide a regression either.
 ```
 
@@ -49,9 +49,9 @@ id: why-sessionfinish
 prompt: Why does the recorder write its file in pytest_sessionfinish?
 options:
   - Because it is the fastest hook
-  - Because it runs once when the run ends, however it ends, so failing and broken cases are written too
+  - Because it runs once when the session ends, however its tests went, so failing and broken cases are written too
   - Because pytest deletes results after each test
-answer: Because it runs once when the run ends, however it ends, so failing and broken cases are written too
+answer: Because it runs once when the session ends, however its tests went, so failing and broken cases are written too
 explanation: >-
   A gate needs every case's result, most of all when cases fail. Writing at the end of the session keeps them all in
   one file, which step 3.2 compares with main's.

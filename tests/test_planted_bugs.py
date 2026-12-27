@@ -374,7 +374,9 @@ PLANTED = [
     (
         "30",
         "a param id shared by two tests is overwritten",
-        "        if self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n            case_id = item.nodeid\n",
+        "        if self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n            case_id = item.nodeid\n"
+        "            if self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n"
+        '                case_id = f"{item.nodeid} (2)"\n',
         "",
     ),
     ("30", "the exit status is not written", '            "exitstatus": int(exitstatus),\n', ""),
@@ -395,7 +397,7 @@ PLANTED = [
     (
         "32",
         "a never case blocks only when it regressed",
-        '        if case in candidate and candidate[case] != "passed"\n',
+        '        if candidate.get(case) != "passed"\n',
         "        if case in diff.regressions\n",
     ),
     ("32", "inconclusive is reported as a pass", "    if r > f:\n", "    if False:\n"),
@@ -466,8 +468,8 @@ PLANTED = [
     (
         "36",
         "the workflows are not protected",
-        'PROTECTED = ("gate/", "golden/", ".github/", "evals/", "recorded/")',
-        'PROTECTED = ("gate/", "golden/", "evals/", "recorded/")',
+        'PROTECTED = ("gate/", "golden/", ".github/", "evals/", "recorded/", "CODEOWNERS")',
+        'PROTECTED = ("gate/", "golden/", "evals/", "recorded/", "CODEOWNERS")',
     ),
     (
         "36",
@@ -486,6 +488,43 @@ PLANTED = [
         "a bar lowered beside the code is allowed",
         "    if moves_the_bar and len(protected) < len(changed):\n",
         "    if False:\n",
+    ),
+    (
+        "30",
+        "a param id that looks like a node id overwrites that test",
+        "            if self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n"
+        '                case_id = f"{item.nodeid} (2)"\n',
+        "",
+    ),
+    (
+        "32",
+        "a never case missing from both runs passes",
+        '        if candidate.get(case) != "passed"\n',
+        '        if case in candidate and candidate[case] != "passed"\n',
+    ),
+    (
+        "34",
+        "a case listed twice uses one of its entries",
+        "        if listed.count(entry.case_id) > 1:\n",
+        "        if False:\n",
+    ),
+    (
+        "36",
+        "CODEOWNERS itself is not protected",
+        'PROTECTED = ("gate/", "golden/", ".github/", "evals/", "recorded/", "CODEOWNERS")',
+        'PROTECTED = ("gate/", "golden/", ".github/", "evals/", "recorded/")',
+    ),
+    (
+        "36",
+        "a team counts with no approver in it",
+        "if approving & {login.casefold() for login in logins})",
+        "if logins)",
+    ),
+    (
+        "36",
+        "logins are matched by case",
+        "    approving = {login.casefold() for login in approvers}\n",
+        "    approving = set(approvers)\n",
     ),
 ]
 

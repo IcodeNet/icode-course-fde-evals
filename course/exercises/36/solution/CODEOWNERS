@@ -3,7 +3,8 @@
 *             @acme-logistics/booking-reader
 # What decides "worse": the gate's policy, quarantine list and overrides; the workflow; the eval code; and the
 # recorded outputs, which only the by-hand recording workflow changes. The customer's operations owners, or the
-# team's leads.
+# team's leads. This file itself too, so nobody can hand themselves the protected paths.
+/CODEOWNERS   @acme-logistics/operations @acme-logistics/booking-reader-leads
 /gate/        @acme-logistics/operations @acme-logistics/booking-reader-leads
 /.github/     @acme-logistics/operations @acme-logistics/booking-reader-leads
 /evals/       @acme-logistics/operations @acme-logistics/booking-reader-leads
