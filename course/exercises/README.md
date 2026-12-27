@@ -19,7 +19,7 @@ An AI system that works in a demo still has to be shown to work before release, 
 
 **What is ready:** Module 0, the opening and a score that is not evidence yet. Modules 1 to 8, with the capstone, the acme-logistics AI quality gate, are planned.
 
-**Before you start:** you need courses 1 and 2, or the same skills, the ideas of AI Agents and Evals, and Python 3.12 or later from [python.org](https://www.python.org/downloads/) (`python3 --version` checks it). `npm run setup` installs the course's packages into its own environment, and `npm run doctor` checks them. No API key is needed. Step 0.1, **Start here**, explains everything in full.
+**Before you start:** you need courses 1 and 2, or the same skills (courses 3 and 4 come before this one on the track but are not needed until the capstone, which reads recorded outputs shaped like theirs), the ideas of AI Agents and Evals, and Python 3.12 or later from [python.org](https://www.python.org/downloads/) (`python3 --version` checks it). `npm run setup` installs the course's packages into its own environment, and `npm run doctor` checks them. No API key is needed. Step 0.1, **Start here**, explains everything in full.
 
 **Optional, free: a real model on your computer.** [Ollama](https://ollama.com/download) runs open models locally, for a learner who wants to try a judge on a real model. No test needs it. `npm run local-model` checks it, starts it, and downloads the course's model, llama3.2; if Ollama is missing, it says how to install it.
 

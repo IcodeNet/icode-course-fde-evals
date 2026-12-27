@@ -39,19 +39,11 @@ def test_each_module_owns_its_block_of_ids_and_ends_with_its_recap():
     for number, module in enumerate(course()["modules"]):
         assert module["title"].startswith(f"Module {number} · "), module["title"]
         steps = [step for exercise in module["exercises"] for step in exercise["steps"]]
-        if not steps:
-            # A module that is not written yet is listed with no steps, and says so in its title.
-            assert module["title"].endswith("(planned)"), module["title"]
-            continue
-        assert not module["title"].endswith("(planned)"), module["title"]
+        # Only written modules are listed; the plan, the README and step 0.1 name the planned ones.
+        assert steps and "planned" not in module["title"].lower(), module["title"]
         assert all(step[0] == str(number) for step in steps), module["title"]
         assert steps == sorted(steps) and steps[-1] == f"{number}9", module["title"]
         assert lab(steps[-1]).get("isRecap") is True
-
-
-def test_planned_modules_come_after_every_written_one():
-    written = [bool(module["exercises"]) for module in course()["modules"]]
-    assert written == sorted(written, reverse=True)
 
 
 @pytest.mark.parametrize("step", HANDS_ON)

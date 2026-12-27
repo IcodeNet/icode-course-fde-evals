@@ -46,7 +46,7 @@ Module 0 is written. Modules 1 to 8 are planned in the course plan, `docs/course
 How they differ:
 
 - A **check** marks one answer; a **golden set** is the cases it marks; a **success criterion** is the bar that the results must meet, and who says so.
-- A **check** is code and needs no checking; a **judge** is a model, and is checked against people before its marks count. [Module 4 of AI Agents and Evals](https://github.com/IcodeNet/icode-course-agents-evals/blob/main/course/exercises/41/README.md) teaches the idea of calibration; Module 2 here applies it to a customer's experts.
+- A **check** is code, so it is tested like any other code; a **judge** is a model, and is checked against people before its marks count. [Module 4 of AI Agents and Evals](https://github.com/IcodeNet/icode-course-agents-evals/blob/main/course/exercises/41/README.md) teaches the idea of calibration; Module 2 here applies it to a customer's experts.
 - A **regression gate** runs **before** release, on the golden set. A **live score** runs **after** release, on real traffic. **Drift** is what tells you that the golden set no longer looks like real traffic.
 - A **trace** is the record of what happened; a **live score** is a judgement about it; an **alert** is the rule that wakes someone up.
 - The **eval spec** is a promise to the customer. Everything else in the course is how you keep it.
@@ -72,7 +72,7 @@ Between courses 2 and 3 the track runs through [LangChain and LangGraph](https:/
 
 **A step.** Each step is a folder with a lesson (this page), a starter (`problem/`, shown as **Starter**), tests and a reference solution (`solution/`, shown as **Solution**). You edit your own copy of the starter in **Your code**, and the tests run with **Run tests**. A starter fails with `Not implemented: <function>` until you write the function. The tests are the specification: read them before you write code. [Step 0.1 of course 1](https://github.com/IcodeNet/icode-course-fde-python/blob/main/course/exercises/01/README.md) explains the workshop's buttons in full.
 
-**A criterion a test can check.** The exercise below reads what acme-logistics' operations director wrote. Two things make a criterion checkable. First, it names all four parts: a metric, a versioned golden set and its number of cases, a bar, and an owner. "The assistant should be accurate" names none of them. Second, its bar makes sense for its number of cases. Results come in whole cases, so a bar is really a number of cases that must pass. With 20 cases, one failure scores 19 / 20 = 95%, so a bar of 98% on 20 cases allows no failures at all. That may be what the customer means ("never"), and then the bar is 1; or it may not, and then the set needs more cases. Module 1 sizes golden sets properly, with the uncertainty that a small set carries.
+**A criterion a test can check.** The exercise below reads what acme-logistics' Head of Operations wrote. Two things make a criterion checkable. First, it names all four parts: a metric, a versioned golden set and its number of cases, a bar, and an owner. "The assistant should be accurate" names none of them. Second, its bar makes sense for its number of cases. Results come in whole cases, so a bar is really a number of cases that must pass. With 20 cases, one failure scores 19 / 20 = 95%, so a bar of 98% on 20 cases allows no failures at all. That may be what the customer means ("never"), and then the bar is 1; or it may not, and then the set needs more cases. Module 1 sizes golden sets properly, with the uncertainty that a small set carries.
 
 Count in whole cases, and count exactly. A float cannot hold most decimals exactly: in Python, `10 * (1 - 0.9)` is `0.9999999999999998`, so code that rounds it down decides that 10 cases at a bar of 90% allow no failures, when they allow one. `fractions.Fraction(str(0.9))` reads the bar as the decimal the customer wrote, `9/10`, and multiplies it exactly ([Python's own explanation](https://docs.python.org/3/tutorial/floatingpoint.html)).
 
@@ -133,7 +133,7 @@ explanation: >-
 
 ## Hands-on
 
-Before the lessons, check acme-logistics' criteria. `main.py` holds `Criterion`, a Pydantic model with the four parts of a criterion, and `CRITERIA`, what the operations director wrote with what the engineer has filled in so far. Write two functions, and read `test_main.py` first:
+Before the lessons, check acme-logistics' criteria. `main.py` holds `Criterion`, a Pydantic model with the four parts of a criterion, and `CRITERIA`, what the Head of Operations wrote with what the engineer has filled in so far. Write two functions, and read `test_main.py` first:
 
 - `passes_needed(cases, bar)` returns the fewest passing cases that meet the bar, counted exactly with `Fraction(str(bar))`.
 - `criterion_problems(criterion)` returns one line for each problem, in the order of its docstring, and an empty list for a criterion that is ready to become an eval. It uses `passes_needed` to find a bar that allows no failures on its number of cases.
@@ -148,7 +148,7 @@ cd .workshop/tracks/python/playgrounds/01   # this step's folder: 01 is step 0.1
 python main.py
 ```
 
-On Windows, activate with `.venv\Scripts\activate`. Two of the director's five criteria are ready: the postcodes and the legal documents. The other three show what to ask the customer next.
+On Windows, activate with `.venv\Scripts\activate`. Two of the Head of Operations' five criteria are ready: the postcodes and the legal documents. The other three show what to ask the customer next.
 
 ## Recap and next
 

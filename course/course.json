@@ -46,46 +46,6 @@
           ]
         }
       ]
-    },
-    {
-      "id": "module-01-golden-sets",
-      "title": "Module 1 · Success criteria as golden sets (planned)",
-      "exercises": []
-    },
-    {
-      "id": "module-02-judges",
-      "title": "Module 2 · LLM judges you have checked (planned)",
-      "exercises": []
-    },
-    {
-      "id": "module-03-ci-gates",
-      "title": "Module 3 · Regression gates in CI (planned)",
-      "exercises": []
-    },
-    {
-      "id": "module-04-tracing",
-      "title": "Module 4 · Tracing in production with OpenTelemetry (planned)",
-      "exercises": []
-    },
-    {
-      "id": "module-05-live-scores",
-      "title": "Module 5 · Scoring live traffic (planned)",
-      "exercises": []
-    },
-    {
-      "id": "module-06-alerts",
-      "title": "Module 6 · Drift and cost alerts (planned)",
-      "exercises": []
-    },
-    {
-      "id": "module-07-contract",
-      "title": "Module 7 · Evals as the contract with the customer (planned)",
-      "exercises": []
-    },
-    {
-      "id": "module-08-capstone",
-      "title": "Module 8 · Capstone: the acme-logistics AI quality gate (planned)",
-      "exercises": []
     }
   ]
 }

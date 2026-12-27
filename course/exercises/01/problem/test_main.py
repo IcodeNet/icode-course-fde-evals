@@ -121,7 +121,7 @@ def test_an_owner_of_only_spaces_is_missing():
     ]
 
 
-# The director's own criteria.
+# The Head of Operations' own criteria.
 
 
 def test_only_the_postcode_and_legal_document_criteria_are_ready():

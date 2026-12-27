@@ -89,9 +89,9 @@ Module 1's checks mark what code can mark. The booking reader's hand-over note t
 
 | Step | ID | Title | Goal | Libraries | Planted bugs |
 |---|---|---|---|---|---|
-| 2.1 | `20` | A judge in Python, on recorded replies | A judge call through the Anthropic SDK with a structured verdict (pass or fail, a reason, the rubric's version), played by recorded replies; a reply that is cut off, refused or not in the schema becomes "no verdict", which never counts as a pass | anthropic, httpx2, pydantic | "No verdict" counted as a pass; the rubric's version not recorded with the verdict |
+| 2.1 | `20` | A judge in Python, on recorded replies | The rubric and strict parsing of the verdict come from AI Agents and Evals 4.1 and are linked, not taught. New here: the judge call through the Anthropic SDK with a structured verdict (pass or fail, a reason, the rubric's version) played by recorded replies, and a reply that is cut off, refused or not in the schema becoming "no verdict", which never counts as a pass. If review finds too little new in it, it folds into step 2.2 | anthropic, httpx2, pydantic | "No verdict" counted as a pass; the rubric's version not recorded with the verdict |
 | 2.2 | `22` | Checking the judge against the customer's experts | A labelled sample from the planners; agreement and Cohen's kappa (AI Agents and Evals 4.2, linked, not re-taught) per slice, the lenient-pass rate with Wilson's interval, and a written decision to accept the judge for each slice or not | pydantic | Agreement over all slices hides a slice where the judge is lenient; unlabelled verdicts counted |
-| 2.3 | `24` | The judge's own regression set | The labelled sample frozen as the judge's golden set; the judge re-checked whenever its model, its rubric or the traffic mix changes, and a provider's model update caught before it changes every score | anthropic, httpx2 | A new judge model accepted on its overall agreement while its lenient rate doubles |
+| 2.3 | `24` | The judge's own regression set | Re-checking when the rubric or model changes is AI Agents and Evals 4.2's advice, linked. New here: catching a provider's model update to the judge (a changed model id or snapshot in the reply) before it changes every score, by replaying the frozen labelled sample and comparing lenient rates per slice | anthropic, httpx2 | A new judge model accepted on its overall agreement while its lenient rate doubles |
 | 2.4 | `26` | What a judge costs, and how to spend less | Verdicts cached by a hash of the rubric, the model and the reply; a cheap check first and the judge only where it is needed; the judge's tokens in course 2's ledger with a daily budget | anthropic, httpx2 | A cache key without the rubric version; the budget checked after the call |
 | 2.5 | `29` | Recap: what we learned | | | |
 
@@ -125,7 +125,7 @@ The gate covers known cases before release. In production a planner reports "it 
 | 4.5 | `48` | Sampling, and export to Langfuse | Head sampling with a rate, a rule that keeps every trace with an error or a hand-over, and the OTLP exporter pointed at a self-hosted Langfuse (optional; tests use a fake endpoint) | opentelemetry-exporter-otlp-proto-http | Error traces sampled away; the exporter's keys in code |
 | 4.6 | `49` | Recap: what we learned | | | |
 
-Which transport the OTLP HTTP exporter uses, and how its tests fake the endpoint, is **to check** before step 4.5 is written. Langfuse's OpenTelemetry endpoint and authentication are taken from [its documentation](https://langfuse.com/integrations/native/opentelemetry) when the step is written.
+The course sends traces to Langfuse over OTLP only. Step 4.5 links [Langfuse 101](https://github.com/IcodeNet/langfuse-101) for anyone who wants the Langfuse SDK. Which transport the OTLP HTTP exporter uses, and how its tests fake the endpoint, is **to check** before step 4.5 is written. Langfuse's OpenTelemetry endpoint and authentication are taken from [its documentation](https://langfuse.com/integrations/native/opentelemetry) when the step is written.
 
 ### Module 5 · Scoring live traffic
 
@@ -171,7 +171,7 @@ Modules 1 to 6 measure and watch. This module writes down, with the customer, wh
 
 ### Module 8 · Capstone (advanced): the acme-logistics AI quality gate
 
-The first version of **Logistics 5, the AI quality gate**, from iCode's logistics portfolio: a continuous evaluation harness that runs logistics stress cases through the systems on every change, with strict regression thresholds on schema compliance, extraction accuracy and tool-call success, and a build that fails when accuracy drops below the baseline. It is applied first to acme-logistics' booking reader and depot coordinator (the course 3 capstone, Logistics 2), then to the capstones of courses 2 and 4 through the same interface.
+The first version of **Logistics 5, the AI quality gate**, from iCode's logistics portfolio: a continuous evaluation harness that runs logistics stress cases through the systems on every change, with strict regression thresholds on schema compliance, extraction accuracy and tool-call success, and a build that fails when accuracy drops below the baseline. It is applied first to this course's booking reader and to the depot and fleet coordinator (the course 3 capstone, Logistics 2), then to the capstones of courses 2 and 4 through the same interface.
 
 | Step | ID | Title | Goal | Planted bugs |
 |---|---|---|---|---|
@@ -186,6 +186,43 @@ The first version of **Logistics 5, the AI quality gate**, from iCode's logistic
 | 8.9 | `88` | Acceptance and handover | The acceptance report for the customer (Module 7) and a handover note, as in course 1's step 6.8 | A handover note out of step with the eval spec |
 | 8.10 | `89` | Recap: what we learned | | |
 
+### Draft: the step 8.3 interface (the recorded-output shape the capstone gates)
+
+A draft, written now so that the plan reviews of courses 3 and 4 can check their capstones against it. It is fixed when step 8.3 is written.
+
+Each system under test gives the gate two files per golden set version, as JSON Lines:
+
+```text
+cases.jsonl     one golden case per line
+outputs.jsonl   one recorded output per line, for one commit of the system
+```
+
+A case:
+
+```json
+{"id": "BR-014", "system": "booking-reader", "set": "bookings-golden@v1",
+ "input": {"text": "Court bundle to DE1 9XX by 4pm Friday, signature required."},
+ "expected": {"outcome": "hand-over", "fields": {"postcode": "DE1 9XX"}, "tools": []},
+ "tags": ["channel:portal", "service:legal-documents"], "criteria": ["C3"], "labelled_by": "planner"}
+```
+
+A recorded output:
+
+```json
+{"case_id": "BR-014", "system": "booking-reader", "commit": "9b7e4d2", "trace_id": "acme-trace-0014",
+ "outcome": "hand-over", "fields": {"postcode": "DE1 9XX"}, "tool_calls": [],
+ "schema_valid": true, "error": null, "text": "Legal documents always go to a planner.",
+ "usage": {"input_tokens": 412, "output_tokens": 38}, "latency_ms": 1840}
+```
+
+- `outcome` is one of the system's own outcomes (for the booking reader: `booked` or `hand-over`; for the depot coordinator: `proposed`, `approved`, `escalated`; for the council search: `answered` or `refused`).
+- `fields` holds the extracted values the metrics compare; `tool_calls` lists `{"name": ..., "arguments": {...}}` in order, for tool-call success.
+- `schema_valid` is false when the system's own output failed its schema; such a case counts as a schema failure, not a wrong answer (step 8.3's planted bug).
+- `error` holds an error type such as `rate_limited` when the system could not answer; `text` is the reply or note a judge marks.
+- Ids are synthetic; no field holds a real person's data.
+
+Each system also gives an adapter, a Python class with `name`, `outcomes` and `metrics(case, output) -> dict[str, bool]`, so the gate never reads one system's cases with another's metrics (step 8.8's planted bug).
+
 ## What's new here
 
 Every lesson, with the existing lesson it builds on, or "new". Each "builds on" lesson is linked from the step and not taught again.
@@ -199,9 +236,9 @@ Every lesson, with the existing lesson it builds on, or "new". Each "builds on" 
 | 1.3 Cases from production, safely | Course 1 2.2 (safe errors); LangChain 14 (redaction) | New |
 | 1.4 A versioned set, checked against every prompt | Step 0.2 | New |
 | 1.5 How many cases | AI Agents and Evals 3.3 ("small sets are noisy") | New: Wilson's interval and set size for a bar |
-| 2.1 A judge in Python, on recorded replies | AI Agents and Evals 4.1 (rubrics); LangChain 13 (rubric score); course 2 Modules 1 and 2 | New: "no verdict" handling and a versioned rubric in Python |
+| 2.1 A judge in Python, on recorded replies | AI Agents and Evals 4.1 (rubrics, strict parsing: linked, not taught); LangChain 13 (rubric score); course 2 Modules 1 and 2 | New: the SDK judge on recorded replies, "no verdict" handling, the rubric version on each verdict |
 | 2.2 Checking the judge against the customer's experts | AI Agents and Evals 4.2 (calibration, kappa) | New: per-slice acceptance, the lenient rate with an interval, a written decision |
-| 2.3 The judge's own regression set | AI Agents and Evals 4.2 ("repeat when the rubric or model changes") | New |
+| 2.3 The judge's own regression set | AI Agents and Evals 4.2 ("repeat when the rubric or model changes") | New: catching a provider's model update to the judge |
 | 2.4 What a judge costs | Course 2 Module 6 (ledger, budgets) | New: verdict caching, cheap checks first |
 | 3.1 The eval as a pytest suite | LangChain 13 (a bar in pytest); course 1 3.1 (parametrised tests) | New: pytest hooks that write results, slices as markers |
 | 3.2 Against the baseline | AI Agents and Evals 3.3 (compare runs, gate policy) | New: the exact sign test and "inconclusive" |
@@ -222,8 +259,20 @@ Every lesson, with the existing lesson it builds on, or "new". Each "builds on" 
 | 6.3 Cost and latency from spans | AI Agents and Evals 5.2; course 2 6.2 (cost ledger) | New: from OpenTelemetry spans |
 | 6.4 Burn-rate alerts | Langfuse 101 15 (cost monitoring, alerting) | New: multi-window burn rate |
 | 6.5 Alert rules as tested code | | New |
-| 7.1 to 7.5 Evals as the contract | AI Agents and Evals 5.3 (an eval report) for step 7.2 | New |
-| 8.1 to 8.9 Capstone | Every module above; course 1 6.8 for the handover | New: the logistics quality gate across systems |
+| 7.1 The eval spec | | New |
+| 7.2 The acceptance run and its report | AI Agents and Evals 5.3 (an eval report) | New: a report for the customer, with intervals and sign-off |
+| 7.3 Change control | Module 3, step 3.5 | New |
+| 7.4 Quality after go-live | Module 6 | New: service levels for quality on live traffic |
+| 7.5 What evals cannot promise | | New |
+| 8.1 The brief and the eval spec | Module 7 | New: applied to the capstone |
+| 8.2 Stress cases | Module 1 | New: the logistics stress cases |
+| 8.3 One gate, several systems | | New: the system-under-test interface |
+| 8.4 The judge for hand-over notes | Module 2 | New: applied to the capstone |
+| 8.5 The gate in CI | Module 3 | New: applied to the capstone |
+| 8.6 Traces and live scores | Modules 4 and 5 | New: applied to the capstone |
+| 8.7 Drift, cost and the dashboard data | Module 6 | New: the dashboard's JSON |
+| 8.8 The other capstones | Step 8.3 | New: the gate on the course 2 and 4 capstones |
+| 8.9 Acceptance and handover | Module 7; course 1 6.8 | New: applied to the capstone |
 
 ## Ends with
 
@@ -249,7 +298,7 @@ Pinned exactly in `pyproject.toml` when the module that uses them is written; ea
 | 4 | opentelemetry-api, opentelemetry-sdk, opentelemetry-semantic-conventions, opentelemetry-exporter-otlp-proto-http; fastapi and httpx at course 2's pins |
 | 5 to 8 | none planned |
 
-The Langfuse Python SDK is not planned: Langfuse receives OpenTelemetry spans over OTLP, so the course stays on one tracing API. Whether a step should show the Langfuse SDK as well is an open question for the owner.
+The Langfuse Python SDK is not used: Langfuse receives OpenTelemetry spans over OTLP, so the course stays on one tracing API, and step 4.5 links Langfuse 101 for the SDK.
 
 ## To check before the module that needs it is written
 
@@ -264,4 +313,4 @@ The Langfuse Python SDK is not planned: Langfuse receives OpenTelemetry spans ov
 - **Vision cases.** The Logistics 5 portfolio entry lists poorly lit or damaged label photographs. This course has no image model; the capstone's stress cases are text only, and image cases are left to a later portfolio version.
 - **Dashboard.** The portfolio entry names a React dashboard. The capstone produces the dashboard's data as JSON and a static report; a React front end is out of scope for a Python course.
 - **Test tools.** The portfolio names Vitest, Jest, Cypress and Playwright. The track is Python, so the gate is pytest.
-- **The other capstones.** Courses 3 and 4 are not written yet. The capstone reads recorded outputs shaped like their capstones, so it does not depend on their code; the shapes are agreed when those courses' plans are reviewed.
+- **The other capstones.** Courses 3 and 4 are not written yet. The capstone reads recorded outputs shaped like their capstones, so it does not depend on their code; the draft interface above is the shape those courses' plan reviews check against.

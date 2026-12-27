@@ -1,7 +1,7 @@
 """Step 0.1: is a customer's success criterion something a test can check?
 
 acme-logistics, an invented freight company, is about to use an assistant that reads customers' delivery requests and
-fills in a booking. Its operations director has written down what "it works" means. This step reads each criterion and
+fills in a booking. Its Head of Operations has written down what "it works" means. This step reads each criterion and
 says what is missing before it can become an eval. Everything here runs offline. Run it with `python main.py`.
 """
 
@@ -30,7 +30,7 @@ class Criterion(BaseModel):
     owner: str | None = None
 
 
-# What the operations director of acme-logistics wrote, with what the engineer has filled in so far. Every name,
+# What the Head of Operations of acme-logistics wrote, with what the engineer has filled in so far. Every name,
 # number and set is invented.
 CRITERIA = [
     Criterion(id="C1", text="The assistant should be accurate."),
@@ -64,7 +64,7 @@ CRITERIA = [
     Criterion(
         id="C5",
         text="Faster than the bookings team.",
-        metric="minutes from the request arriving to a booking or a hand-over",
+        metric="a booking or a hand-over within 15 minutes of the request arriving",
         golden_set="bookings-golden",
         bar=0.9,
     ),

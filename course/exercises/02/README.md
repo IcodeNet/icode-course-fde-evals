@@ -2,7 +2,7 @@
 
 ## Concept
 
-Step 0.1 turns a customer's words into criteria that a test can check. This step shows why a checkable criterion and a good score are still not enough. acme-logistics' team has run the booking reader on a golden set and reports: **11 of 12 cases passed, 92%**. The operations director asks the question a customer always asks: "So can we switch it on?"
+Step 0.1 turns a customer's words into criteria that a test can check. This step shows why a checkable criterion and a good score are still not enough. acme-logistics' team has run the booking reader on its first draft of a golden set, 12 cases called `bookings-draft@v0`, and reports: **11 of 12 cases passed, 92%**. The Head of Operations asks the question a customer always asks: "So can we switch it on?"
 
 The honest answer is "not yet", and this step finds out why from the files the team left behind. None of them is wrong on its own. Each shows a different way in which a true number stops being evidence:
 

@@ -14,7 +14,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 
 ### 0.2 · A score that is not evidence yet
 
-- **The problem.** The team reports 92%. It was measured on another commit, two of its twelve cases are examples in the prompt, its judge passed two replies a planner failed, and 14.5% of live requests come by a channel the golden set never tries.
+- **The problem.** The team reports 92%. It was measured on another commit, two of its twelve cases are examples in the prompt, its judge passed two replies a planner failed, and two live slices, WhatsApp (14.5%) and hazardous goods (4.3%), have no golden case.
 - **Our approach.** Read the files behind the number: find golden cases that are also prompt examples after normalising the text, find the judge's lenient passes where a person has labelled the reply, and find live slices above a minimum share that no golden case covers. Report each finding with the module that fixes it.
 - **In production?** Yes, and automatically. A regression gate runs the eval on the commit being released (Module 3), a golden set is checked against every prompt version (Module 1), a judge is checked against the customer's experts before its marks count (Module 2), and the mix of live traffic is compared with the golden set every day (Modules 5 and 6).
 
