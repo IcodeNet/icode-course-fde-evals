@@ -135,6 +135,47 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-03-ci-gates",
+      "title": "Module 3 · Regression gates in CI",
+      "exercises": [
+        {
+          "id": "eval-as-pytest",
+          "title": "The eval as a pytest suite",
+          "steps": [
+            "30"
+          ]
+        },
+        {
+          "id": "paired-comparison",
+          "title": "Against the baseline: a paired comparison",
+          "steps": [
+            "32"
+          ]
+        },
+        {
+          "id": "flaky-cases",
+          "title": "Flaky cases",
+          "steps": [
+            "34"
+          ]
+        },
+        {
+          "id": "gate-in-ci",
+          "title": "The gate in GitHub Actions, and who may move the bar",
+          "steps": [
+            "36"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "39"
+          ]
+        }
+      ]
     }
   ]
 }

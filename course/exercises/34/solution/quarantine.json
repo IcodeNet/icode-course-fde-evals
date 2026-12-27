@@ -1,0 +1,26 @@
+[
+  {
+    "case_id": "BR-004",
+    "owner": "lead engineer, booking reader team",
+    "until": "2027-01-25",
+    "reason": "WhatsApp abbreviations: the reader reads 'weds' as Wednesday 3 times in 5."
+  },
+  {
+    "case_id": "BR-008",
+    "owner": "",
+    "until": "2027-01-20",
+    "reason": "The window end varies by an hour."
+  },
+  {
+    "case_id": "BR-003",
+    "owner": "engineer on call, booking reader team",
+    "until": "2027-01-18",
+    "reason": "Court bundle sometimes booked instead of handed over."
+  },
+  {
+    "case_id": "BR-010",
+    "owner": "lead engineer, booking reader team",
+    "until": "2027-01-04",
+    "reason": "Partial postcode with a house number."
+  }
+]

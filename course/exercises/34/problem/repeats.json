@@ -1,0 +1,76 @@
+{
+  "model": "claude-haiku-5-5-20261201",
+  "runs": 5,
+  "results": {
+    "BR-001": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "BR-002": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "BR-003": [
+      true,
+      true,
+      false,
+      true,
+      true
+    ],
+    "BR-004": [
+      true,
+      false,
+      true,
+      false,
+      true
+    ],
+    "BR-005": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "BR-006": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "BR-007": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "BR-008": [
+      true,
+      true,
+      true,
+      true,
+      false
+    ],
+    "BR-009": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "BR-010": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  }
+}

@@ -44,8 +44,13 @@ Every folder ID this course uses, with its learner number. Add a line when a ste
 | `24` | 2.3 | The judge's own regression set |
 | `26` | 2.4 | What a judge costs, and how to spend less |
 | `29` | 2.5 | Recap: what we learned (Module 2) |
+| `30` | 3.1 | The eval as a pytest suite |
+| `32` | 3.2 | Against the baseline: a paired comparison |
+| `34` | 3.3 | Flaky cases |
+| `36` | 3.4 | The gate in GitHub Actions, and who may move the bar |
+| `39` | 3.5 | Recap: what we learned (Module 3) |
 
-The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `21`, `23`, `25`, `27` and `28` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 3 to 8, which are coming soon; they are reserved here as each module is written.
+The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `21`, `23`, `25`, `27`, `28`, `31`, `33`, `35`, `37` and `38` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 4 to 8, which are coming soon; they are reserved here as each module is written.
 
 ## Plan the course
 

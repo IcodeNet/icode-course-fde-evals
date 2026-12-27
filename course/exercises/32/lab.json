@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Against the baseline: a paired comparison",
+  "description": "Compare a pull request's eval run with main's, case by case, and decide with the exact sign test on the cases that changed: block when the change is worse beyond chance or breaks a case that allows no failures, pass when it is not worse, and say inconclusive when the evidence cannot tell.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement sign_test and gate in main.py, then run the tests."
+}

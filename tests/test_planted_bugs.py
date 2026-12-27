@@ -327,6 +327,230 @@ PLANTED = [
         '            outcomes.append(Outcome(case_id=case.id, verdict="no verdict", source="budget"))\n'
         "            continue\n",
     ),
+    (
+        "30",
+        "a missing output is left out",
+        "marks=[pytest.mark.slice(*case.tags)]) for case in cases\n",
+        "marks=[pytest.mark.slice(*case.tags)]) for case in cases if case.id in outputs\n",
+    ),
+    ("30", "only the first tag is on the mark", "pytest.mark.slice(*case.tags)]", "pytest.mark.slice(*case.tags[:1])]"),
+    (
+        "30",
+        "an outcome mismatch is reported with its field problems",
+        '        return [f"outcome: expected {expected.outcome}, got {output.outcome}"]\n',
+        "        pass\n",
+    ),
+    (
+        "30",
+        "an error is recorded as a failure",
+        '            else:\n                self.results[case_id] = "error"\n        elif report.failed:',
+        '            else:\n                self.results[case_id] = "failed"\n        elif report.failed:',
+    ),
+    (
+        "30",
+        "pytest.fail is recorded as an error",
+        "excinfo.errisinstance((AssertionError, pytest.fail.Exception))",
+        "excinfo.errisinstance(AssertionError)",
+    ),
+    (
+        "30",
+        "an expected failure is recorded as a skip",
+        '                self.results[case_id] = "xfailed" if xfail else "skipped"\n'
+        '        elif report.when == "call":',
+        '                self.results[case_id] = "skipped"\n        elif report.when == "call":',
+    ),
+    (
+        "30",
+        "an unexpected pass is recorded as a pass",
+        'self.results[case_id] = "xpassed" if xfail else "passed"',
+        'self.results[case_id] = "passed"',
+    ),
+    (
+        "30",
+        "a teardown error is ignored",
+        '        elif report.failed:\n            self.results[case_id] = "error"\n        return report\n',
+        "        return report\n",
+    ),
+    (
+        "30",
+        "a param id shared by two tests is overwritten",
+        "        if self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n            case_id = item.nodeid\n"
+        "            number = 2\n"
+        "            while self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n"
+        '                case_id = f"{item.nodeid} ({number})"\n'
+        "                number += 1\n",
+        "",
+    ),
+    ("30", "the exit status is not written", '            "exitstatus": int(exitstatus),\n', ""),
+    (
+        "30",
+        "results are written only when every case passes",
+        "        self.path.write_text(",
+        "        if exitstatus == 0:\n            self.path.write_text(",
+    ),
+    ("32", "missing results are ignored", "    if diff.removed:\n", "    if False:\n"),
+    (
+        "32",
+        "the test is run on all cases",
+        "    p = sign_test(r, f)\n",
+        "    p = sign_test(r, len(set(baseline) & set(candidate)) - r)\n",
+    ),
+    ("32", "the p is one-sided", "return min(1.0, 2 * tail / 2**changed)", "return min(1.0, tail / 2**changed)"),
+    (
+        "32",
+        "a never case blocks only when it regressed",
+        '        if candidate.get(case) != "passed"\n',
+        "        if case in diff.regressions\n",
+    ),
+    ("32", "inconclusive is reported as a pass", "    if r > f:\n", "    if False:\n"),
+    ("34", "an always failing case is called flaky", "if any(results) and not all(results)", "if not all(results)"),
+    ("34", "an expired entry is accepted", "if entry.until < today:", "if entry.until < today - timedelta(days=7):"),
+    ("34", "an entry ending today is refused", "if entry.until < today:", "if entry.until <= today:"),
+    ("34", "a never case is quarantined", "    if case in never:\n", "    if False:\n"),
+    (
+        "34",
+        "a broken entry removes its case",
+        "            notes.extend(problems)\n            continue\n",
+        "            notes.extend(problems)\n",
+    ),
+    (
+        "36",
+        "the baseline is taken from the pull request's own branch",
+        'base = event["pull_request"]["base"]',
+        'base = event["pull_request"]["head"]',
+    ),
+    (
+        "36",
+        "a push compares with the pushed commit",
+        'return default, str(event["before"])',
+        'return default, str(event["after"])',
+    ),
+    (
+        "36",
+        "the job is green when the report is missing",
+        "            )\n            return 1\n",
+        "            )\n            return 0\n",
+    ),
+    (
+        "36",
+        "inconclusive exits zero without an override",
+        'if data["result"] in PASSING:',
+        'if data["result"] in (*PASSING, "inconclusive"):',
+    ),
+    (
+        "36",
+        "a result the gate does not know passes",
+        'PASSING = ("pass",)',
+        'PASSING = ("pass", "passed", "unknown", "")',
+    ),
+    (
+        "36",
+        "an override for another pull request is accepted",
+        '    if data.get("pull_request") != pull_request:\n',
+        "    if False:\n",
+    ),
+    (
+        "36",
+        "an override with no reason is accepted",
+        '    if not str(data.get("reason") or "").strip():\n',
+        "    if False:\n",
+    ),
+    (
+        "36",
+        "an override lets a block through",
+        '        if data["result"] == "inconclusive":\n',
+        '        if data["result"] in ("inconclusive", "block"):\n',
+    ),
+    (
+        "36",
+        "the summary is replaced, not appended",
+        'with summary.open("a", encoding="utf-8")',
+        'with summary.open("w", encoding="utf-8")',
+    ),
+    (
+        "36",
+        "the workflows are not protected",
+        'PROTECTED = ("gate/", "golden/", ".github/", "evals/", "recorded/", "CODEOWNERS")',
+        'PROTECTED = ("gate/", "golden/", "evals/", "recorded/", "CODEOWNERS")',
+    ),
+    (
+        "36",
+        "an override beside the code is refused",
+        "    moves_the_bar = [path for path in protected if not path.startswith(OVERRIDES)]\n",
+        "    moves_the_bar = protected\n",
+    ),
+    (
+        "36",
+        "an override needs no owner's approval",
+        "    for path in protected:\n",
+        "    for path in [path for path in protected if not path.startswith(OVERRIDES)]:\n",
+    ),
+    (
+        "36",
+        "a bar lowered beside the code is allowed",
+        "    if moves_the_bar and len(protected) < len(changed):\n",
+        "    if False:\n",
+    ),
+    (
+        "30",
+        "a param id that looks like a node id overwrites that test",
+        "            number = 2\n"
+        "            while self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n"
+        '                case_id = f"{item.nodeid} ({number})"\n'
+        "                number += 1\n",
+        "",
+    ),
+    (
+        "30",
+        "a numbered key is picked without checking that it is free",
+        "            while self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n"
+        '                case_id = f"{item.nodeid} ({number})"\n'
+        "                number += 1\n",
+        "            if self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n"
+        '                case_id = f"{item.nodeid} ({number})"\n',
+    ),
+    (
+        "30",
+        "an old results file is kept when the session never starts",
+        "    results.unlink(missing_ok=True)\n",
+        "",
+    ),
+    (
+        "36",
+        "the bar check passes approvers' logins as if they were teams",
+        "    approvals = approving_teams(logins, teams)\n",
+        "    approvals = logins\n",
+    ),
+    (
+        "32",
+        "a never case missing from both runs passes",
+        '        if candidate.get(case) != "passed"\n',
+        '        if case in candidate and candidate[case] != "passed"\n',
+    ),
+    (
+        "34",
+        "a case listed twice uses one of its entries",
+        "        if listed.count(entry.case_id) > 1:\n",
+        "        if False:\n",
+    ),
+    (
+        "36",
+        "CODEOWNERS itself is not protected",
+        'PROTECTED = ("gate/", "golden/", ".github/", "evals/", "recorded/", "CODEOWNERS")',
+        'PROTECTED = ("gate/", "golden/", ".github/", "evals/", "recorded/")',
+    ),
+    (
+        "36",
+        "a team counts with no approver in it",
+        "if approving & {login.casefold() for login in logins})",
+        "if logins)",
+    ),
+    (
+        "36",
+        "logins are matched by case",
+        "    approving = {login.casefold() for login in approvers}\n",
+        "    approving = set(approvers)\n",
+    ),
 ]
 
 

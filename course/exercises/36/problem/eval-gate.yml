@@ -1,0 +1,99 @@
+# The booking reader's eval gate, as a GitHub Actions workflow. An example to read: in a real repository it lives in
+# .github/workflows/eval-gate.yml. Its actions are pinned by commit (the tag is in the comment), as this course's own
+# CI pins them, so a moved tag cannot change what runs. Python is the runner's own python3.
+name: Eval gate
+on:
+  # Pull requests into main only: the baseline is main's, so a pull request into another branch has none.
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  actions: read # to download the baseline from main's last run
+  pull-requests: read # to list the pull request's changed files and approvals
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # --require-hashes: pip installs only packages whose hashes are in the lock, so nothing else can slip in.
+      - run: python3 -m pip install --require-hashes -r requirements.lock
+      # Step 3.4: who may move the bar. Protected paths (/gate/, /golden/, /.github/, /evals/, /recorded/ and
+      # /CODEOWNERS) need a code owner's approval, and never change beside other code. GitHub's "Require review from
+      # Code Owners" enforces the approval; this step also refuses the mix. It runs the check and reads CODEOWNERS from
+      # the base commit, checked out on its own, so the pull request being judged cannot change the check.
+      - name: Check out the base commit for the bar check
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+      - name: Check who may move the bar
+        if: github.event_name == 'pull_request'
+        working-directory: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Reading team membership needs a token allowed to read the organisation's teams, such as a GitHub App's;
+          # the job's own token cannot.
+          TEAMS_TOKEN: ${{ secrets.TEAMS_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        # evals/bar_check.py calls step 3.4's bar_check with these four files: it turns the approvers' logins into
+        # owner teams (approving_teams), passes them to bar_change_problems, and exits 1 on any problem.
+        run: |
+          set -euo pipefail
+          gh pr diff "$PR" --name-only > ../changed.txt
+          gh api --paginate "repos/${{ github.repository }}/pulls/$PR/reviews" --jq '.[] | select(.state == "APPROVED") | .user.login' > ../approvers.txt
+          : > ../members.txt
+          for team in $(grep -o '@[A-Za-z0-9_.-]*/[A-Za-z0-9_.-]*' CODEOWNERS | sort -u); do
+            org=${team#@}; org=${org%%/*}; slug=${team#*/}
+            GH_TOKEN="$TEAMS_TOKEN" gh api --paginate "orgs/$org/teams/$slug/members" --jq ".[] | \"$team \(.login)\"" >> ../members.txt
+          done
+          python3 -m evals.bar_check ../changed.txt ../approvers.txt ../members.txt CODEOWNERS
+      # Step 3.1: the suite on the recorded outputs, with the recorder. A failing case must not stop the job here:
+      # the decision comes later, from the report. Old results and reports are deleted first, so a file committed to the
+      # repository is never read as this run's: a run that writes none leaves a missing file, and the gate blocks.
+      - name: Run the eval on recorded outputs
+        run: |
+          rm -f results.json report.json
+          python3 -m evals.run --results results.json || true
+      # The baseline: results.json from the last successful push run of this workflow on the base branch, at the base
+      # commit. --event push leaves out pull request runs, including a fork's runs from a branch it calls main.
+      - name: Download the baseline from main's last run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.base_ref || github.event.repository.default_branch }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        # The shell stops at the first failing command, so an error from gh (no access, no network) fails this step,
+        # the Decide step is skipped, and the Gate step blocks on the missing report: an error is never "no baseline".
+        run: |
+          run_id=$(gh run list --workflow "Eval gate" --event push --branch "$BASE" --commit "$BASE_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          artifact=""
+          if [ -n "$run_id" ]; then
+            artifact=$(gh api "repos/${{ github.repository }}/actions/runs/$run_id/artifacts" --jq '.artifacts[] | select(.name == "eval-results" and .expired == false) | .id')
+          fi
+          if [ -n "$artifact" ]; then
+            gh run download "$run_id" --name eval-results --dir baseline
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            # No run, or its results have expired: this push records the first baseline, or a new one.
+            echo "first=yes" >> "$GITHUB_OUTPUT"
+          fi
+        id: baseline
+      # Steps 3.2 and 3.3: the quarantine list applied to both runs, the golden set's version and hash checked (step
+      # 1.4), then the paired comparison, written to report.json. With no baseline on a pull request it writes no report,
+      # so the Gate step blocks. On the first push to main, with no baseline yet, it reports a pass: "no baseline yet",
+      # and these results become the first baseline.
+      - name: Decide
+        run: python3 -m evals.decide --first "${{ steps.baseline.outputs.first }}" baseline/results.json results.json gate/quarantine.json report.json
+      # Step 3.4: the job summary, and the exit code that blocks the pull request. It runs even when an earlier step
+      # failed, so a missing report blocks instead of being skipped.
+      - name: Gate
+        if: always()
+        run: python3 -m evals.exit report.json "$GITHUB_STEP_SUMMARY" "gate/overrides/${{ github.event.pull_request.number }}.json" "${{ github.event.pull_request.number }}"
+      - name: Keep main's results as the next baseline
+        if: always() && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eval-results
+          path: results.json
