@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "The judge's own regression set",
+  "description": "Catch the provider moving the judge's model alias to a new snapshot from the model each reply names, replay the frozen labelled sample, and refuse the new judge on any slice where it lets more bad notes through, even when its overall agreement goes up.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement model_alert, lenient_by_slice and regressions in main.py, then run the tests."
+}

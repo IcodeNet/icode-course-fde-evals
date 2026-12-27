@@ -18,11 +18,14 @@ export const MIN_PYTHON = [3, 12];
 // into course/.venv, so the learner installs nothing else by hand.
 export const TOOLS = ["uv", "ruff", "mypy"];
 // The libraries that the lessons import, by package name and by the name Python imports them as: Pydantic (the shape
-// of every case, criterion and score) and packaging (version numbers compared as numbers). Each module adds the
-// libraries it uses when it is written, and the doctor imports each.
+// of every case, criterion and score), packaging (version numbers compared as numbers), and, from Module 2, the
+// Anthropic SDK and httpx2, the HTTP library it is built on, whose MockTransport plays the judge in every test. Each
+// module adds the libraries it uses when it is written, and the doctor imports each.
 export const LIBRARIES = {
   pydantic: "pydantic",
   packaging: "packaging",
+  anthropic: "anthropic",
+  httpx2: "httpx2",
 };
 // Ollama is optional: no test needs it. It runs a free model on this computer for a learner who wants to try a real
 // one as a judge, and `npm run local-model` prepares it. 11434 is Ollama's own default port.

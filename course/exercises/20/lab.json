@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "A judge in Python, on recorded replies",
+  "description": "Call an LLM judge for the booking reader's hand-over notes through the Anthropic SDK, played by recorded replies: read a structured verdict with the rubric's version and the model that answered, and turn a reply that stopped early, is not a verdict, or never came into \"no verdict\", which is never a pass.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement read_verdict, judge and tally in main.py, then run the tests."
+}

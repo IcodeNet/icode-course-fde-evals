@@ -191,6 +191,130 @@ PLANTED = [
         'return "not met" if passed < cases else "not shown"',
         'return "not met" if passed < cases else "met"',
     ),
+    (
+        "20",
+        "the stop reason is not read",
+        'if message.stop_reason != "end_turn":',
+        'if message.stop_reason == "refusal":',
+    ),
+    (
+        "20",
+        "only the first text block is read",
+        'for block in message.content if block.type == "text")',
+        'for block in message.content[:1] if block.type == "text")',
+    ),
+    (
+        "20",
+        "the requested model is recorded instead of the answering one",
+        "rubric=RUBRIC_VERSION, model=message.model\n",
+        "rubric=RUBRIC_VERSION, model=MODEL\n",
+    ),
+    (
+        "20",
+        "only rate limits are caught",
+        "except anthropic.APIStatusError as error:",
+        "except anthropic.RateLimitError as error:",
+    ),
+    (
+        "20",
+        "a refused connection is not caught",
+        "except anthropic.APIConnectionError:",
+        "except anthropic.APITimeoutError:",
+    ),
+    (
+        "20",
+        "no verdict is counted as a pass",
+        'passed=sum(item.verdict == "pass" for item in judged)',
+        'passed=sum(item.verdict != "fail" for item in judged)',
+    ),
+    (
+        "22",
+        "unlabelled rows are counted",
+        'if row.planner is None or row.judge == "no verdict":',
+        'if row.judge == "no verdict":',
+    ),
+    (
+        "22",
+        "no verdicts are counted",
+        'if row.planner is None or row.judge == "no verdict":',
+        "if row.planner is None:",
+    ),
+    (
+        "22",
+        "the lenient rate is out of all notes",
+        "    low, high = wilson(counts.lenient, counts.planner_fails)\n"
+        "    return counts.lenient / counts.planner_fails, low, high\n",
+        "    low, high = wilson(counts.lenient, counts.labelled)\n"
+        "    return counts.lenient / counts.labelled, low, high\n",
+    ),
+    (
+        "22",
+        "the point rate is used instead of the upper end",
+        "elif rate[2] > max_lenient:",
+        "elif rate[0] > max_lenient:",
+    ),
+    (
+        "22",
+        "too few failed notes are accepted",
+        "if counts.planner_fails < min_fails or rate is None:",
+        "if rate is None:",
+    ),
+    ("24", "runs are matched by position", "note = planner[run.case_id]", "note = frozen[runs.index(run)]"),
+    (
+        "24",
+        "no verdicts are counted as fails",
+        'if run.verdict == "no verdict" or note.planner != "fail":',
+        'if note.planner != "fail":',
+    ),
+    (
+        "24",
+        "a slice missing from the new run is ignored",
+        "        new_lenient, new_fails = new.get(name, (0, 0))\n",
+        "        if name not in new:\n            continue\n        new_lenient, new_fails = new[name]\n",
+    ),
+    (
+        "24",
+        "a slice the old judge was never accepted on is reported",
+        "        if not accepted(lenient, fails):\n            continue\n",
+        "",
+    ),
+    (
+        "24",
+        "runs with no reply raise the alert",
+        "if run.model is not None and run.model != pinned",
+        "if run.model != pinned",
+    ),
+    (
+        "26",
+        "the rubric version is left out of the key",
+        "payload = json.dumps([rubric_version, model, case.request,",
+        "payload = json.dumps([model, case.request,",
+    ),
+    (
+        "26",
+        "the case id is in the key",
+        "payload = json.dumps([rubric_version, model, case.request,",
+        "payload = json.dumps([rubric_version, model, case.id, case.request,",
+    ),
+    (
+        "26",
+        "the budget is checked without the call's estimate",
+        "        if spent + estimate(case) > budget:\n",
+        "        if spent > budget:\n",
+    ),
+    (
+        "26",
+        "the estimate is added to spending instead of the real cost",
+        "spent += input_tokens * PRICE_IN / 1_000_000 + output_tokens * PRICE_OUT / 1_000_000",
+        "spent += estimate(case)",
+    ),
+    (
+        "26",
+        "a budget refusal is cached",
+        '            outcomes.append(Outcome(case_id=case.id, verdict="no verdict", source="budget"))\n',
+        '            cache[key] = "fail"\n'
+        '            outcomes.append(Outcome(case_id=case.id, verdict="no verdict", source="budget"))\n',
+    ),
 ]
 
 

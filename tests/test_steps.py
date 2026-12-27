@@ -190,3 +190,21 @@ def test_the_opening_has_its_three_paragraphs_in_both_places():
         text = path.read_text(encoding="utf-8")
         for start in ("**The goal.**", "**The main terms.**", "**Where this course fits.**"):
             assert start in text, f"{path.relative_to(ROOT)}: {start}"
+
+
+@pytest.mark.parametrize(
+    "step", [step for step in HANDS_ON if (EXERCISES / step / "problem" / "recorded.json").exists()]
+)
+def test_every_recorded_reply_has_the_shape_the_sdk_reads(step):
+    import anthropic
+
+    recorded = json.loads((EXERCISES / step / "problem" / "recorded.json").read_text(encoding="utf-8"))
+    for name, reply in recorded.items():
+        if name.startswith("_"):
+            continue
+        if reply["status"] == 200:
+            anthropic.types.Message.model_validate(reply["body"])
+            assert reply["body"]["id"].startswith("msg_acme_"), f"{step}: {name} uses a synthetic id"
+        else:
+            assert reply["body"]["type"] == "error" and reply["body"]["error"]["type"], f"{step}: {name}"
+        assert reply.get("headers", {}).get("request-id", "req_acme_").startswith("req_acme_"), f"{step}: {name}"

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Checking the judge against the customer's experts",
+  "description": "Compare the judge with acme-logistics' planners slice by slice: count agreement, lenient passes and harsh fails where both marked a note, give the lenient rate with Wilson's interval, and write down for each slice whether the judge's verdicts may count there.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement slice_counts, lenient_rate and decide in main.py, then run the tests."
+}

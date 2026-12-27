@@ -94,6 +94,47 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-02-judges",
+      "title": "Module 2 · LLM judges you have checked",
+      "exercises": [
+        {
+          "id": "judge-on-recorded-replies",
+          "title": "A judge in Python, on recorded replies",
+          "steps": [
+            "20"
+          ]
+        },
+        {
+          "id": "check-the-judge",
+          "title": "Checking the judge against the customer's experts",
+          "steps": [
+            "22"
+          ]
+        },
+        {
+          "id": "judge-regression-set",
+          "title": "The judge's own regression set",
+          "steps": [
+            "24"
+          ]
+        },
+        {
+          "id": "judge-cost",
+          "title": "What a judge costs, and how to spend less",
+          "steps": [
+            "26"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "29"
+          ]
+        }
+      ]
     }
   ]
 }
