@@ -7,7 +7,9 @@ through httpx2's MockTransport, and the spans go to an InMemorySpanExporter. Eve
 `python main.py`.
 """
 
+import inspect
 import json
+import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -30,17 +32,31 @@ MAX_TOKENS = 60
 PROVIDER = "anthropic"
 OPERATION = "chat"
 AttributeValue = str | bool | int | float | Sequence[str] | Sequence[int]
-# Every GenAI name the pinned conventions define, from the package itself, so a new release that renames one shows
-# up when the pin changes.
+
+
+def deprecation_notes() -> dict[str, str | None]:
+    """Every GenAI name the pinned package marks as replaced or removed, read from the package's own notes (the text
+    under each name in its source): the name that replaces it, or None when it is removed with no replacement. Names
+    whose only note is that they have moved to the GenAI conventions repository are still current. Given: nothing to
+    write."""
+    source = Path(inspect.getfile(gen_ai)).read_text(encoding="utf-8")
+    notes: dict[str, str | None] = {}
+    for name, note in re.findall(r'^GEN_AI_\w+: Final = "([^"]+)"\n"""\n(.*?)\n"""', source, re.MULTILINE | re.DOTALL):
+        replaced = re.search(r"Replaced by `([^`]+)`", note)
+        if replaced:
+            notes[name] = replaced.group(1)
+        elif "Removed" in note:
+            notes[name] = None
+    return notes
+
+
+# Old names: each replaced name with the name that replaces it, and each removed name with None, from the package.
+OLD_NAMES = deprecation_notes()
+# Every current GenAI name in the pinned release: all of the package's names but the old ones. A new release that
+# marks a name replaced or removed moves it to OLD_NAMES when the pin moves.
 GEN_AI_NAMES = frozenset(
     value for name, value in vars(gen_ai).items() if name.startswith("GEN_AI_") and isinstance(value, str)
-)
-# Old names, and the names that replace them in the pinned release.
-OLD_NAMES = {
-    gen_ai.GEN_AI_SYSTEM: gen_ai.GEN_AI_PROVIDER_NAME,
-    gen_ai.GEN_AI_USAGE_PROMPT_TOKENS: gen_ai.GEN_AI_USAGE_INPUT_TOKENS,
-    gen_ai.GEN_AI_USAGE_COMPLETION_TOKENS: gen_ai.GEN_AI_USAGE_OUTPUT_TOKENS,
-}
+) - set(OLD_NAMES)
 # Names from OpenTelemetry's general conventions that a model call may carry. These are stable.
 GENERAL_NAMES = frozenset(
     {error_attributes.ERROR_TYPE, server_attributes.SERVER_ADDRESS, server_attributes.SERVER_PORT}
@@ -96,9 +112,16 @@ def request_attributes(model: str, max_tokens: int) -> dict[str, AttributeValue]
 
 def response_attributes(reply: Message) -> dict[str, AttributeValue]:
     """What the reply says: the model that answered (reply.model, a snapshot, not the alias that was asked for), the
-    reply's id, why it stopped as a list of one (reply.stop_reason, such as "end_turn" or "max_tokens"), and its input
-    and output tokens, under gen_ai.response.model, gen_ai.response.id, gen_ai.response.finish_reasons,
-    gen_ai.usage.input_tokens and gen_ai.usage.output_tokens. A stop reason of None is left out of the list."""
+    reply's id, why it stopped as a list of one (reply.stop_reason, such as "end_turn" or "max_tokens"), and its
+    tokens, under gen_ai.response.model, gen_ai.response.id, gen_ai.response.finish_reasons, gen_ai.usage.input_tokens,
+    gen_ai.usage.output_tokens, gen_ai.usage.cache_read.input_tokens and gen_ai.usage.cache_creation.input_tokens.
+
+    A stop reason of None is left out of the list. The conventions count every input token in input_tokens, cached
+    or not; Anthropic's usage.input_tokens leaves out the tokens read from its prompt cache
+    (usage.cache_read_input_tokens) and the tokens written to it (usage.cache_creation_input_tokens), so
+    gen_ai.usage.input_tokens is the sum of the three, and each cache count also goes under its own name. A cache
+    count of None is 0.
+    """
     raise NotImplementedError("Not implemented: response_attributes")
 
 
@@ -119,7 +142,8 @@ def naming_problems(attributes: Mapping[str, object]) -> list[str]:
     """Why a model call's attributes would not read the same way in every tool, one line per problem, in this order:
 
     - for each name, sorted:
-      - an old name: "<name> is an old name: use <OLD_NAMES[name]>";
+      - a removed name (OLD_NAMES[name] is None): "<name> is removed: do not send it";
+      - a replaced name: "<name> is an old name: use <OLD_NAMES[name]>";
       - another gen_ai. name that is not in GEN_AI_NAMES: "<name> is not a GenAI convention name";
       - a name that is not gen_ai., not in GENERAL_NAMES and does not start with OWN: "<name> is a home-made name:
         use a convention name, or the acme. prefix for our own";
@@ -135,8 +159,14 @@ if __name__ == "__main__":
     provider = TracerProvider(resource=Resource.create({"service.name": "booking-reader"}))
     provider.add_span_processor(SimpleSpanProcessor(exporter))
     tracer = provider.get_tracer("booking-reader")
-    client = recorded_client("booked", "cut_off", "rate_limited")
-    for text in ("Three pallets to LE10 3JA, Monday 18 January, 8 to 11.", "Six cages to NN4 7PB.", "Two crates."):
+    client = recorded_client("booked", "cached", "cut_off", "rate_limited")
+    texts = (
+        "Three pallets to LE10 3JA, Monday 18 January, 8 to 11.",
+        "Two cages to LE19 1WD.",
+        "Six cages to NN4 7PB.",
+        "Two crates.",
+    )
+    for text in texts:
         try:
             traced_call(tracer, client, text)
         except anthropic.APIError:

@@ -11,6 +11,7 @@ from main import (
     GEN_AI_NAMES,
     MAX_TOKENS,
     MODEL,
+    OLD_NAMES,
     naming_problems,
     qualified_name,
     recorded_client,
@@ -68,7 +69,30 @@ def test_the_response_names_the_snapshot_that_answered_its_id_why_it_stopped_and
         "gen_ai.response.finish_reasons": ["end_turn"],
         "gen_ai.usage.input_tokens": 412,
         "gen_ai.usage.output_tokens": 38,
+        "gen_ai.usage.cache_read.input_tokens": 0,
+        "gen_ai.usage.cache_creation.input_tokens": 0,
     }
+
+
+def test_cached_input_tokens_count_as_input_and_are_also_named_on_their_own():
+    reply = recorded_client("cached").messages.create(
+        model=MODEL, max_tokens=MAX_TOKENS, messages=[{"role": "user", "content": TEXT}]
+    )
+    attributes = response_attributes(reply)
+    # Anthropic's input_tokens (24) leaves out the 388 tokens read from the cache; the conventions count them all.
+    assert attributes["gen_ai.usage.input_tokens"] == 24 + 388
+    assert attributes["gen_ai.usage.cache_read.input_tokens"] == 388
+    assert attributes["gen_ai.usage.cache_creation.input_tokens"] == 0
+
+
+def test_tokens_written_to_the_cache_count_as_input_and_a_missing_count_is_zero():
+    usage = booked_reply().usage.model_copy(
+        update={"cache_creation_input_tokens": 100, "cache_read_input_tokens": None}
+    )
+    attributes = response_attributes(booked_reply().model_copy(update={"usage": usage}))
+    assert attributes["gen_ai.usage.input_tokens"] == 412 + 100
+    assert attributes["gen_ai.usage.cache_creation.input_tokens"] == 100
+    assert attributes["gen_ai.usage.cache_read.input_tokens"] == 0
 
 
 def test_a_reply_with_no_stop_reason_has_no_finish_reasons():
@@ -157,6 +181,27 @@ def test_home_made_names_are_refused_in_sorted_order():
         "llm.tokens is a home-made name: use a convention name, or the acme. prefix for our own",
         "model is a home-made name: use a convention name, or the acme. prefix for our own",
     ]
+
+
+def test_removed_names_are_refused_because_they_carry_the_prompt_and_the_reply():
+    attributes = {**request_attributes(MODEL, MAX_TOKENS), "gen_ai.prompt": "hi", "gen_ai.completion": "booked"}
+    assert naming_problems(attributes) == [
+        "gen_ai.completion is removed: do not send it",
+        "gen_ai.prompt is removed: do not send it",
+    ]
+
+
+def test_every_name_the_package_marks_as_replaced_is_refused():
+    attributes = {**request_attributes(MODEL, MAX_TOKENS), "gen_ai.openai.request.seed": 7}
+    assert naming_problems(attributes) == ["gen_ai.openai.request.seed is an old name: use gen_ai.request.seed"]
+
+
+def test_the_old_names_come_from_the_packages_own_notes():
+    assert OLD_NAMES["gen_ai.system"] == "gen_ai.provider.name"
+    assert OLD_NAMES["gen_ai.prompt"] is None
+    assert not set(OLD_NAMES) & GEN_AI_NAMES
+    # A name whose only note is that it has moved to the GenAI repository is current.
+    assert "gen_ai.usage.input_tokens" in GEN_AI_NAMES and "gen_ai.usage.input_tokens" not in OLD_NAMES
 
 
 def test_a_gen_ai_name_the_conventions_do_not_define_is_refused():

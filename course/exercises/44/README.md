@@ -14,7 +14,7 @@ The fix is to send the trace along with the work. The **W3C trace context** is a
 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
 ```
 
-The version (`00`), the **trace id** (32 hexadecimal characters, the same for every span of the trace), the **parent id** (16 characters, the span that sent it) and the **flags** (`01` means sampled: the caller is recording this trace; the pinned SDK also sets `02` on a trace it starts, which says its trace id is random). This example is the W3C specification's own.
+The version (`00`), the **trace id** (32 hexadecimal characters, the same for every span of the trace), the **parent id** (16 characters, the span that sent it) and the **flags** (`01` means sampled: the caller is recording this trace). This example is the W3C specification's own, from Level 1 of the standard. Level 2, the newer version, adds the flag `02`, which says the trace id is random; the pinned SDK sets it on every trace it starts, so a header it writes for a new trace ends in `03`.
 
 **Inject and extract.** OpenTelemetry's `TraceContextTextMapPropagator` does the reading and writing:
 
@@ -27,6 +27,8 @@ The version (`00`), the **trace id** (32 hexadecimal characters, the same for ev
 A message on the queue holds only strings, `{"id", "text", "headers"}`, because a real queue carries bytes, not Python objects: the span itself cannot travel, only its ids.
 
 **Kinds of span.** The conventions give each span a kind that says its role: `SERVER` for the service handling an HTTP request, `CONSUMER` for the worker handling a message, and `CLIENT` for a call out, such as step 4.2's model call. A tool uses the kinds to draw the trace across services.
+
+**What this service leaves out.** The given service is kept small so the trace context stands out. In production, the [OpenTelemetry instrumentation for FastAPI](https://pypi.org/project/opentelemetry-instrumentation-fastapi/) makes the `SERVER` span itself, with the stable HTTP names such as `http.request.method`, `http.route` and `http.response.status_code`. The messaging conventions, still in development (OpenTelemetry's word for experimental), add a `PRODUCER` span when the message is sent, `messaging.*` attributes such as the queue's name, and span names of the form `process <queue>`. Step 4.2's rule holds here too: take those names from the pinned package when you add them.
 
 **Each message has its own trace.** The worker reads many messages, from many requests. Each one's span must continue the trace in that message's own headers. Reading the context once, from the first message, puts every later request in the first request's trace: the traces look complete and are wrong, which is worse than missing.
 

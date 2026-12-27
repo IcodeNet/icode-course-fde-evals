@@ -4,7 +4,7 @@
 
 Steps 4.1 to 4.4 trace every request, redacted, across the service and the worker. acme-logistics handles about 40,000 requests a week, and every trace costs storage in the tracing tool and, with a hosted one, money. Teams keep a **sample**: a share of the traces. The obvious way to sample drops the traces that matter. The planner's complaint in step 4.1 was about a legal delivery; errors and hand-overs are a few percent of the traffic, and a sample of one trace in ten keeps one in ten of them.
 
-This step decides at the end of each trace, when its outcome is known: every error and every hand-over is kept, and a share of the rest. Then it sends the kept traces to a tracing tool, over **OTLP**, OpenTelemetry's own protocol, which Langfuse and most other tools receive. Langfuse is optional here: you can run it on your own computer, and no test needs it. [Langfuse 101](https://github.com/IcodeNet/langfuse-101) teaches Langfuse itself, with its own SDK; this course sends OpenTelemetry spans only, so the code does not change with the tool.
+This step decides at the end, when the outcome is known: every error and every hand-over the service records is kept, and a share of the rest. Then it redacts the kept spans, as step 4.4 does, and sends them to a tracing tool, over **OTLP**, OpenTelemetry's own protocol, which Langfuse and most other tools receive. Langfuse is optional here: you can run it on your own computer, and no test needs it. [Langfuse 101](https://github.com/IcodeNet/langfuse-101) teaches Langfuse itself, with its own SDK; this course sends OpenTelemetry spans only, so the code does not change with the tool.
 
 ## Theory
 
@@ -17,11 +17,26 @@ This step decides at the end of each trace, when its outcome is known: every err
 
 A head sampler that drops a trace drops it whole: its spans are never recorded, so nothing later can bring them back. So the tracer provider records every span (`ALWAYS_ON`), and `TailSampler` decides.
 
-**Holding a trace.** `TailSampler` is a span processor that wraps the one that exports. It holds each span in memory, by trace id, until the trace's **root** in this process ends: the span with no parent, or whose parent is remote, from another process, as the worker's span in step 4.3 is. Then it decides on the whole trace with `keep`: always for an error or a hand-over, and otherwise by the trace id. Nothing is exported before the decision, so a trace is never sent with half its spans. A span that ends after its root, such as background work the request started, follows the decision already made.
+**Holding the spans.** `TailSampler` is a span processor that wraps the ones that redact and export. It holds each span in memory until its **local root** ends: the span above it with no parent in this process. That is the trace's root, or a span that continues a trace from another process, as the service's span and the worker's span do in step 4.3. Both can run in one process, so one trace can have two local roots, and each is decided on its own, with `keep`: always for an error or a hand-over among its spans, and otherwise by the trace id. Nothing is exported before its local root's decision, so a part of a trace is never sent with half its spans.
 
-**The same choice everywhere.** For the rest, `keep` reads the lowest 64 bits of the trace id, which are random, and keeps the trace when they fall below `rate × 2⁶⁴`, as `TraceIdRatioBased` does. A random number would also keep about 10%, but two processes holding parts of the same trace would choose differently. The trace id gives them the same answer.
+**What "always kept" covers.** Every error and hand-over is kept when it is seen at or before its local root's end, and also when it comes later:
 
-**What this sampler cannot do.** It sees only this process's spans. The worker can keep its half of a hand-over trace while the service, which never saw the outcome, drops its half by rate. Production teams that need whole traces across services send every span to an **OpenTelemetry Collector**, a separate program that receives spans from every service, and run its tail-sampling processor there, as the sampling docs describe. The rule, keep every error and hand-over and a share of the rest, is the same; it moves to where every span arrives. It also needs memory for every open trace, which the Collector bounds with a time limit.
+| Case | What happens |
+|---|---|
+| An error or a hand-over under a local root, ending before it | The whole group is kept |
+| A second local root of the same trace, with a hand-over, after the first was dropped by rate | It is kept: each local root is decided on its own |
+| A later part of a trace that already has a kept part | It is kept whole, so the trace is as complete as possible |
+| A span that ends after its local root was dropped, such as background work the request started | Dropped, unless it is itself an error or a hand-over: then it is kept, and so is anything later in its group. A drop can become a keep; a keep never becomes a drop |
+
+What it cannot bring back is a span already dropped: when a late error upgrades a group, the spans dropped with the first decision are gone, and the trace shows the error without them.
+
+**Memory, threads and time.** Spans end on whichever thread ends them, so `on_end` does its checking, holding and deciding under one lock: otherwise a child ending on another thread could look for a decision just before its root makes one, and be held for ever. It exports after letting the lock go, so a slow exporter never holds up other threads. Decisions are remembered for spans that end late, at most `MAX_DECIDED` (10,000, about a day of traffic) with the oldest forgotten first, so memory stays bounded however long the service runs. A group whose root never ends, because it crashed or was never ended, is decided once its first span has waited `MAX_HOLD_NS`, 60 seconds.
+
+**The same choice everywhere.** For the rest, `keep` reads the lowest 64 bits of the trace id, which are random, and keeps the trace when they fall below `rate × 2⁶⁴`, as the pinned SDK's `TraceIdRatioBased` does. A random number would also keep about 10%, but two processes holding parts of the same trace would choose differently. The trace id gives them the same answer. (Newer OpenTelemetry specifications sample on the lowest 56 bits, the part that the W3C random flag of step 4.3 promises is random; the pinned Python SDK still reads 64.)
+
+**Redaction before export.** The sampler wraps step 4.4's `RedactingProcessor`, which wraps the processor that exports: `TailSampler(RedactingProcessor(SimpleSpanProcessor(exporter)))`. Sampling comes first, so a dropped span is never redacted or sent, and the sampler can still read the outcome; redaction comes next, so nothing reaches the exporter unredacted. This step's `main.py` holds a copy of step 4.4's redaction, given.
+
+**What this sampler cannot do.** It sees only this process's spans. When the service and the worker run in different processes, the worker can keep its part of a hand-over trace while the service, which never saw the outcome, drops its part by rate. Production teams that need whole traces across services send every span to an **OpenTelemetry Collector**, a separate program that receives spans from every service, and run its tail-sampling processor there, as the sampling docs describe. The rule, keep every error and hand-over and a share of the rest, is the same; it moves to where every span arrives. The Collector bounds its memory the same way, with a time limit for each trace.
 
 **Export to Langfuse, with no key in code.** The OTLP exporter sends spans over HTTP, as protobuf (a compact binary format), using the `requests` library. It reads where to send and how to authenticate from two environment variables, so the code passes neither: the same code sends to a local Langfuse on a laptop and to the customer's own in production, and no key is ever in the repository. Langfuse's [OpenTelemetry guide](https://langfuse.com/integrations/native/opentelemetry) gives the values; for a Langfuse on your own computer (version 3.22.0 or later):
 
@@ -30,7 +45,7 @@ export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT="http://localhost:3000/api/public/otel
 export OTEL_EXPORTER_OTLP_TRACES_HEADERS="Authorization=Bearer%20sk-lf-...,langfuse-project-id=<your project id>,x-langfuse-ingestion-version=4"
 ```
 
-`sk-lf-...` is your project's secret key, from Langfuse's settings; `%20` is a space, because the header list is URL-encoded. Langfuse receives OTLP over HTTP, not over gRPC. To run Langfuse itself, follow [its self-hosting guide](https://langfuse.com/self-hosting), or Langfuse 101's lesson on self-hosting; it runs with Docker and costs nothing. The tests never send anything: they give the exporter a fake `requests` session that keeps each request instead of sending it, and read the endpoint, the headers and the spans from it.
+`sk-lf-...` is your project's secret key, from Langfuse's settings; `%20` is a space, because the header list is URL-encoded. `x-langfuse-ingestion-version=4` asks Langfuse to make the spans appear straight away; without it, Langfuse's guide says, spans sent directly can take up to 10 minutes to appear. Langfuse receives OTLP over HTTP, not over gRPC. To run Langfuse itself, follow [its self-hosting guide](https://langfuse.com/self-hosting), or Langfuse 101's lesson on self-hosting; it runs with Docker and costs nothing. The tests never send anything: they give the exporter a fake `requests` session that keeps each request instead of sending it, and read the endpoint, the headers and the spans from it.
 
 ## Check questions
 
@@ -49,14 +64,15 @@ explanation: >-
 
 ```question
 id: why-hold
-prompt: Why does TailSampler hold every span of a trace until the root span ends, instead of passing each one on as it ends?
+prompt: Why does TailSampler hold every span under a local root until that root ends, instead of passing each one on as it ends?
 options:
   - To save memory
   - Because the outcome is known only at the end, and passing spans on earlier would send dropped traces in part, or kept ones without their decision
   - Because the exporter needs spans in batches
 answer: Because the outcome is known only at the end, and passing spans on earlier would send dropped traces in part, or kept ones without their decision
 explanation: >-
-  The model call's span ends before the request's span knows the outcome. Only the root's end decides.
+  The model call's span ends before the request's span knows the outcome. Only the local root's end decides, and
+  a later error can still upgrade a drop to a keep.
 ```
 
 ```question
@@ -84,11 +100,11 @@ explanation: >-
 
 ## Hands-on
 
-`main.py` holds `RATE`, `LOW_BITS`, the rest of `TailSampler`, and `request_trace`, which makes one request's trace. Write four pieces, and read `test_main.py` first:
+`main.py` holds `RATE`, `LOW_BITS`, `MAX_DECIDED`, `MAX_HOLD_NS`, a copy of step 4.4's redaction (`RedactingProcessor` and its helpers), the rest of `TailSampler` (its `on_start` notes each span's local root), and `request_trace`, which makes one request's trace with the customer's phone number on it. Write four pieces, and read `test_main.py` first:
 
-- `keep(spans, rate)` decides whether to keep a whole trace.
-- `TailSampler.on_end(span)` holds the span, or decides its trace.
-- `tracer_provider(exporter, rate)` records every span and samples at the end of each trace.
+- `keep(spans, rate)` decides whether to keep a group of spans.
+- `TailSampler.on_end(span)` holds the span, or decides its group, under the lock.
+- `tracer_provider(exporter, rate)` records every span, samples at the end, and redacts before export.
 - `langfuse_exporter(session)` returns an OTLP exporter that reads its endpoint and key from the environment.
 
 Press **Run tests**. Red at the start is normal.
@@ -101,8 +117,8 @@ cd .workshop/tracks/python/playgrounds/48   # this step's folder: 48 is step 4.5
 python main.py
 ```
 
-It makes 42 traces, 40 booked and 2 handed over, one of them with a failed model call, and says how many it kept: about four of the booked ones, and both hand-overs. With the two variables above set and Langfuse running, it sends the kept traces there instead.
+It makes 42 traces, 40 booked and 2 handed over, one of them with a failed model call, and says how many it kept: about four of the booked ones, and both hand-overs. With the two variables above set and Langfuse running, it sends the kept traces there instead, redacted, and shuts the provider down before it ends, so nothing waiting is lost.
 
 ## Recap and next
 
-The booking reader keeps every error and hand-over and a share of the rest, decided when each trace ends, and sends them to Langfuse with the key in the environment. **Next:** the recap of Module 4. Then Module 5 scores the traced requests: checks on every one, a judge on a sample, and a review queue.
+The booking reader keeps every error and hand-over it records and a share of the rest, decided when each local root ends, and sends them, redacted, to Langfuse with the key in the environment. **Next:** the recap of Module 4. Then Module 5 scores the traced requests: checks on every one, a judge on a sample, and a review queue.

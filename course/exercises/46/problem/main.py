@@ -15,21 +15,36 @@ from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import Event, ReadableSpan, Span, SpanProcessor, TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor, SpanExporter
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
-from opentelemetry.trace import Status, StatusCode, Tracer
+from opentelemetry.semconv._incubating.attributes import gen_ai_attributes
+from opentelemetry.semconv.attributes import exception_attributes
+from opentelemetry.trace import Link, Status, StatusCode, Tracer
 from opentelemetry.util.types import AttributeValue
 
-# Attributes whose whole value is personal, and the label that replaces it. Free text (the request, a hand-over note)
-# is replaced whole: patterns find phone numbers and email addresses, never names.
+# Attributes whose whole value is personal, and the label that replaces it. Free text is replaced whole, because
+# patterns find phone numbers and email addresses, never names: the request and a hand-over note; an error's message
+# and stack trace, which repeat whatever the error said; and a model call's prompt and reply, under the GenAI names
+# (gen_ai.prompt and gen_ai.completion are old names, still sent by older code, and Langfuse reads all five).
+# acme.booking.postcode is kept on purpose: planners need the delivery area, and the eval spec of Module 7 records
+# that decision with the customer.
 PERSONAL = {
     "acme.contact.name": "[name]",
     "acme.contact.phone": "[phone]",
     "acme.contact.email": "[email]",
     "acme.request.text": "[text]",
     "acme.handover.note": "[text]",
+    exception_attributes.EXCEPTION_MESSAGE: "[text]",
+    exception_attributes.EXCEPTION_STACKTRACE: "[text]",
+    gen_ai_attributes.GEN_AI_INPUT_MESSAGES: "[text]",
+    gen_ai_attributes.GEN_AI_OUTPUT_MESSAGES: "[text]",
+    gen_ai_attributes.GEN_AI_SYSTEM_INSTRUCTIONS: "[text]",
+    gen_ai_attributes.GEN_AI_PROMPT: "[text]",
+    gen_ai_attributes.GEN_AI_COMPLETION: "[text]",
 }
 # A UK mobile or landline number, with or without +44 and spaces: 07700 900123, +44 7700 900123, 0116 496 0123.
 PHONE = re.compile(r"(?:\+44\s?|\b0)\d(?:\s?\d){8,9}\b")
-EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
+# An email address. The look-behind starts a match only at the start of a run of address characters, so a long run
+# with no "@" is read once, not once from every position.
+EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
 
 
 def redact_value(text: str) -> str:
@@ -65,13 +80,17 @@ class RedactingProcessor(SpanProcessor):
     def on_end(self, span: ReadableSpan) -> None:
         """Pass a redacted copy of the span to self.inner.on_end, and never the span itself.
 
-        A finished span cannot be changed, so make a new ReadableSpan with everything the span has (name, context,
-        parent, resource, links, kind, start_time, end_time, instrumentation_scope) and three things redacted:
+        A finished span cannot be changed, so make a new ReadableSpan with everything the span has (context, parent,
+        resource, kind, start_time, end_time, instrumentation_scope) and every place that can hold text redacted:
 
+        - its name, through redact_value;
         - its attributes, through redact_attributes;
-        - each event: a new Event with the same name and timestamp and its attributes through redact_attributes
-          (the exception event's message is an attribute, exception.message, and can hold an email address);
-        - its status: the same status code, with the description through redact_value when there is one.
+        - each event: a new Event with its name through redact_value, the same timestamp, and its attributes through
+          redact_attributes (an exception event's exception.message and exception.stacktrace are in PERSONAL, so
+          they are replaced whole, and exception.type is kept);
+        - each link: a new Link to the same span context, with its attributes through redact_attributes;
+        - its status: the same status code, and "[text]" as the description when there is one, because a
+          description repeats an error's message.
         """
         raise NotImplementedError("Not implemented: on_end")
 

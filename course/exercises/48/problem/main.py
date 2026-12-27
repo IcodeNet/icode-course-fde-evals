@@ -1,36 +1,128 @@
-"""Step 4.5: keep every trace that matters and a share of the rest, decided when the trace ends, and export the kept
-traces over OTLP to a Langfuse on your own computer.
+"""Step 4.5: keep every error and hand-over and a share of the rest, decided when each part of a trace ends, and
+export the kept spans, redacted, over OTLP to a Langfuse on your own computer.
 
 Sending every trace costs storage and money as traffic grows, so teams keep a sample. The traces that matter most,
 errors and hand-overs, are rare, and a sample decided when a trace starts cannot know which ones they will be.
-TailSampler holds each trace's spans until the trace's root span ends, then keeps or drops the whole trace by its
-outcome. The exporter reads where to send and its key from the environment, never from code. The tests give the
-exporter a fake HTTP session, so nothing is sent. Run it with `python main.py`; it sends to Langfuse only when the
-OTEL_EXPORTER_OTLP_TRACES_ENDPOINT variable is set.
+TailSampler holds the spans under each local root (a span with no parent in this process) until that root ends, then
+keeps or drops them together by their outcome. Step 4.4's RedactingProcessor sits between the sampler and the
+exporter, so nothing leaves unredacted. The exporter reads where to send and its key from the environment, never from
+code. The tests give the exporter a fake HTTP session, so nothing is sent. Run it with `python main.py`; it sends to
+Langfuse only when the OTEL_EXPORTER_OTLP_TRACES_ENDPOINT variable is set.
 """
 
 import os
-from collections.abc import Sequence
+import re
+import threading
+from collections import OrderedDict
+from collections.abc import Mapping, Sequence
 
 import requests
+from opentelemetry import trace
 from opentelemetry.context import Context
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.sdk.resources import Resource
-from opentelemetry.sdk.trace import ReadableSpan, Span, SpanProcessor, TracerProvider
+from opentelemetry.sdk.trace import Event, ReadableSpan, Span, SpanProcessor, TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor, SpanExporter
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.sdk.trace.sampling import ALWAYS_ON
-from opentelemetry.trace import Status, StatusCode, Tracer
+from opentelemetry.semconv._incubating.attributes import gen_ai_attributes
+from opentelemetry.semconv.attributes import exception_attributes
+from opentelemetry.trace import Link, Status, StatusCode, Tracer
+from opentelemetry.util.types import AttributeValue
 
 # The share of ordinary traces (no error, no hand-over) to keep.
 RATE = 0.1
-# The rate rule reads the lowest 64 bits of the trace id, as OpenTelemetry's TraceIdRatioBased sampler does, so every
+# The rate rule reads the lowest 64 bits of the trace id, as the pinned SDK's TraceIdRatioBased sampler does, so every
 # process that sees the same trace makes the same choice.
 LOW_BITS = (1 << 64) - 1
+# How many decisions to remember, for spans that end after their local root. About a day of acme-logistics'
+# traffic; the oldest is forgotten first, so memory stays bounded however long the service runs.
+MAX_DECIDED = 10_000
+# How long a local root's spans may wait for it, in nanoseconds (60 seconds). A part whose root never ends in this
+# process, because it crashed or the root was never ended, is decided when this runs out instead of staying in
+# memory for ever.
+MAX_HOLD_NS = 60 * 1_000_000_000
+
+
+# Step 4.4's redaction, given here so this step's provider never exports an unredacted span.
+PERSONAL = {
+    "acme.contact.name": "[name]",
+    "acme.contact.phone": "[phone]",
+    "acme.contact.email": "[email]",
+    "acme.request.text": "[text]",
+    "acme.handover.note": "[text]",
+    exception_attributes.EXCEPTION_MESSAGE: "[text]",
+    exception_attributes.EXCEPTION_STACKTRACE: "[text]",
+    gen_ai_attributes.GEN_AI_INPUT_MESSAGES: "[text]",
+    gen_ai_attributes.GEN_AI_OUTPUT_MESSAGES: "[text]",
+    gen_ai_attributes.GEN_AI_SYSTEM_INSTRUCTIONS: "[text]",
+    gen_ai_attributes.GEN_AI_PROMPT: "[text]",
+    gen_ai_attributes.GEN_AI_COMPLETION: "[text]",
+}
+PHONE = re.compile(r"(?:\+44\s?|\b0)\d(?:\s?\d){8,9}\b")
+EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
+
+
+def redact_value(text: str) -> str:
+    """Step 4.4's redact_value. Given: nothing to write."""
+    return PHONE.sub("[phone]", EMAIL.sub("[email]", text))
+
+
+def redact_attributes(attributes: Mapping[str, AttributeValue] | None) -> dict[str, AttributeValue]:
+    """Step 4.4's redact_attributes. Given: nothing to write."""
+    redacted: dict[str, AttributeValue] = {}
+    for name, value in (attributes or {}).items():
+        if name in PERSONAL:
+            redacted[name] = PERSONAL[name]
+        elif isinstance(value, str):
+            redacted[name] = redact_value(value)
+        elif isinstance(value, Sequence) and all(isinstance(item, str) for item in value):
+            redacted[name] = tuple(redact_value(str(item)) for item in value)
+        else:
+            redacted[name] = value
+    return redacted
+
+
+class RedactingProcessor(SpanProcessor):
+    """Step 4.4's processor: every span is copied, redacted, before it reaches the processor it wraps. Given."""
+
+    def __init__(self, inner: SpanProcessor) -> None:
+        self.inner = inner
+
+    def on_start(self, span: Span, parent_context: Context | None = None) -> None:
+        self.inner.on_start(span, parent_context)
+
+    def on_end(self, span: ReadableSpan) -> None:
+        events = [
+            Event(redact_value(event.name), redact_attributes(event.attributes), timestamp=event.timestamp)
+            for event in span.events
+        ]
+        links = [Link(link.context, redact_attributes(link.attributes)) for link in span.links]
+        copy = ReadableSpan(
+            name=redact_value(span.name),
+            context=span.context,
+            parent=span.parent,
+            resource=span.resource,
+            attributes=redact_attributes(span.attributes),
+            events=events,
+            links=links,
+            kind=span.kind,
+            status=Status(span.status.status_code, "[text]" if span.status.description else None),
+            start_time=span.start_time,
+            end_time=span.end_time,
+            instrumentation_scope=span.instrumentation_scope,
+        )
+        self.inner.on_end(copy)
+
+    def shutdown(self) -> None:
+        self.inner.shutdown()
+
+    def force_flush(self, timeout_millis: int = 30000) -> bool:
+        return self.inner.force_flush(timeout_millis)
 
 
 def keep(spans: Sequence[ReadableSpan], rate: float) -> bool:
-    """Whether to keep a whole trace, from all its spans:
+    """Whether to keep a group of spans, from all of them:
 
     - always, when any span's status is ERROR;
     - always, when any span has the attribute "acme.booking.outcome" equal to "hand-over";
@@ -41,34 +133,60 @@ def keep(spans: Sequence[ReadableSpan], rate: float) -> bool:
 
 
 class TailSampler(SpanProcessor):
-    """Holds each trace's spans in this process until its root span ends, then passes the whole trace to the
-    processor it wraps, or drops it."""
+    """Holds the spans under each local root until that root ends, then passes them all to the processor it wraps,
+    or drops them. A local root is a span with no parent in this process: the trace's root, or a span that continues
+    a trace from another process, as the service's and the worker's spans do in step 4.3."""
 
     def __init__(self, inner: SpanProcessor, rate: float = RATE) -> None:
         """Given: nothing to write."""
         self.inner = inner
         self.rate = rate
-        # Spans waiting for their trace's decision, by trace id.
+        # Each started span's local root, by span id, from on_start.
+        self.roots: dict[int, int] = {}
+        # Spans waiting for their local root, by the root's span id.
         self.held: dict[int, list[ReadableSpan]] = {}
-        # Decisions already made, by trace id, for spans that end after their root.
-        self.decided: dict[int, bool] = {}
+        # Decisions already made, by local root, for spans that end after it; at most MAX_DECIDED, oldest first out.
+        self.decided: OrderedDict[int, bool] = OrderedDict()
+        # Traces with a kept part, so every later part of the same trace is kept too; bounded the same way.
+        self.kept_traces: OrderedDict[int, None] = OrderedDict()
+        # Spans end on whichever thread ends them. The lock makes each span's check, hold and decision one step, so a
+        # child ending on another thread can never slip in between its root's check and its root's decision.
+        self.lock = threading.Lock()
 
     def on_start(self, span: Span, parent_context: Context | None = None) -> None:
-        """Given: nothing to write."""
+        """Note the span's local root: its parent's, when the parent is a span started in this process that is still
+        open, and otherwise the span itself. Given: nothing to write."""
+        parent = trace.get_current_span(parent_context).get_span_context()
+        with self.lock:
+            root = self.roots.get(parent.span_id) if parent.is_valid and not parent.is_remote else None
+            self.roots[span.context.span_id] = root if root is not None else span.context.span_id
         self.inner.on_start(span, parent_context)
 
+    def remember(self, root: int, trace_id: int, kept: bool) -> None:
+        """Store a decision, and the trace when it is kept, forgetting the oldest past MAX_DECIDED. Given: nothing to
+        write. Call it with self.lock held."""
+        self.decided[root] = kept
+        if kept:
+            self.kept_traces[trace_id] = None
+        for remembered in (self.decided, self.kept_traces):
+            while len(remembered) > MAX_DECIDED:
+                remembered.popitem(last=False)
+
     def on_end(self, span: ReadableSpan) -> None:
-        """Hold the span, or decide its trace.
+        """Hold the span, or decide its group, all with self.lock held, and pass what is kept to self.inner.on_end
+        after the lock is released, so a slow exporter never holds up other threads.
 
-        - A span whose trace is already decided goes to self.inner.on_end at once when the trace is kept, and is
-          dropped when it is not.
-        - Any other span is added to self.held under its trace id.
-        - When the span is the trace's root in this process (it has no parent, or its parent is remote, from another
-          process as in step 4.3), the trace is decided: keep(...) on every held span of the trace, which leave
-          self.held; the decision goes in self.decided; and when kept, every one of them goes to self.inner.on_end, in
-          the order they ended.
+        The span's group is its local root: self.roots.pop(span id), or the span itself when it is not there.
 
-        Nothing reaches self.inner before its trace is decided.
+        - A span whose group is already decided (it ended after its local root): passed on when the group was kept,
+          and also when the span itself is an error or a hand-over (keep([span], 0.0): at a rate of 0 only those
+          count), which upgrades the group to kept. A drop can become a keep; a keep never becomes a drop.
+        - Any other span is added to self.held under its group. Then each other group whose first held span ended
+          more than MAX_HOLD_NS before this span is decided, so a root that never ends cannot keep its spans in
+          memory for ever; and, when the span is its own group's root, its group is decided last.
+        - Deciding a group: kept when its trace already has a kept part (self.kept_traces), or when keep(...) on its
+          held spans says so; the held spans leave self.held, the decision is remembered with self.remember, and
+          the kept spans are passed on in the order they ended.
         """
         raise NotImplementedError("Not implemented: on_end")
 
@@ -82,14 +200,15 @@ class TailSampler(SpanProcessor):
 
 
 def tracer_provider(exporter: SpanExporter, rate: float = RATE) -> TracerProvider:
-    """A tracer provider that records every span and samples at the end of each trace.
+    """A tracer provider that records every span, samples at the end, and redacts before export.
 
     - Its sampler is ALWAYS_ON: every span is recorded, because whether a trace matters is known only at its end. A
       head sampler such as TraceIdRatioBased(rate) decides when the trace starts and drops nine error traces in ten
       before they fail.
     - Its resource is {"service.name": "booking-reader"}.
-    - Its one processor is TailSampler(SimpleSpanProcessor(exporter), rate). (In production the inner processor is
-      a BatchSpanProcessor, and step 4.4's RedactingProcessor sits between the two.)
+    - Its one processor is TailSampler(RedactingProcessor(SimpleSpanProcessor(exporter)), rate): sample first, so a
+      dropped span is never redacted or sent; then redact; then export. (In production the innermost processor is a
+      BatchSpanProcessor.)
     """
     raise NotImplementedError("Not implemented: tracer_provider")
 
@@ -102,8 +221,10 @@ def langfuse_exporter(session: requests.Session | None = None) -> OTLPSpanExport
 
 
 def request_trace(tracer: Tracer, outcome: str, failed: bool = False) -> None:
-    """One request's trace: a root span with its outcome and a model-call child, failed or not. Given."""
+    """One request's trace: a root span with its outcome and the customer's phone number, and a model-call child,
+    failed or not. Given: nothing to write."""
     with tracer.start_as_current_span("booking request") as root:
+        root.set_attribute("acme.contact.phone", "07700 900123")
         with tracer.start_as_current_span("read booking") as call:
             if failed:
                 call.set_status(Status(StatusCode.ERROR, "the model did not answer within 20 seconds"))
@@ -113,7 +234,8 @@ def request_trace(tracer: Tracer, outcome: str, failed: bool = False) -> None:
 if __name__ == "__main__":
     endpoint = os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")
     exporter: SpanExporter = langfuse_exporter() if endpoint else InMemorySpanExporter()
-    tracer = tracer_provider(exporter).get_tracer("booking-reader")
+    provider = tracer_provider(exporter)
+    tracer = provider.get_tracer("booking-reader")
     for _ in range(40):
         request_trace(tracer, "booked")
     request_trace(tracer, "hand-over")
@@ -124,4 +246,6 @@ if __name__ == "__main__":
         print(f"Kept {booked} of the 40 booked traces (about 4 at a rate of 10%), and both hand-overs.")
         print("Nothing was sent anywhere: set OTEL_EXPORTER_OTLP_TRACES_ENDPOINT to send to Langfuse.")
     else:
-        print(f"Sent the kept traces to {endpoint}.")
+        print(f"Sending the kept traces to {endpoint}.")
+    # Shutting down exports what is still waiting (a batch processor's queue) before the process ends.
+    provider.shutdown()

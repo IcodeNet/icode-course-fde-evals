@@ -10,20 +10,26 @@ Steps 4.1 to 4.3 record everything a request did, across the service and the wor
 
 **Where the rule sits.** A tracer provider hands each finished span to its processors, and a processor hands it to the exporter. `RedactingProcessor` wraps the processor that exports: it receives each span first, makes a redacted copy and passes on only the copy. It is the provider's only processor, so no path reaches the exporter without it. Redacting in each place that sets an attribute would need every one of those places to remember, forever; redacting at the boundary needs one place.
 
-**A finished span cannot change.** When a span ends, the processor gets a `ReadableSpan`, which has no setters: the spans of a trace are records. So the processor builds a new `ReadableSpan` with the same name, ids, parent, times, resource, kind and links, and redacted contents. Keeping the ids and times matters: the copy must still sit in the same place in the same trace.
+**A finished span cannot change.** When a span ends, the processor gets a `ReadableSpan`, which has no setters: the spans of a trace are records. So the processor builds a new `ReadableSpan` with the same ids, parent, times, resource and kind, and every place that can hold text redacted. Keeping the ids and times matters: the copy must still sit in the same place in the same trace.
 
-**Every place a span holds text.** Attributes are the obvious place; three more are easy to miss:
+**Every place a span holds text.** Attributes are the obvious place; the others are easy to miss:
 
-| Place | Example |
-|---|---|
-| Attributes | `acme.contact.phone = 07700 900123` |
-| Event attributes | the `handed over` event's note; the `exception` event's `exception.message` and `exception.stacktrace`, which repeat the error's message |
-| The status description | `reader failed for 07700 900123: ...` |
-| Links' attributes | not used by the booking reader; a processor for other code redacts them the same way |
+| Place | Example | How it is redacted |
+|---|---|---|
+| The span's name | `booking for priya.shah@acme-tiles.example` | Patterns. A span name should never hold a customer's details at all (step 4.2 explains why names stay few and fixed); this is the safety net |
+| Attributes | `acme.contact.phone = 07700 900123` | Whole, for the names in `PERSONAL`; patterns for every other string |
+| Event names | `called 07700 900123` | Patterns |
+| Event attributes | the `handed over` event's note; the `exception` event's `exception.message` and `exception.stacktrace`, which repeat the error's message | As attributes: the note and the error's message and stack trace are free text, replaced whole; `exception.type` is kept |
+| The status description | `Priya Shah refused the window` | Whole: `[text]`, because it repeats an error's message |
+| Links' attributes | a link to an earlier request, with a note | As attributes; the link keeps the span it points to |
 
-A processor that redacts attributes and forgets the events still sends the email address, inside the exception event.
+A processor that redacts attributes and forgets the events still sends the customer's name, inside the exception event.
 
-**Two ways to redact.** Some attributes are personal by what they are: a contact's name, phone or email, and **free text**, the request and the hand-over note. Those are replaced whole by a label (`[name]`, `[text]`), whatever they hold, because a pattern can find a phone number or an email address but never a name: "call Priya" has no shape to match. Every other string is searched for phone numbers and email addresses, which are replaced by `[phone]` and `[email]`. Emails go first, so the digits in an address are never read as a phone number. Labels without numbers are enough here: unlike step 1.3, a trace never needs to tell two customers apart.
+**Two ways to redact.** Some attributes are personal by what they are: a contact's name, phone or email, and **free text**: the request, the hand-over note, an error's message and stack trace, and a model call's prompt and reply (`gen_ai.input.messages`, `gen_ai.output.messages` and `gen_ai.system_instructions`, and the old `gen_ai.prompt` and `gen_ai.completion`, which older code still sends and which [Langfuse shows as a call's input and output](https://langfuse.com/integrations/native/opentelemetry)). Those are replaced whole by a label (`[name]`, `[text]`), whatever they hold, because a pattern can find a phone number or an email address but never a name: "call Priya" has no shape to match. Every other string, including span and event names, is searched for phone numbers and email addresses, which are replaced by `[phone]` and `[email]`. Emails go first, so the digits in an address are never read as a phone number. So a name can leave the service only in a string that is neither in `PERSONAL` nor free text, which is why a new attribute that can hold free text is added to `PERSONAL` in the same change. Labels without numbers are enough here: unlike step 1.3, a trace never needs to tell two customers apart.
+
+**A pattern that stays fast.** The processor runs on every span, so its patterns must not slow down on long text. `EMAIL` starts a match only at the start of a run of address characters (the look-behind `(?<![\w.+-])`). Without it, a long run of letters and dots with no `@` is read again from every position, and the time grows with the square of the length: 8,000 repeats of `a.` take over a second instead of under a millisecond.
+
+**What is kept on purpose.** `acme.booking.postcode` is not redacted: planners need the delivery area to read a trace. A postcode next to a name can point at a person, so this is a decision to record with the customer, and Module 7's eval spec lists it beside the other attributes that leave the service.
 
 **What a label keeps.** A redacted span still says what happened: a hand-over, with a note, to a contact reached on WhatsApp, after the reader failed. That is what the team needs to find a bug; the customer's details are not.
 
@@ -95,7 +101,7 @@ cd .workshop/tracks/python/playgrounds/46   # this step's folder: 46 is step 4.4
 python main.py
 ```
 
-It prints the two spans as the exporter receives them: labels where the name, the phone number, the email address and the text were, and everything else as it was.
+It prints the two spans as the exporter receives them: labels where the name, the phone number, the email address, the text and the error's message were, and everything else as it was.
 
 ## Recap and next
 

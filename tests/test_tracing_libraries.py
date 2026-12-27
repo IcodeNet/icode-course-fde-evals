@@ -105,3 +105,29 @@ def test_no_gen_ai_name_is_stable_in_the_pinned_release():
 def test_the_otlp_exporter_takes_a_requests_session_to_send_with():
     # Step 4.5's tests give it a fake session, so nothing is sent.
     assert "session" in inspect.signature(OTLPSpanExporter).parameters
+
+
+def test_a_batch_processor_sends_its_spans_only_when_flushed_and_its_defaults_are_the_ones_step_4_1_gives():
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+    exporter = InMemorySpanExporter()
+    processor = BatchSpanProcessor(exporter)
+    provider = TracerProvider(shutdown_on_exit=False)
+    provider.add_span_processor(processor)
+    with provider.get_tracer("test").start_as_current_span("queued"):
+        pass
+    assert exporter.get_finished_spans() == ()
+    assert provider.force_flush()
+    assert [span.name for span in exporter.get_finished_spans()] == ["queued"]
+    provider.shutdown()
+
+    import opentelemetry.sdk.trace.export as export
+
+    assert (export._DEFAULT_MAX_QUEUE_SIZE, export._DEFAULT_MAX_EXPORT_BATCH_SIZE) == (2048, 512)
+    assert export._DEFAULT_SCHEDULE_DELAY_MILLIS == 5000
+
+
+def test_the_ratio_sampler_reads_the_low_64_bits_of_the_trace_id():
+    from opentelemetry.sdk.trace.sampling import TraceIdRatioBased
+
+    assert TraceIdRatioBased.TRACE_ID_LIMIT == (1 << 64) - 1

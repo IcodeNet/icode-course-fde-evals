@@ -594,8 +594,8 @@ PLANTED = [
     (
         "42",
         "tokens are recorded under a home-made name",
-        "        gen_ai.GEN_AI_USAGE_INPUT_TOKENS: reply.usage.input_tokens,\n",
-        '        "llm.usage.input_tokens": reply.usage.input_tokens,\n',
+        "        gen_ai.GEN_AI_USAGE_INPUT_TOKENS: reply.usage.input_tokens + cache_read + cache_creation,\n",
+        '        "llm.usage.input_tokens": reply.usage.input_tokens + cache_read + cache_creation,\n',
     ),
     (
         "42",
@@ -625,7 +625,7 @@ PLANTED = [
         "42",
         "an old name is accepted",
         "        if name in OLD_NAMES:\n",
-        "        if name in OLD_NAMES and name not in GEN_AI_NAMES:\n",
+        "        if name in ():\n",
     ),
     (
         "42",
@@ -660,7 +660,7 @@ PLANTED = [
     (
         "46",
         "a redacted attribute is still present in an event",
-        "Event(event.name, redact_attributes(event.attributes), timestamp=event.timestamp)",
+        "Event(redact_value(event.name), redact_attributes(event.attributes), timestamp=event.timestamp)",
         "Event(event.name, event.attributes, timestamp=event.timestamp)",
     ),
     (
@@ -672,8 +672,8 @@ PLANTED = [
     (
         "46",
         "the status description is not redacted",
-        "redact_value(description) if description else None",
-        "description",
+        '"[text]" if span.status.description else None',
+        "span.status.description",
     ),
     (
         "46",
@@ -703,8 +703,8 @@ PLANTED = [
     (
         "48",
         "a trace is exported before its last span ends",
-        "        self.held.setdefault(trace_id, []).append(span)\n",
-        "        self.held.setdefault(trace_id, []).append(span)\n        self.inner.on_end(span)\n",
+        "                self.held.setdefault(group, []).append(span)\n",
+        "                self.held.setdefault(group, []).append(span)\n                out.append(span)\n",
     ),
     (
         "48",
@@ -723,8 +723,8 @@ PLANTED = [
     (
         "48",
         "a span after a dropped trace's root is exported",
-        "            if self.decided[trace_id]:\n                self.inner.on_end(span)\n",
-        "            self.inner.on_end(span)\n",
+        "                if self.decided[group] or keep([span], 0.0):\n",
+        "                if True:\n",
     ),
     (
         "48",
@@ -734,9 +734,93 @@ PLANTED = [
     ),
     (
         "48",
-        "a span continuing a remote trace is not treated as a root",
-        "        if span.parent is None or span.parent.is_remote:\n",
-        "        if span.parent is None:\n",
+        "spans are held by trace id, not by local root",
+        "            group = self.roots.pop(span_id, span_id)\n",
+        "            self.roots.pop(span_id, None)\n            group = trace_id\n",
+    ),
+    (
+        "48",
+        "an error that ends after its root was dropped is dropped too",
+        "                if self.decided[group] or keep([span], 0.0):\n",
+        "                if self.decided[group]:\n",
+    ),
+    (
+        "48",
+        "a later part of a trace with a kept part is decided by rate",
+        "                    kept = spans[0].context.trace_id in self.kept_traces or keep(spans, self.rate)\n",
+        "                    kept = keep(spans, self.rate)\n",
+    ),
+    (
+        "48",
+        "decisions are never forgotten",
+        "            while len(remembered) > MAX_DECIDED:\n                remembered.popitem(last=False)\n",
+        "            pass\n",
+    ),
+    (
+        "48",
+        "spans whose root never ends are held for ever",
+        "                    if waiting != group and now - (spans[0].end_time or now) > MAX_HOLD_NS\n",
+        "                    if False\n",
+    ),
+    (
+        "48",
+        "the redacting processor is left out",
+        "    provider.add_span_processor(TailSampler(RedactingProcessor(SimpleSpanProcessor(exporter)), rate))",
+        "    provider.add_span_processor(TailSampler(SimpleSpanProcessor(exporter), rate))",
+    ),
+    (
+        "46",
+        "the span's name is not redacted",
+        "            name=redact_value(span.name),\n",
+        "            name=span.name,\n",
+    ),
+    (
+        "46",
+        "link attributes are not redacted",
+        "        links = [Link(link.context, redact_attributes(link.attributes)) for link in span.links]\n",
+        "        links = list(span.links)\n",
+    ),
+    (
+        "46",
+        "the copy loses its links",
+        "            links=links,\n",
+        "            links=(),\n",
+    ),
+    (
+        "46",
+        "the copy loses its kind",
+        "            kind=span.kind,\n",
+        "",
+    ),
+    (
+        "46",
+        "an error's message is redacted by pattern only",
+        '    exception_attributes.EXCEPTION_MESSAGE: "[text]",\n',
+        "",
+    ),
+    (
+        "46",
+        "a model call's prompt is redacted by pattern only",
+        '    gen_ai_attributes.GEN_AI_INPUT_MESSAGES: "[text]",\n',
+        "",
+    ),
+    (
+        "46",
+        "the email pattern tries every position",
+        'EMAIL = re.compile(r"(?<![\\w.+-])[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+\\b")',
+        'EMAIL = re.compile(r"\\b[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+\\b")',
+    ),
+    (
+        "42",
+        "cached input tokens are left out",
+        "reply.usage.input_tokens + cache_read + cache_creation,\n        gen_ai.GEN_AI_USAGE_OUTPUT_TOKENS",
+        "reply.usage.input_tokens,\n        gen_ai.GEN_AI_USAGE_OUTPUT_TOKENS",
+    ),
+    (
+        "42",
+        "a removed name is reported as an old name with no replacement",
+        '                problems.append(f"{name} is removed: do not send it")\n',
+        '                problems.append(f"{name} is an old name: use {replacement}")\n',
     ),
 ]
 

@@ -1,9 +1,11 @@
 """Tests for step 4.4. Spans go through the redacting processor to an InMemorySpanExporter: nothing leaves this
 computer. Every name, number and address is invented."""
 
+import time
+
 import pytest
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
-from opentelemetry.trace import StatusCode
+from opentelemetry.trace import Link, SpanKind, Status, StatusCode
 
 from main import handle, redact_attributes, redact_value, tracer_provider
 
@@ -87,6 +89,7 @@ def test_no_attributes_is_an_empty_dict():
 
 def test_nothing_personal_reaches_the_exporter():
     spans = exported(handle)
+    assert set(spans) == {"booking request", "read booking"}
     for span in spans.values():
         sent = everything(span)
         for personal in ("Priya", "Shah", "07700", "900123", "acme-tiles"):
@@ -111,13 +114,83 @@ def test_event_attributes_are_redacted_and_event_names_kept():
     ]
 
 
-def test_the_exception_event_and_the_status_are_redacted_and_still_an_error():
+def test_the_exception_event_keeps_its_type_and_loses_its_text_and_the_status_stays_an_error():
     call = exported(handle)["read booking"]
     [event] = call.events
     assert event.attributes["exception.type"] == "ValueError"
-    assert event.attributes["exception.message"] == "no booking in the reply to [email]"
+    assert event.attributes["exception.message"] == "[text]"
+    assert event.attributes["exception.stacktrace"] == "[text]"
     assert call.status.status_code is StatusCode.ERROR
-    assert call.status.description == "reader failed for [phone]: no booking in the reply to [email]"
+    assert call.status.description == "[text]"
+
+
+def test_a_name_in_an_error_message_or_a_status_never_leaves():
+    def make(tracer):
+        with tracer.start_as_current_span("read booking") as span:
+            error = ValueError("Priya Shah refused the window")
+            span.record_exception(error)
+            span.set_status(Status(StatusCode.ERROR, "Priya Shah refused the window"))
+
+    span = exported(make)["read booking"]
+    assert "Priya" not in everything(span)
+    assert "Priya" not in str(span.events[0].attributes["exception.stacktrace"])
+
+
+def test_span_names_and_event_names_are_redacted_by_pattern():
+    def make(tracer):
+        with tracer.start_as_current_span(f"booking for {EMAIL}") as span:
+            span.add_event(f"called {PHONE}")
+
+    [span] = exported(make).values()
+    assert span.name == "booking for [email]"
+    assert [event.name for event in span.events] == ["called [phone]"]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "gen_ai.input.messages",
+        "gen_ai.output.messages",
+        "gen_ai.system_instructions",
+        "gen_ai.prompt",
+        "gen_ai.completion",
+    ],
+)
+def test_a_model_calls_prompt_and_reply_are_replaced_whole(name):
+    value = '[{"role": "user", "content": "Priya Shah, 6 pallets to LE10 3JA"}]'
+    assert redact_attributes({name: value}) == {name: "[text]"}
+
+
+def test_link_attributes_are_redacted_and_the_link_keeps_its_span():
+    def make(tracer):
+        with tracer.start_as_current_span("earlier") as earlier:
+            pass
+        link = Link(earlier.get_span_context(), {"acme.note": f"call {PHONE}", "acme.contact.name": "Priya Shah"})
+        with tracer.start_as_current_span("process booking", kind=SpanKind.CONSUMER, links=[link]):
+            pass
+
+    spans = exported(make)
+    [link] = spans["process booking"].links
+    assert link.context.span_id == spans["earlier"].context.span_id
+    assert dict(link.attributes) == {"acme.note": "call [phone]", "acme.contact.name": "[name]"}
+
+
+def test_the_copy_keeps_the_spans_kind():
+    def make(tracer):
+        with tracer.start_as_current_span("chat claude-haiku-5-5", kind=SpanKind.CLIENT):
+            pass
+
+    assert exported(make)["chat claude-haiku-5-5"].kind is SpanKind.CLIENT
+
+
+def test_a_long_run_with_no_address_is_read_quickly():
+    started = time.perf_counter()
+    assert redact_value("a." * 8000) == "a." * 8000
+    assert time.perf_counter() - started < 0.1
+
+
+def test_the_postcode_is_kept_for_the_planners():
+    assert redact_attributes({"acme.booking.postcode": "LE10 3JA"}) == {"acme.booking.postcode": "LE10 3JA"}
 
 
 def test_a_span_with_no_status_description_keeps_none():

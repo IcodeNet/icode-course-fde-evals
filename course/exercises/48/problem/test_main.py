@@ -11,7 +11,8 @@ from opentelemetry.trace import SpanContext, Status, StatusCode, TraceFlags
 from requests.adapters import BaseAdapter
 from requests.models import Response
 
-from main import keep, langfuse_exporter, request_trace, tracer_provider
+import main
+from main import MAX_HOLD_NS, keep, langfuse_exporter, request_trace, tracer_provider
 
 LANGFUSE = "http://localhost:3000/api/public/otel/v1/traces"
 HEADERS = (
@@ -117,6 +118,100 @@ def test_a_span_continuing_a_remote_trace_is_this_processs_root():
     with tracer.start_as_current_span("process booking", context=context) as worker:
         worker.set_attribute("acme.booking.outcome", "hand-over")
     assert [item.name for item in exporter.get_finished_spans()] == ["process booking"]
+
+
+def remote_context(trace_id, span_id):
+    remote = SpanContext(trace_id=trace_id, span_id=span_id, is_remote=True, trace_flags=TraceFlags(TraceFlags.SAMPLED))
+    return trace.set_span_in_context(trace.NonRecordingSpan(remote))
+
+
+def test_a_hand_over_in_a_second_local_root_of_a_dropped_trace_is_kept():
+    # Step 4.3's shape in one process: the service's span and the worker's span both continue the caller's trace.
+    tracer, exporter = provider(rate=0)
+    caller = 2**63 + 5
+    with tracer.start_as_current_span("POST /bookings", context=remote_context(caller, 1)):
+        pass
+    with tracer.start_as_current_span("process booking", context=remote_context(caller, 2)) as worker:
+        with tracer.start_as_current_span("read booking"):
+            pass
+        worker.set_attribute("acme.booking.outcome", "hand-over")
+    assert [item.name for item in exporter.get_finished_spans()] == ["read booking", "process booking"]
+
+
+def test_a_later_part_of_a_trace_with_a_kept_part_is_kept_whole():
+    tracer, exporter = provider(rate=0)
+    caller = 2**63 + 6
+    with tracer.start_as_current_span("process booking", context=remote_context(caller, 1)) as first:
+        first.set_attribute("acme.booking.outcome", "hand-over")
+    with tracer.start_as_current_span("retry", context=remote_context(caller, 2)):
+        pass
+    assert [item.name for item in exporter.get_finished_spans()] == ["process booking", "retry"]
+
+
+def test_a_child_that_fails_after_its_dropped_root_is_still_kept():
+    tracer, exporter = provider(rate=0)
+    root = tracer.start_span("booking request")
+    late = tracer.start_span("send confirmation", context=trace.set_span_in_context(root))
+    ordinary = tracer.start_span("log", context=trace.set_span_in_context(root))
+    root.end()
+    ordinary.end()
+    late.set_status(Status(StatusCode.ERROR, "the mail server refused it"))
+    late.end()
+    assert [item.name for item in exporter.get_finished_spans()] == ["send confirmation"]
+
+
+def test_spans_whose_root_never_ends_are_decided_after_the_time_limit():
+    tracer, exporter = provider(rate=1)
+    root = tracer.start_span("booking request")
+    child = tracer.start_span("read booking", context=trace.set_span_in_context(root))
+    child.end(end_time=1_000)
+    assert exporter.get_finished_spans() == ()
+    other = tracer.start_span("another request")
+    other.end(end_time=1_000 + MAX_HOLD_NS + 1)
+    assert [item.name for item in exporter.get_finished_spans()] == ["read booking", "another request"]
+
+
+def test_the_time_limit_is_not_reached_at_exactly_max_hold():
+    tracer, exporter = provider(rate=1)
+    root = tracer.start_span("booking request")
+    child = tracer.start_span("read booking", context=trace.set_span_in_context(root))
+    child.end(end_time=1_000)
+    tracer.start_span("another request").end(end_time=1_000 + MAX_HOLD_NS)
+    assert [item.name for item in exporter.get_finished_spans()] == ["another request"]
+
+
+def test_two_open_requests_wait_for_their_own_roots():
+    tracer, exporter = provider(rate=1)
+    first = tracer.start_span("first request")
+    second = tracer.start_span("second request")
+    tracer.start_span("first call", context=trace.set_span_in_context(first)).end()
+    tracer.start_span("second call", context=trace.set_span_in_context(second)).end()
+    assert exporter.get_finished_spans() == ()
+    first.end()
+    assert [item.name for item in exporter.get_finished_spans()] == ["first call", "first request"]
+
+
+def test_decisions_are_forgotten_oldest_first_past_the_limit(monkeypatch):
+    monkeypatch.setattr(main, "MAX_DECIDED", 3)
+    exporter = InMemorySpanExporter()
+    provider_ = tracer_provider(exporter, rate=0)
+    tracer = provider_.get_tracer("test")
+    for _ in range(5):
+        request_trace(tracer, "booked")
+    [sampler] = provider_._active_span_processor._span_processors
+    assert len(sampler.decided) == 3 and len(sampler.kept_traces) == 0
+    assert sampler.held == {} and sampler.roots == {}
+
+
+def test_nothing_personal_is_sent_to_langfuse(monkeypatch):
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", LANGFUSE)
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_TRACES_HEADERS", HEADERS)
+    session, adapter = fake_session()
+    tracer = tracer_provider(langfuse_exporter(session), rate=0).get_tracer("test")
+    request_trace(tracer, "hand-over")
+    bodies = b"".join(sent.body for sent in adapter.sent)
+    assert b"[phone]" in bodies
+    assert b"07700" not in bodies and b"900123" not in bodies
 
 
 def test_traces_are_decided_one_by_one():

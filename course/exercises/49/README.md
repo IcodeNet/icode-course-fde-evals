@@ -1,6 +1,6 @@
 # Recap: what we learned
 
-Module 4 follows the booking reader into production and records every request as a trace: spans from the OpenTelemetry SDK, tested in memory; the model call under the GenAI convention names; one trace from the caller through the service and the queue to the worker; every span redacted before export; and a tail sampler that keeps every error and hand-over, with the kept traces sent over OTLP to Langfuse. This recap goes back over each step: the problem, our approach, and what a team does at work.
+Module 4 follows the booking reader into production and records every request as a trace: spans from the OpenTelemetry SDK, tested in memory; the model call under the GenAI convention names; one trace from the caller through the service and the queue to the worker; every span redacted before export; and a tail sampler that keeps every error and hand-over it records and a share of the rest, with the kept spans redacted and sent over OTLP to Langfuse. This recap goes back over each step: the problem, our approach, and what a team does at work.
 
 There is no hands-on in this step. `notes.md` is yours to fill in.
 
@@ -10,13 +10,13 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 
 - **The problem.** After release, a planner reports a wrong booking, and a log line says only "booked": nobody can see which path the request took.
 - **Our approach.** A span for the request, the model call and the booking; an event when the legal-documents rule fires; a caught model failure recorded and marked as an error on its own span; every span checked through `InMemorySpanExporter`.
-- **In production?** Yes, with a `BatchSpanProcessor` instead of the simple one, so exporting never slows a request, and the resource naming the service and its version.
+- **In production?** Yes, with a `BatchSpanProcessor` instead of the simple one, so exporting never slows a request, and the provider shut down, or flushed, before the process ends, so the spans still on its queue are sent.
 
 ### 4.2 · Names everyone reads the same way
 
 - **The problem.** A span with home-made names shows up in no tool's model or token views, and names chosen today break when the team changes tools.
-- **Our approach.** The GenAI convention names, taken from the pinned package: the model asked for and the snapshot that answered, why the reply stopped, its tokens, and `error.type` on a failure; a check that refuses old and home-made names.
-- **In production?** Yes. The names are still in development, so the package stays pinned exactly and the check runs in CI, which shows a renamed name on the day the pin moves.
+- **Our approach.** The GenAI convention names, taken from the pinned package: the model asked for and the snapshot that answered, why the reply stopped, its tokens with cached ones counted, and `error.type` on a failure; a check that refuses home-made names, and the replaced and removed names the package's own notes list.
+- **In production?** Yes. The names are still in development (experimental), so the package stays pinned exactly and the check runs in CI: when the pin moves to a release that marks a name the code uses as replaced or removed, the tests fail. Message text stays off, as the conventions' opt-in rule says.
 
 ### 4.3 · One trace across a service and a worker
 
@@ -27,13 +27,13 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 ### 4.4 · What never leaves the customer
 
 - **The problem.** Spans carry the request's text, names, phone numbers and email addresses, in attributes, events and error messages, to a tool outside the customer's systems.
-- **Our approach.** A span processor in front of the exporter that copies each span with personal attributes and free text replaced by labels, and phone numbers and email addresses replaced anywhere else, in attributes, events and the status.
+- **Our approach.** A span processor in front of the exporter that copies each span with personal attributes and free text replaced whole by labels (the request, notes, an error's message, stack trace and status description, and a model call's prompt and reply), and phone numbers and email addresses replaced in every other string: the span's name, its attributes, event names and attributes, and link attributes.
 - **In production?** Yes, as the only path to the exporter, with the list of personal attributes in the eval spec of Module 7 and reviewed when a new attribute is added.
 
 ### 4.5 · Sampling, and export to Langfuse
 
 - **The problem.** Keeping every trace costs too much, and a sample decided when a trace starts keeps errors and hand-overs no more often than anything else.
-- **Our approach.** Every span recorded; a tail sampler that holds each trace until its root ends and keeps every error and hand-over and a share of the rest by trace id; the OTLP exporter with its endpoint and key in the environment.
+- **Our approach.** Every span recorded; a tail sampler that holds the spans under each local root until it ends, keeps every error and hand-over and a share of the rest by trace id, and keeps a late error or hand-over even after a drop; step 4.4's redaction before export; the OTLP exporter with its endpoint and key in the environment.
 - **In production?** The rule, yes; where it runs, often not. Traces that cross services are sampled whole in an OpenTelemetry Collector, which every service sends to, and the Collector forwards the kept traces to Langfuse or another tool.
 
 ## Check questions
@@ -47,7 +47,8 @@ options:
   - Redaction only, because sampling happens in the tool
 answer: The tail sampler, then redaction, then batch export, so a dropped trace is never redacted or sent, and nothing is sent unredacted
 explanation: >-
-  Each processor wraps the next. Export comes last, so every rule before it holds for every span that leaves.
+  Each processor wraps the next, and step 4.5's tracer_provider builds exactly this order. Export comes last, so
+  every rule before it holds for every span that leaves.
 ```
 
 ```question
