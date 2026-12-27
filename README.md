@@ -32,7 +32,11 @@ Every lesson connects a concept, the theory with links to official sources, chec
 | 2.3 | The judge's own regression set | Catch the provider moving the model alias, replay the frozen sample, and refuse a judge that regresses on any slice | A model alert, lenient counts per slice and a regression check | Written |
 | 2.4 | What a judge costs, and how to spend less | Code checks first, a cache keyed by rubric, model and text, and a budget checked before the call | A cache key, a cheap check and a budgeted judge run | Written |
 | 2.5 | Recap | What Module 2 solved | | Written |
-| 3 | Regression gates in CI | pytest as the gate, a paired comparison with the baseline, flaky cases, GitHub Actions, and who may move the bar | | Coming soon |
+| 3.1 | The eval as a pytest suite | One test per golden case with its slices, failures kept apart from a broken eval, and every result written to a file | Parametrised cases, failure messages and a pytest plugin that records results | Written |
+| 3.2 | Against the baseline: a paired comparison | Case by case against main, the exact sign test on the changed cases, and an honest "inconclusive" | A sign test and a gate that passes, blocks or says inconclusive | Written |
+| 3.3 | Flaky cases | Cases a real model passes only sometimes, set aside with an owner and an end date, never a "never" case | Flaky-case detection and a checked quarantine list | Written |
+| 3.4 | The gate in GitHub Actions, and who may move the bar | The baseline from the base branch, the decision in the job summary, and the bar changed only by its owners, on its own | A baseline choice, the gate's exit code and a bar-change check | Written |
+| 3.5 | Recap | What Module 3 solved | | Written |
 | 4 | Tracing in production with OpenTelemetry | Spans, the GenAI naming conventions, context across a service and a worker, redaction, sampling, and export to Langfuse | | Coming soon |
 | 5 | Scoring live traffic | Checks on every request, a judge on a sample within a budget, a review queue, and reviewed failures turned into new golden cases | | Coming soon |
 | 6 | Drift and cost alerts | Inputs and scores that move, cost and latency from spans, burn-rate alerts, and alert rules tested as code | | Coming soon |

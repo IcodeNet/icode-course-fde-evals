@@ -74,7 +74,17 @@ def test_starter_and_solution_differ_only_inside_the_functions_to_write(step):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         starter = (EXERCISES / step / "problem" / "main.py").read_text(encoding="utf-8")
         todo = set(re.findall(r'raise NotImplementedError\("Not implemented: (\w+)"\)', starter))
-        return [ast.dump(node) for node in tree.body if not (isinstance(node, ast.FunctionDef) and node.name in todo)]
+        kept = []
+        for node in tree.body:
+            if isinstance(node, ast.FunctionDef) and node.name in todo:
+                continue
+            if isinstance(node, ast.ClassDef):
+                # A class may hold methods to write, such as a pytest plugin's hooks: compare the rest of it.
+                node.body = [
+                    item for item in node.body if not (isinstance(item, ast.FunctionDef) and item.name in todo)
+                ]
+            kept.append(ast.dump(node))
+        return kept
 
     assert outside(EXERCISES / step / "problem" / "main.py") == outside(EXERCISES / step / "solution" / "main.py")
 

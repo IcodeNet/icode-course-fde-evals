@@ -1,0 +1,7 @@
+# Who must approve a change to each path, read as GitHub reads it: the last matching line wins.
+# Every other file: the booking reader team.
+*                 @acme-logistics/booking-reader
+# The gate's policy (bars, quarantine list): the customer's operations owners, or the team's leads.
+/gate/            @acme-logistics/operations @acme-logistics/booking-reader-leads
+# The golden sets: the customer's operations owners only.
+/golden/*.jsonl   @acme-logistics/operations

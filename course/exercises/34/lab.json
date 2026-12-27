@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Flaky cases",
+  "description": "Find the cases a real model passes only some of the time from repeated recorded runs, and keep a quarantine list that sets a case aside only with an owner, a reason and an end date at most 30 days away, and never a case that allows no failures.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement flaky_cases, quarantine_problems and apply_quarantine in main.py, then run the tests."
+}

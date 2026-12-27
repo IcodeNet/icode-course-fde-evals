@@ -1,0 +1,44 @@
+# The booking reader's eval gate, as a GitHub Actions workflow. An example to read: in a real repository it lives in
+# .github/workflows/eval-gate.yml, and its actions are pinned by commit, as this course's own CI pins them.
+name: Eval gate
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  actions: read # to download the baseline from main's last run
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r requirements.lock
+      # Step 3.1: the suite on the recorded outputs, with the recorder. A failing case must not stop the job here:
+      # the decision comes later, from the report.
+      - name: Run the eval on recorded outputs
+        run: python -m evals.run --results results.json || true
+      # The baseline is the results of main's last successful run, never this branch's own.
+      - name: Download the baseline from main's last run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.base_ref || github.event.repository.default_branch }}
+        run: |
+          run_id=$(gh run list --workflow "Eval gate" --branch "$BASE" --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh run download "$run_id" --name eval-results --dir baseline
+      # Steps 3.2 and 3.3: the paired comparison, after the quarantine list, written to report.json.
+      - name: Decide
+        run: python -m evals.decide baseline/results.json results.json gate/quarantine.json report.json
+      # Step 3.4: the job summary, and the exit code that blocks the pull request.
+      - name: Gate
+        run: python -m evals.exit report.json "$GITHUB_STEP_SUMMARY"
+      - name: Keep main's results as the next baseline
+        if: always() && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: results.json

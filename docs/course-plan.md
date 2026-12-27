@@ -1,6 +1,6 @@
 # Course plan: Eval gates and production monitoring
 
-Course 5 of the forward deployed AI engineer track, in [Icode Workshop](https://github.com/IcodeNet/Icode-workshop). It follows the shape of the worked examples in [AGENTS.md](../AGENTS.md#plan-a-course-from-these-examples) and the plans of course 1, [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python/blob/main/docs/course-plan.md), and course 2, [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models/blob/main/docs/course-plan.md). Modules 0 to 2 are written; Modules 3 to 8 follow, one PR each.
+Course 5 of the forward deployed AI engineer track, in [Icode Workshop](https://github.com/IcodeNet/Icode-workshop). It follows the shape of the worked examples in [AGENTS.md](../AGENTS.md#plan-a-course-from-these-examples) and the plans of course 1, [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python/blob/main/docs/course-plan.md), and course 2, [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models/blob/main/docs/course-plan.md). Modules 0 to 3 are written; Modules 4 to 8 follow, one PR each.
 
 Every example follows acme-logistics, an invented freight company with depots in the English Midlands, and its AI systems. Every customer, request, consignment, postcode, price and person is made up.
 
@@ -95,18 +95,17 @@ Module 1's checks mark what code can mark. The booking reader's hand-over note t
 | 2.4 | `26` | What a judge costs, and how to spend less | `cache_key` (SHA-256 of rubric version, model, request and note), `cheap_check` (fail on sight) and `judge_all` (check, cache, budget before the call, then the judge) | pydantic | The rubric version left out of the key; the case id in the key; the budget checked without the call's estimate; the budget checked after the call; the estimate added to spending instead of the real cost; a budget refusal cached |
 | 2.5 | `29` | Recap: what we learned | | | |
 
-### Module 3 · Regression gates in CI
+### Module 3 · Regression gates in CI (written)
 
-Modules 1 and 2 give a trusted golden set and a trusted judge. Step 0.2's first finding is still open: the score describes another commit. This module runs the eval on every change and blocks the ones that make the system worse.
+Modules 1 and 2 give a trusted golden set and a trusted judge. Step 0.2's first finding is still open: the score describes another commit. This module runs the eval on every change and blocks the ones that make the system worse. Its four steps keep the plan's five topics; who may move the bar is part of step 3.4.
 
-| Step | ID | Title | Goal | Libraries | Planted bugs |
+| Step | ID | Title | The learner builds | Libraries | Planted bugs the tests catch |
 |---|---|---|---|---|---|
-| 3.1 | `30` | The eval as a pytest suite | One parametrised test per case, markers for slices, a `conftest.py` hook that writes every result to a JSON file, and the recorded outputs of the system under test as the fixture | pytest | A failing case reported as an error, not a failure; results lost when one case raises |
-| 3.2 | `32` | Against the baseline: a paired comparison | Case by case against the baseline (regressions, fixes, added, removed, as in AI Agents and Evals 3.3), then the exact sign test on the cases that changed, so "2 regressions and 1 fix" on 120 cases is "inconclusive", not "worse"; criteria with a bar of 1 still block on one regression | (none: `math`) | Removed cases ignored; the test run on all cases instead of the changed ones |
-| 3.3 | `34` | Flaky cases | A case's pass rate over repeated runs of a real model, recorded; quarantine with an owner and an end date, and a gate that refuses a quarantined case under a criterion with a bar of 1 | pytest | A quarantine with no end date; a "never" case quarantined |
-| 3.4 | `36` | The gate in GitHub Actions | A workflow job that runs the suite on recorded outputs on every pull request, downloads the baseline from the main branch's last run, writes the report to the job summary and exits 1 on a block; a second job, run by hand, records a real model's outputs (paid-optional) | pytest | The baseline taken from the pull request's own branch; the job green when the report is missing |
-| 3.5 | `38` | Who may move the bar | The gate policy and the golden set in files owned through `CODEOWNERS`; a change to a bar or a set version needs the criterion's owner on the customer's side, recorded in the pull request | (none) | A bar lowered in the same pull request as the change it lets through |
-| 3.6 | `39` | Recap: what we learned | | | |
+| 3.1 | `30` | The eval as a pytest suite | `case_params` (one `pytest.param` per case, its id and a `slice` mark), `failures` (problems in words) and a `Recorder` plugin: `pytest_runtest_makereport` (passed, failed, error, skipped by case id) and `pytest_sessionfinish` (the results file, however the run ends) | pytest | A missing output left out; tags not on the mark; an outcome mismatch reported with its field problems; an error recorded as a failure; a skip recorded as an error; results written only when every case passes |
+| 3.2 | `32` | Against the baseline: a paired comparison | `sign_test` (exact, two-sided, on the changed cases) and `gate` (block on missing results, on a "never" regression or when worse beyond chance; inconclusive when it cannot tell; pass otherwise). The comparison itself is AI Agents and Evals 3.3's, given | (none: `math`) | Missing results ignored; the test run on all cases; one-sided p; a "never" regression allowed when fixes outnumber it; inconclusive reported as a pass |
+| 3.3 | `34` | Flaky cases | `flaky_cases` (mixed outcomes over repeated recorded runs), `quarantine_problems` (owner, reason, an end date at most 30 days away, never a "never" case) and `apply_quarantine` | pydantic | An always-failing case called flaky; an expired entry accepted; an entry ending today refused; a "never" case quarantined; a broken entry removing its case |
+| 3.4 | `36` | The gate in GitHub Actions, and who may move the bar | `baseline_branch` (from the base branch, never the head), `gate_exit` (job summary, exit 1 on a block or a missing report) and `bar_change_problems` (owners from `CODEOWNERS`; never beside other code). The workflow and `CODEOWNERS` are given files | (none) | The baseline taken from the pull request's own branch; the job green when the report is missing; inconclusive exiting 1; the summary replaced instead of appended; a bar lowered beside the code it lets through |
+| 3.5 | `39` | Recap: what we learned | | | |
 
 Langfuse 101 lesson 13 shows the same kind of gate with Langfuse experiments and is linked from step 3.4; this module's gate needs no service.
 
@@ -242,8 +241,7 @@ Every lesson, with the existing lesson it builds on, or "new". Each "builds on" 
 | 3.1 The eval as a pytest suite | LangChain 13 (a bar in pytest); course 1 3.1 (parametrised tests) | New: pytest hooks that write results, slices as markers |
 | 3.2 Against the baseline | AI Agents and Evals 3.3 (compare runs, gate policy) | New: the exact sign test and "inconclusive" |
 | 3.3 Flaky cases | AI Agents and Evals 3.3 (flakiness named) | New: repeated runs, quarantine with owner and expiry |
-| 3.4 The gate in GitHub Actions | Langfuse 101 13 (CI gating with experiments); course 1 6.8 (CI workflow) | New: baseline from main as an artefact, job summary, no service |
-| 3.5 Who may move the bar | | New |
+| 3.4 The gate in GitHub Actions, and who may move the bar | Langfuse 101 13 (CI gating with experiments); course 1 6.8 (CI workflow) | New: baseline from the base branch, job summary, no service; `CODEOWNERS` on the bar, and the bar never changed beside the code it judges |
 | 4.1 Spans from Python, tested in memory | LangChain 14 (spans via callbacks); AI Agents and Evals 5.1 (trace trees); Langfuse 101 01 to 05 | New: the OpenTelemetry SDK and in-memory tests |
 | 4.2 Names everyone reads the same way | Course 2 5.6 (one log line per call) | New: the GenAI semantic conventions |
 | 4.3 One trace across a service and a worker | Langfuse 101 03 (context propagation) | New: W3C propagation through FastAPI and a queue |
@@ -260,7 +258,7 @@ Every lesson, with the existing lesson it builds on, or "new". Each "builds on" 
 | 6.5 Alert rules as tested code | | New |
 | 7.1 The eval spec | | New |
 | 7.2 The acceptance run and its report | AI Agents and Evals 5.3 (an eval report) | New: a report for the customer, with intervals and sign-off |
-| 7.3 Change control | Module 3, step 3.5 | New |
+| 7.3 Change control | Module 3, step 3.4 | New |
 | 7.4 Quality after go-live | Module 6 | New: service levels for quality on live traffic |
 | 7.5 What evals cannot promise | | New |
 | 8.1 The brief and the eval spec | Module 7 | New: applied to the capstone |
@@ -282,7 +280,7 @@ The acme-logistics AI quality gate: versioned golden sets of at least 50 logisti
 - **[Course 6, Data pipelines for AI](https://github.com/IcodeNet/icode-course-fde-data),** moves customer data into these systems; its capstone, the freight invoice auditor ([Logistics 6](https://github.com/IcodeNet/icode-logistics-invoice-auditor)), is gated with this course's harness.
 - **[Course 7, Ship it in the customer's environment](https://github.com/IcodeNet/icode-course-fde-ship),** deploys the gate's CI job and the tracing next to the system, and adds cost alerts to the cloud bill.
 - **[Course 8, The field engagement capstone](https://github.com/IcodeNet/icode-course-fde-capstone),** writes success criteria as evals from the first meeting, with Module 7's eval spec.
-- **The Forward Deployed newsletter:** edition 3 (success criteria as evals) can link Modules 1 and 3, and edition 8 (pilot to production) Modules 4 to 6, once each is live and reviewed by its "needed by" date.
+- **The Forward Deployed newsletter:** edition 3 (success criteria as evals) can link Modules 1 and 3, and edition 8 (pilot to production, Tue 26 Jan) the production-monitoring modules, 4 to 6 (tracing, live scores, drift and cost alerts), once each is live and reviewed by its "needed by" date.
 
 ## Libraries
 
