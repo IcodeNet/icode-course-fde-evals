@@ -65,6 +65,16 @@ if (!process.env.ICODE_ENGINE_DIR) {
 }
 const engineDir = process.env.ICODE_ENGINE_DIR ? { ICODE_ENGINE_DIR: resolve(root, process.env.ICODE_ENGINE_DIR) } : {};
 const env = { ...process.env, ...engineDir, XDG_CONFIG_HOME: configHome, APPDATA: configHome };
+// Another workshop already on these ports would answer this test instead of the copy it starts, and the test would
+// fail on that workshop's state (such as its track). Say so plainly before starting.
+for (const port of [4317, 4318, 5173]) {
+  try {
+    await released(port);
+  } catch {
+    console.error(`Port ${port} is already in use, probably by another workshop. Stop it (or wait for it to finish), then run npm run test:browser again.`);
+    process.exit(1);
+  }
+}
 // Its own process group (outside Windows) lets a stuck workshop be killed together with the engine it starts.
 child = spawn(process.execPath, ["icode/run.mjs", "start"], { cwd: scratch, stdio: ["ignore", "pipe", "pipe"], env, detached: process.platform !== "win32" });
 closed = once(child, "close");
@@ -113,11 +123,22 @@ try {
   const chooser = page.getByRole("heading", { name: "Choose your track" });
   const expandAll = page.getByRole("button", { name: "Expand all modules" }).first();
   await chooser.or(expandAll).first().waitFor();
-  if (await chooser.isVisible()) {
-    await page.locator('button.track-card[data-track="python"]').click();
-    await chooser.waitFor({ state: "detached" });
-  }
-  const selected = JSON.parse(await readFile(join(scratch, ".workshop/track.json"), "utf8").catch(() => "{}")).selected;
+  // The outline can appear a moment before the chooser does, and the workshop writes track.json just after a track is
+  // chosen. So for up to about 5 seconds: choose Python whenever the chooser shows, until track.json records a track.
+  const recordedTrack = async () =>
+    JSON.parse(await readFile(join(scratch, ".workshop/track.json"), "utf8").catch(() => "{}")).selected;
+  await until(
+    async () => {
+      if (await chooser.isVisible()) {
+        await page.locator('button.track-card[data-track="python"]').click();
+        await chooser.waitFor({ state: "detached" });
+      }
+      return (await recordedTrack()) !== undefined;
+    },
+    "the workshop did not record a track",
+    50,
+  ).catch(() => {});
+  const selected = await recordedTrack();
   assert.equal(selected, "python", "the browser test runs the Python track, and the workshop records it (npm run track python)");
 
   // Modules start collapsed; open them all so every step is in the sidebar.
