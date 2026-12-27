@@ -22,7 +22,7 @@ Module 7   evals as the contract: the eval spec, the acceptance run, change cont
 Module 8   capstone (advanced): the acme-logistics AI quality gate
 ```
 
-Modules 0 to 3 are written. Modules 4 to 8 are coming soon, and [the course plan](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/docs/course-plan.md) describes them. Each module starts with what the module before it leaves unsolved.
+Modules 0 to 4 are written. Modules 5 to 8 are coming soon, and [the course plan](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/docs/course-plan.md) describes them. Each module starts with what the module before it leaves unsolved.
 
 **New to Icode Workshop?** Watch how it works before you go on: the [short video](https://cdn.jsdelivr.net/gh/IcodeNet/Icode-workshop@bd0797be1fec09676fd2e42664b6fc4026d1062d/docs/video/workshop-how-it-works-90s.mp4) (1 minute 24 seconds) or the [full tour](https://cdn.jsdelivr.net/gh/IcodeNet/Icode-workshop@bd0797be1fec09676fd2e42664b6fc4026d1062d/docs/video/workshop-how-it-works-3min.mp4) (3 minutes 20 seconds). Both show how to read a lesson, run the tests, reset your code and compare it with the solution. They are filmed in another iCode course, so the lessons look different and the buttons are the same. The voice is AI-generated, and [captions](https://github.com/IcodeNet/Icode-workshop/tree/main/docs/video) are available.
 
@@ -59,7 +59,7 @@ How they differ:
 | 2. [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models) | Calling hosted models safely, tested on recorded replies | Being written |
 | 3. [MCP servers and agent skills for customer systems](https://github.com/IcodeNet/icode-course-fde-agents) | Giving agents safe access to a customer's systems | Coming soon |
 | 4. [Retrieval in the enterprise](https://github.com/IcodeNet/icode-course-fde-retrieval) | Finding the right passage in a customer's own documents | Coming soon |
-| **5. Eval gates and production monitoring (this course)** | Proving the system works before release, and watching it after | Modules 0 to 3 written |
+| **5. Eval gates and production monitoring (this course)** | Proving the system works before release, and watching it after | Modules 0 to 4 written |
 | 6. [Data pipelines for AI](https://github.com/IcodeNet/icode-course-fde-data) | Moving and preparing a customer's data for AI | Coming soon |
 | 7. [Ship it in the customer's environment](https://github.com/IcodeNet/icode-course-fde-ship) | Containers and deployment where the customer runs things | Coming soon |
 | 8. [The field engagement capstone](https://github.com/IcodeNet/icode-course-fde-capstone) | A whole engagement, from first meeting to handover | Coming soon |

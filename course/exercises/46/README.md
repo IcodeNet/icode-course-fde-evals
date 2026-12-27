@@ -1,0 +1,102 @@
+# What never leaves the customer
+
+## Concept
+
+Steps 4.1 to 4.3 record everything a request did, across the service and the worker. Look at what that means. The request's text is an attribute; a hand-over note says "call Priya on 07700 900123"; an exception's message holds the customer's email address. Every span is about to be sent to a tracing tool, which may run outside the customer's network and is read by people the customer never agreed to share details with. acme-logistics' contract says no customer's personal details leave its systems.
+
+[Step 1.3](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/course/exercises/14/README.md) redacts requests before they become golden cases, and [lesson 14 of LangChain and LangGraph](https://github.com/IcodeNet/langchain-langgraph-course/blob/main/course/exercises/14/README.md) redacts inside LangChain's callback, which covers only what LangChain traces. This step redacts at the **export boundary**: one span processor that every span passes through on its way to the exporter, whoever made the span, so the rule holds for the booking reader's code, for libraries, and for code written next year.
+
+## Theory
+
+**Where the rule sits.** A tracer provider hands each finished span to its processors, and a processor hands it to the exporter. `RedactingProcessor` wraps the processor that exports: it receives each span first, makes a redacted copy and passes on only the copy. It is the provider's only processor, so no path reaches the exporter without it. Redacting in each place that sets an attribute would need every one of those places to remember, forever; redacting at the boundary needs one place.
+
+**A finished span cannot change.** When a span ends, the processor gets a `ReadableSpan`, which has no setters: the spans of a trace are records. So the processor builds a new `ReadableSpan` with the same name, ids, parent, times, resource, kind and links, and redacted contents. Keeping the ids and times matters: the copy must still sit in the same place in the same trace.
+
+**Every place a span holds text.** Attributes are the obvious place; three more are easy to miss:
+
+| Place | Example |
+|---|---|
+| Attributes | `acme.contact.phone = 07700 900123` |
+| Event attributes | the `handed over` event's note; the `exception` event's `exception.message` and `exception.stacktrace`, which repeat the error's message |
+| The status description | `reader failed for 07700 900123: ...` |
+| Links' attributes | not used by the booking reader; a processor for other code redacts them the same way |
+
+A processor that redacts attributes and forgets the events still sends the email address, inside the exception event.
+
+**Two ways to redact.** Some attributes are personal by what they are: a contact's name, phone or email, and **free text**, the request and the hand-over note. Those are replaced whole by a label (`[name]`, `[text]`), whatever they hold, because a pattern can find a phone number or an email address but never a name: "call Priya" has no shape to match. Every other string is searched for phone numbers and email addresses, which are replaced by `[phone]` and `[email]`. Emails go first, so the digits in an address are never read as a phone number. Labels without numbers are enough here: unlike step 1.3, a trace never needs to tell two customers apart.
+
+**What a label keeps.** A redacted span still says what happened: a hand-over, with a note, to a contact reached on WhatsApp, after the reader failed. That is what the team needs to find a bug; the customer's details are not.
+
+## Check questions
+
+```question
+id: why-boundary
+prompt: Why redact in a span processor in front of the exporter, instead of where each attribute is set?
+options:
+  - Because it is faster
+  - Because every span passes through it, whoever made it, so no code has to remember the rule and none can forget it
+  - Because attributes cannot be redacted where they are set
+answer: Because every span passes through it, whoever made it, so no code has to remember the rule and none can forget it
+explanation: >-
+  Libraries and future code set attributes too. One place at the boundary covers them all.
+```
+
+```question
+id: events-too
+prompt: A processor redacts every span's attributes and passes the events on unchanged. What still leaves the service?
+options:
+  - Nothing, because events have no text
+  - The exception event's message and stack trace, and any event attribute, such as the email address in the reader's error
+  - Only the event names
+answer: The exception event's message and stack trace, and any event attribute, such as the email address in the reader's error
+explanation: >-
+  record_exception copies the error's message into the event. The status description can hold it too.
+```
+
+```question
+id: free-text-whole
+prompt: Why is the request's text replaced whole by [text], instead of searched for phone numbers and emails?
+options:
+  - Because free text can hold a name, and no pattern finds a name
+  - Because the text is too long to search
+  - Because the exporter refuses long attributes
+answer: Because free text can hold a name, and no pattern finds a name
+explanation: >-
+  "Priya here, call me" has no phone number and still identifies a person. Patterns work only for values with a
+  shape, such as phone numbers and email addresses.
+```
+
+```question
+id: copy-keeps-ids
+prompt: In your own words, why must the redacted copy keep the span's ids, parent and times?
+answer: >-
+  The copy replaces the span in the trace. Without the same trace id, span id and parent it would not sit in the
+  right place, the trace from step 4.3 would break apart, and without the times the trace could not show how long
+  each step took.
+explanation: >-
+  Redaction removes personal details, not the structure of what happened.
+```
+
+## Hands-on
+
+`main.py` holds `PERSONAL`, the patterns `PHONE` and `EMAIL`, the rest of `RedactingProcessor`, `tracer_provider`, which puts it in front of the exporter, and `handle`, which makes spans with personal details in every place a span can hold them. Write three pieces, and read `test_main.py` first:
+
+- `redact_value(text)` replaces phone numbers and email addresses.
+- `redact_attributes(attributes)` returns a redacted copy of a span's or an event's attributes.
+- `RedactingProcessor.on_end(span)` passes a redacted copy of the span, and never the span itself, to the processor it wraps.
+
+Press **Run tests**. Red at the start is normal.
+
+**Then run it.** In your second terminal, in the `course` folder:
+
+```sh
+source .venv/bin/activate
+cd .workshop/tracks/python/playgrounds/46   # this step's folder: 46 is step 4.4
+python main.py
+```
+
+It prints the two spans as the exporter receives them: labels where the name, the phone number, the email address and the text were, and everything else as it was.
+
+## Recap and next
+
+No customer's name, phone number, email address or message text reaches the exporter, whoever made the span. **Next:** step 4.5 decides which traces to keep, always keeping the errors and hand-overs, and sends them to a Langfuse running on your own computer.

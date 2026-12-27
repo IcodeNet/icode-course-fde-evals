@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "One trace across a service and a worker",
+  "description": "Carry one request's trace from the caller through the FastAPI booking service and a queue to the worker, with the W3C traceparent header: read it from the HTTP request, write it into the message, and continue each message's own trace in the worker.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement incoming_context, enqueue and work in main.py, then run the tests."
+}

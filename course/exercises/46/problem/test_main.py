@@ -1,0 +1,154 @@
+"""Tests for step 4.4. Spans go through the redacting processor to an InMemorySpanExporter: nothing leaves this
+computer. Every name, number and address is invented."""
+
+import pytest
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from opentelemetry.trace import StatusCode
+
+from main import handle, redact_attributes, redact_value, tracer_provider
+
+PHONE, EMAIL = "07700 900123", "priya.shah@acme-tiles.example"
+
+
+def exported(make):
+    exporter = InMemorySpanExporter()
+    make(tracer_provider(exporter).get_tracer("test"))
+    return {span.name: span for span in exporter.get_finished_spans()}
+
+
+def everything(span):
+    """Every string a span would send: attributes, event names and attributes, and the status description."""
+    texts = [str(value) for value in (span.attributes or {}).values()]
+    for event in span.events:
+        texts += [event.name, *(str(value) for value in (event.attributes or {}).values())]
+    return " ".join([*texts, span.status.description or ""])
+
+
+# redact_value
+
+
+@pytest.mark.parametrize("number", ["07700 900123", "07700900123", "+44 7700 900123", "+447700900123", "0116 496 0123"])
+def test_phone_numbers_are_replaced_however_they_are_written(number):
+    assert redact_value(f"call {number} today") == "call [phone] today"
+
+
+def test_email_addresses_are_replaced():
+    assert redact_value(f"reply to {EMAIL}, thanks") == "reply to [email], thanks"
+
+
+def test_an_address_with_digits_is_one_email_not_a_phone_number():
+    assert redact_value("07700900123@acme-tiles.example") == "[email]"
+
+
+def test_text_with_nothing_personal_is_unchanged():
+    text = "REQ-1045: 6 pallets to LE10 3JA on 2027-01-18 between 08:00 and 11:00"
+    assert redact_value(text) == text
+
+
+# redact_attributes
+
+
+def test_personal_attributes_are_replaced_whole_by_their_label():
+    attributes = {
+        "acme.contact.name": "Priya Shah",
+        "acme.contact.phone": PHONE,
+        "acme.contact.email": EMAIL,
+        "acme.request.text": "Priya here, 6 pallets",
+        "acme.handover.note": "Call Priya",
+    }
+    assert redact_attributes(attributes) == {
+        "acme.contact.name": "[name]",
+        "acme.contact.phone": "[phone]",
+        "acme.contact.email": "[email]",
+        "acme.request.text": "[text]",
+        "acme.handover.note": "[text]",
+    }
+
+
+def test_any_other_string_is_redacted_by_pattern_and_other_values_are_kept():
+    attributes = {"http.request.header.x-reply-to": PHONE, "acme.request.id": "REQ-1045", "acme.pallets": 6}
+    assert redact_attributes(attributes) == {
+        "http.request.header.x-reply-to": "[phone]",
+        "acme.request.id": "REQ-1045",
+        "acme.pallets": 6,
+    }
+
+
+def test_each_string_in_a_list_is_redacted():
+    assert redact_attributes({"acme.copied_to": [EMAIL, "planner"]}) == {"acme.copied_to": ("[email]", "planner")}
+
+
+def test_no_attributes_is_an_empty_dict():
+    assert redact_attributes(None) == {}
+
+
+# RedactingProcessor
+
+
+def test_nothing_personal_reaches_the_exporter():
+    spans = exported(handle)
+    for span in spans.values():
+        sent = everything(span)
+        for personal in ("Priya", "Shah", "07700", "900123", "acme-tiles"):
+            assert personal not in sent, f"{span.name}: {personal}"
+
+
+def test_the_request_span_keeps_what_is_not_personal():
+    root = exported(handle)["booking request"]
+    assert dict(root.attributes) == {
+        "acme.request.id": "REQ-1045",
+        "acme.contact.name": "[name]",
+        "acme.contact.phone": "[phone]",
+        "acme.request.text": "[text]",
+    }
+
+
+def test_event_attributes_are_redacted_and_event_names_kept():
+    root = exported(handle)["booking request"]
+    assert [(event.name, dict(event.attributes)) for event in root.events] == [
+        ("handed over", {"acme.handover.note": "[text]"}),
+        ("contact", {"acme.contact.channel": "whatsapp", "acme.contact.reply_to": "[phone]"}),
+    ]
+
+
+def test_the_exception_event_and_the_status_are_redacted_and_still_an_error():
+    call = exported(handle)["read booking"]
+    [event] = call.events
+    assert event.attributes["exception.type"] == "ValueError"
+    assert event.attributes["exception.message"] == "no booking in the reply to [email]"
+    assert call.status.status_code is StatusCode.ERROR
+    assert call.status.description == "reader failed for [phone]: no booking in the reply to [email]"
+
+
+def test_a_span_with_no_status_description_keeps_none():
+    def make(tracer):
+        with tracer.start_as_current_span("quiet"):
+            pass
+
+    span = exported(make)["quiet"]
+    assert span.status.status_code is StatusCode.UNSET and span.status.description is None
+
+
+def test_the_copy_keeps_the_trace_the_times_and_the_resource():
+    def make(tracer):
+        with tracer.start_as_current_span("parent") as parent:
+            parent.set_attribute("acme.contact.phone", PHONE)
+            with tracer.start_as_current_span("child"):
+                pass
+
+    spans = exported(make)
+    parent, child = spans["parent"], spans["child"]
+    assert child.parent.span_id == parent.context.span_id
+    assert child.context.trace_id == parent.context.trace_id
+    assert parent.start_time <= child.start_time <= child.end_time <= parent.end_time
+    assert parent.resource.attributes["service.name"] == "booking-reader"
+    assert parent.instrumentation_scope.name == "test"
+
+
+def test_event_times_are_kept():
+    def make(tracer):
+        with tracer.start_as_current_span("timed") as span:
+            span.add_event("contact", {"acme.contact.reply_to": PHONE}, timestamp=1_768_723_200_000_000_000)
+
+    [event] = exported(make)["timed"].events
+    assert event.timestamp == 1_768_723_200_000_000_000

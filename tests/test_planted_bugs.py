@@ -551,6 +551,193 @@ PLANTED = [
         "    approving = {login.casefold() for login in approvers}\n",
         "    approving = set(approvers)\n",
     ),
+    (
+        "40",
+        "a span is never ended",
+        '                with tracer.start_as_current_span("book delivery") as book:\n'
+        '                    book.set_attribute("acme.booking.postcode", booking.postcode or "")\n',
+        '                book = tracer.start_span("book delivery")\n'
+        '                book.set_attribute("acme.booking.postcode", booking.postcode or "")\n',
+    ),
+    (
+        "40",
+        "an exception is recorded without setting the span's status",
+        "                    call.set_status(Status(StatusCode.ERROR, str(error)))\n",
+        "",
+    ),
+    (
+        "40",
+        "a batch processor, so the spans are not exported when they end",
+        "    provider.add_span_processor(SimpleSpanProcessor(exporter))\n",
+        "    from opentelemetry.sdk.trace.export import BatchSpanProcessor\n\n"
+        "    provider.add_span_processor(BatchSpanProcessor(exporter))\n",
+    ),
+    (
+        "40",
+        "the request's own span is marked as an error when the model fails",
+        '                    booking, reason = HAND_OVER, "reader failed"\n',
+        '                    booking, reason = HAND_OVER, "reader failed"\n'
+        "                    root.set_status(Status(StatusCode.ERROR, str(error)))\n",
+    ),
+    (
+        "40",
+        "the model is asked before the legal-documents rule",
+        "        if LEGAL.search(request.text):\n",
+        "        if LEGAL.search(request.text) and reader(request).outcome:\n",
+    ),
+    (
+        "40",
+        "the service is not named",
+        '    provider = TracerProvider(resource=Resource.create({"service.name": SERVICE}))\n',
+        "    provider = TracerProvider()\n",
+    ),
+    (
+        "42",
+        "tokens are recorded under a home-made name",
+        "        gen_ai.GEN_AI_USAGE_INPUT_TOKENS: reply.usage.input_tokens,\n",
+        '        "llm.usage.input_tokens": reply.usage.input_tokens,\n',
+    ),
+    (
+        "42",
+        "the requested model is reported as the one that answered",
+        "        gen_ai.GEN_AI_RESPONSE_MODEL: reply.model,\n",
+        "        gen_ai.GEN_AI_RESPONSE_MODEL: MODEL,\n",
+    ),
+    (
+        "42",
+        "the request attributes are set only after the call",
+        ", kind=SpanKind.CLIENT, attributes=request_attributes(MODEL, MAX_TOKENS)\n",
+        ", kind=SpanKind.CLIENT\n",
+    ),
+    (
+        "42",
+        "a failed call has no error.type",
+        "            span.set_attribute(error_attributes.ERROR_TYPE, qualified_name(error))\n",
+        "",
+    ),
+    (
+        "42",
+        "the model call is not a client span",
+        "kind=SpanKind.CLIENT",
+        "kind=SpanKind.INTERNAL",
+    ),
+    (
+        "42",
+        "an old name is accepted",
+        "        if name in OLD_NAMES:\n",
+        "        if name in OLD_NAMES and name not in GEN_AI_NAMES:\n",
+    ),
+    (
+        "42",
+        "a missing required name is not reported",
+        '    problems.extend(f"{name} is missing" for name in REQUIRED if name not in attributes)\n',
+        "",
+    ),
+    (
+        "44",
+        "the worker starts a new trace",
+        'start_as_current_span("process booking", context=context, kind=SpanKind.CONSUMER)',
+        'start_as_current_span("process booking", kind=SpanKind.CONSUMER)',
+    ),
+    (
+        "44",
+        "the context is read from the wrong message",
+        '        context = PROPAGATOR.extract(message.get("headers", {}))\n',
+        '        context = PROPAGATOR.extract((queue or [message])[-1].get("headers", {}))\n',
+    ),
+    (
+        "44",
+        "the caller's context is ignored",
+        "    return PROPAGATOR.extract(headers)\n",
+        "    return PROPAGATOR.extract({})\n",
+    ),
+    (
+        "44",
+        "the worker's span is not a consumer span",
+        "kind=SpanKind.CONSUMER",
+        "kind=SpanKind.INTERNAL",
+    ),
+    (
+        "46",
+        "a redacted attribute is still present in an event",
+        "Event(event.name, redact_attributes(event.attributes), timestamp=event.timestamp)",
+        "Event(event.name, event.attributes, timestamp=event.timestamp)",
+    ),
+    (
+        "46",
+        "redaction after export",
+        "        self.inner.on_end(copy)\n",
+        "        self.inner.on_end(span)\n",
+    ),
+    (
+        "46",
+        "the status description is not redacted",
+        "redact_value(description) if description else None",
+        "description",
+    ),
+    (
+        "46",
+        "phone numbers are matched before email addresses",
+        '    return PHONE.sub("[phone]", EMAIL.sub("[email]", text))\n',
+        '    return EMAIL.sub("[email]", PHONE.sub("[phone]", text))\n',
+    ),
+    (
+        "46",
+        "a personal attribute is redacted by pattern only",
+        "        if name in PERSONAL:\n",
+        "        if name in PERSONAL and not isinstance(value, str):\n",
+    ),
+    (
+        "46",
+        "the copy loses its trace ids",
+        "            context=span.context,\n            parent=span.parent,\n",
+        "            context=None,\n            parent=None,\n",
+    ),
+    (
+        "48",
+        "a head sampler is promised to keep error traces",
+        "    provider = TracerProvider(sampler=ALWAYS_ON,",
+        "    from opentelemetry.sdk.trace.sampling import TraceIdRatioBased\n\n"
+        "    provider = TracerProvider(sampler=TraceIdRatioBased(rate),",
+    ),
+    (
+        "48",
+        "a trace is exported before its last span ends",
+        "        self.held.setdefault(trace_id, []).append(span)\n",
+        "        self.held.setdefault(trace_id, []).append(span)\n        self.inner.on_end(span)\n",
+    ),
+    (
+        "48",
+        "the exporter's keys are in code",
+        "    return OTLPSpanExporter(session=session)\n",
+        '    return OTLPSpanExporter(\n        endpoint="http://localhost:3000/api/public/otel/v1/traces",\n'
+        '        headers={"Authorization": "Bearer sk-lf-in-code"},\n        session=session,\n    )\n',
+    ),
+    (
+        "48",
+        "hand-overs are kept only at the rate",
+        '    if any((span.attributes or {}).get("acme.booking.outcome") == "hand-over" for span in spans):\n'
+        "        return True\n",
+        "",
+    ),
+    (
+        "48",
+        "a span after a dropped trace's root is exported",
+        "            if self.decided[trace_id]:\n                self.inner.on_end(span)\n",
+        "            self.inner.on_end(span)\n",
+    ),
+    (
+        "48",
+        "the high bits of the trace id are used",
+        "    low: int = spans[0].context.trace_id & LOW_BITS\n",
+        "    low: int = spans[0].context.trace_id >> 64\n",
+    ),
+    (
+        "48",
+        "a span continuing a remote trace is not treated as a root",
+        "        if span.parent is None or span.parent.is_remote:\n",
+        "        if span.parent is None:\n",
+    ),
 ]
 
 

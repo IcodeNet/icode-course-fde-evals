@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Sampling, and export to Langfuse",
+  "description": "Keep every error and hand-over trace and a share of the rest, decided when each trace ends by a tail sampler that holds its spans, and send the kept traces over OTLP to a Langfuse on your own computer, with the endpoint and key read from the environment and never from code.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement keep, TailSampler.on_end, tracer_provider and langfuse_exporter in main.py, then run the tests."
+}
