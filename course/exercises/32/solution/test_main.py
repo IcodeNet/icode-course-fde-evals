@@ -6,7 +6,7 @@ import pytest
 
 from main import Decision, gate, load_runs, sign_test
 
-NEVER = ["BR-003"]
+NEVER = ["BR-003", "BR-005"]
 
 
 def run(**results):
@@ -116,7 +116,7 @@ def test_one_regression_on_a_never_case_blocks_whatever_else_improved():
     base = baseline()
     decision = gate(base, candidate(base, regress=["BR-003"], fix=["BR-021", "BR-022", "BR-023"]), NEVER)
     assert decision == Decision(
-        result="block", reasons=["BR-003 regressed, and it serves a criterion that allows no failures"]
+        result="block", reasons=["BR-003 is not passing, and it serves a criterion that allows no failures"]
     )
 
 
@@ -126,7 +126,7 @@ def test_missing_results_block_and_are_listed_with_never_regressions():
     del worse["BR-024"], worse["BR-025"]
     assert gate(base, worse, NEVER).reasons == [
         "results missing for BR-024, BR-025",
-        "BR-003 regressed, and it serves a criterion that allows no failures",
+        "BR-003 is not passing, and it serves a criterion that allows no failures",
     ]
 
 
@@ -136,10 +136,33 @@ def test_an_error_or_a_skip_is_not_a_pass(result):
     assert gate(base, candidate(base, BR_003=result), NEVER).result == "block"
 
 
-def test_a_never_case_that_was_failing_and_still_fails_does_not_block():
+def test_a_never_case_failing_on_both_runs_still_blocks():
     base = baseline()
     base["BR-003"] = "failed"
-    assert gate(base, dict(base), NEVER).result == "pass"
+    assert gate(base, dict(base), NEVER) == Decision(
+        result="block", reasons=["BR-003 is not passing, and it serves a criterion that allows no failures"]
+    )
+
+
+def test_a_new_never_case_that_fails_blocks():
+    base = baseline()
+    assert gate(base, candidate(base, BR_099="failed"), ["BR-099"]).reasons == [
+        "BR-099 is not passing, and it serves a criterion that allows no failures"
+    ]
+
+
+def test_every_never_case_that_is_not_passing_is_listed_in_id_order():
+    base = baseline()
+    assert gate(base, candidate(base, regress=["BR-005", "BR-003"]), ["BR-005", "BR-003"]).reasons == [
+        "BR-003 is not passing, and it serves a criterion that allows no failures",
+        "BR-005 is not passing, and it serves a criterion that allows no failures",
+    ]
+
+
+def test_as_many_regressions_as_fixes_passes():
+    base = baseline()
+    decision = gate(base, candidate(base, regress=["BR-010", "BR-011"], fix=["BR-021", "BR-022"]), NEVER)
+    assert decision == Decision(result="pass", reasons=["2 regressions and 2 fixes"])
 
 
 # The six pull requests.

@@ -1,12 +1,14 @@
 """Step 3.1: the booking reader's eval as a pytest suite, with a plugin that writes every case's result to a file.
 
-eval_suite.py, beside this file, is the suite: one test per golden case, tagged with the case's slices. The booking
-reader's answers are recorded in outputs.jsonl, so nothing calls a model. Run it with `python main.py`: it runs the
-suite and writes results.json.
+eval_suite.py, beside this file, is the suite: one test per golden case, tagged with the case's slices. golden.jsonl
+holds step 1.1's eight cases, with their slices, as a small set of its own, and the booking reader's answers are
+recorded in outputs.jsonl, so nothing calls a model. Run it with `python main.py`: it runs the suite and writes
+results.json.
 """
 
 import json
 import re
+from collections.abc import Generator
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -16,10 +18,12 @@ from _pytest.mark.structures import ParameterSet
 from pydantic import BaseModel, ConfigDict
 
 HERE = Path(__file__).parent
-SET_VERSION = "bookings-golden@v2"
+# The eight cases of step 1.1, kept as a small set with its own version so its results are never compared with the
+# full golden set's (step 1.4).
+SET_VERSION = "bookings-ci-sample@v1"
 COMMIT = "9b7e4d2"
-Result = Literal["passed", "failed", "error", "skipped"]
-RESULTS: tuple[Result, ...] = ("passed", "failed", "error", "skipped")
+Result = Literal["passed", "failed", "error", "skipped", "xfailed", "xpassed"]
+RESULTS: tuple[Result, ...] = ("passed", "failed", "error", "skipped", "xfailed", "xpassed")
 POSTCODE = re.compile(r"[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}")
 
 
@@ -124,40 +128,61 @@ class Recorder:
         self.set_version = set_version
         self.commit = commit
         self.results: dict[str, Result] = {}
+        self.nodes: dict[str, str] = {}
 
-    def pytest_runtest_makereport(self, item: pytest.Item, call: pytest.CallInfo[None]) -> None:
-        """Record one test's result under its case id: the param id (item.callspec.id), or the test's name when it has
-        no params.
+    @pytest.hookimpl(wrapper=True)
+    def pytest_runtest_makereport(
+        self, item: pytest.Item, call: pytest.CallInfo[None]
+    ) -> Generator[None, pytest.TestReport, pytest.TestReport]:
+        """Wrap pytest's own report for each phase of each test, record a result under the case id, and return the
+        report unchanged.
 
-        - In the "call" phase: "passed" with no exception; "skipped" when the exception is pytest.skip.Exception;
-          "failed" when it is an AssertionError (the case's check failed); "error" for any other exception (the eval
-          itself broke, which is not a verdict on the system).
-        - In the "setup" phase, an exception that is not pytest.skip.Exception is "error"; a skip there is "skipped".
-        - Return None, so pytest goes on to make its own report.
+        The case id is the param id (item.callspec.id), or the test's node id (item.nodeid) when it has no params or
+        when another test has already recorded that param id. Read `report = yield`, then, using report.when,
+        report.outcome, getattr(report, "wasxfail", None) and call.excinfo:
+
+        - "setup": a failure is "error"; a skip is "xfailed" when wasxfail is set, otherwise "skipped".
+        - "call": a pass is "xpassed" when wasxfail is set (an xfail test that passed), otherwise "passed"; a skip is
+          "xfailed" when wasxfail is set (an expected failure, or pytest.xfail()), otherwise "skipped"; a failure is
+          "failed" when there is no exception (a strict xfail that passed) or the exception is an AssertionError or
+          pytest.fail's (a check that failed), and "error" for any other exception (the eval itself broke).
+        - "teardown": a failure is "error", whatever the earlier phases recorded; a pass changes nothing.
         """
+        report: pytest.TestReport = yield
         callspec = getattr(item, "callspec", None)
-        case_id = callspec.id if callspec is not None else item.name
+        case_id = callspec.id if callspec is not None else item.nodeid
+        if self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:
+            case_id = item.nodeid
+        xfail = getattr(report, "wasxfail", None) is not None
         excinfo = call.excinfo
-        if call.when == "setup" and excinfo is not None:
-            self.results[case_id] = "skipped" if excinfo.errisinstance(pytest.skip.Exception) else "error"
-        elif call.when == "call":
-            if excinfo is None:
-                self.results[case_id] = "passed"
-            elif excinfo.errisinstance(pytest.skip.Exception):
-                self.results[case_id] = "skipped"
-            elif excinfo.errisinstance(AssertionError):
+        if report.when == "setup":
+            if report.failed:
+                self.results[case_id] = "error"
+            elif report.skipped:
+                self.results[case_id] = "xfailed" if xfail else "skipped"
+        elif report.when == "call":
+            if report.passed:
+                self.results[case_id] = "xpassed" if xfail else "passed"
+            elif report.skipped:
+                self.results[case_id] = "xfailed" if xfail else "skipped"
+            elif excinfo is None or excinfo.errisinstance((AssertionError, pytest.fail.Exception)):
                 self.results[case_id] = "failed"
             else:
                 self.results[case_id] = "error"
+        elif report.failed:
+            self.results[case_id] = "error"
+        return report
 
     def pytest_sessionfinish(self, session: pytest.Session, exitstatus: int) -> None:
         """Write the file however the run ended, failures and errors included:
-        {"set_version": ..., "commit": ..., "results": {case id: result, sorted by id},
-         "counts": {"passed": n, "failed": n, "error": n, "skipped": n}}, as JSON with an indent of 2."""
+        {"set_version": ..., "commit": ..., "exitstatus": pytest's exit code as a number,
+         "results": {case id: result, sorted by id}, "counts": {each of RESULTS: how many}},
+        as JSON with an indent of 2."""
         counts = {name: sum(result == name for result in self.results.values()) for name in RESULTS}
         document: dict[str, Any] = {
             "set_version": self.set_version,
             "commit": self.commit,
+            "exitstatus": int(exitstatus),
             "results": dict(sorted(self.results.items())),
             "counts": counts,
         }

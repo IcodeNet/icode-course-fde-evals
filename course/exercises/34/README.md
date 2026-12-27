@@ -8,7 +8,7 @@ Step 3.2 counts every case that changed between main's run and the pull request'
 
 ## Theory
 
-**Finding flaky cases.** The CI gate runs on recorded outputs, which never vary. Flakiness lives in the real model, so the team records the booking reader's answers several times on the same code, here five runs a case (`repeats.json`), as course 2's recording step does for a single reply. A case that passed in some runs and failed in others is flaky, and the share of runs it passed says how badly. A case that always passes or always fails is not flaky: it is a pass or a failure, and it stays in the gate.
+**Finding flaky cases.** The CI gate runs on recorded outputs, which never vary. Flakiness lives in the real model, so the team records the booking reader's answers several times on the same code, here five runs a case (`repeats.json`), as [course 2's step 1.3](https://github.com/IcodeNet/icode-course-fde-models/blob/main/course/exercises/14/README.md) does for a single reply. A case that passed in some runs and failed in others is flaky, and the share of runs it passed says how badly. A case that always passes or always fails is not flaky: it is a pass or a failure, and it stays in the gate.
 
 **What a quarantine is.** Quarantining a case takes it out of the gate's comparison for a while, so it stops raising false alarms, while someone fixes it: a clearer golden case, a better prompt, or a rule in code. Without limits, a quarantine list becomes the place where hard cases go to be forgotten, and the golden set quietly shrinks to the easy cases. So each entry must have:
 
@@ -21,9 +21,9 @@ Step 3.2 counts every case that changed between main's run and the pull request'
 
 An entry that ends today is still in force; one that ended yesterday is expired, and its case is back in the gate.
 
-**The gate sees what the list allows.** `apply_quarantine` takes a run's results out for valid entries, writes a note for each so the job summary shows what was set aside, and keeps the case in the gate when its entry has problems, with each problem as a note. A broken entry never quietly removes a case.
+**The gate sees what the list allows.** `apply_quarantine` takes a run's results out for valid entries, and the decision step applies it to both runs, main's and the pull request's, so a quarantined case is out of the comparison on both sides. It writes a note for each so the job summary shows what was set aside, and keeps the case in the gate when its entry has problems, with each problem as a note. A broken entry never quietly removes a case.
 
-**A flaky "never" case is a bug, not noise.** BR-003, the court bundle, is booked instead of handed over in one run in five. The criterion behind it allows no failures, so its flakiness is itself a failure: one in five legal deliveries booked without a planner. The fix is a rule in code that hands legal documents over before the model is asked.
+**A flaky "never" case is a bug, not noise.** BR-003 and BR-005, the legal documents of step 1.1, serve a criterion that allows no failures. BR-003, the court bundle, is booked instead of handed over in one run in five. The criterion behind it allows no failures, so its flakiness is itself a failure: one in five legal deliveries booked without a planner. The fix is a rule in code that hands legal documents over before the model is asked.
 
 ## Check questions
 
@@ -31,7 +31,7 @@ An entry that ends today is still in force; one that ended yesterday is expired,
 id: what-is-flaky
 prompt: Over five recorded runs on the same code, which case is flaky?
 options:
-  - BR-005, which failed all five times
+  - BR-010, which failed all five times
   - BR-004, which passed three times and failed twice
   - BR-001, which passed all five times
 answer: BR-004, which passed three times and failed twice

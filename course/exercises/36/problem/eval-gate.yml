@@ -1,5 +1,6 @@
 # The booking reader's eval gate, as a GitHub Actions workflow. An example to read: in a real repository it lives in
-# .github/workflows/eval-gate.yml, and its actions are pinned by commit, as this course's own CI pins them.
+# .github/workflows/eval-gate.yml. Its actions are pinned by commit (the tag is in the comment), as this course's own
+# CI pins them, so a moved tag cannot change what runs. Python is the runner's own python3.
 name: Eval gate
 on:
   pull_request:
@@ -8,37 +9,60 @@ on:
 permissions:
   contents: read
   actions: read # to download the baseline from main's last run
+  pull-requests: read # to list the pull request's changed files and approvals
 jobs:
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      - run: pip install --require-hashes -r requirements.lock
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # --require-hashes: pip installs only packages whose hashes are in the lock, so nothing else can slip in.
+      - run: python3 -m pip install --require-hashes -r requirements.lock
+      # Step 3.4: who may move the bar. Protected paths (/gate/, /golden/, /.github/, /evals/, /recorded/) need a
+      # code owner's approval, and never change beside other code. GitHub's "Require review from Code Owners" enforces
+      # the approval; this step also refuses the mix, and reports both in the summary.
+      - name: Check who may move the bar
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr diff "$PR" --name-only > changed.txt
+          gh api "repos/${{ github.repository }}/pulls/$PR/reviews" --jq '.[] | select(.state == "APPROVED") | .user.login' > approvers.txt
+          python3 -m evals.bar_check changed.txt approvers.txt CODEOWNERS
       # Step 3.1: the suite on the recorded outputs, with the recorder. A failing case must not stop the job here:
       # the decision comes later, from the report.
       - name: Run the eval on recorded outputs
-        run: python -m evals.run --results results.json || true
-      # The baseline is the results of main's last successful run, never this branch's own.
+        run: python3 -m evals.run --results results.json || true
+      # The baseline: results.json from the last successful push run of this workflow on the base branch, at the base
+      # commit. --event push leaves out pull request runs, including a fork's runs from a branch it calls main.
       - name: Download the baseline from main's last run
         env:
           GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.base_ref || github.event.repository.default_branch }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          run_id=$(gh run list --workflow "Eval gate" --branch "$BASE" --status success --limit 1 --json databaseId --jq '.[0].databaseId')
-          gh run download "$run_id" --name eval-results --dir baseline
-      # Steps 3.2 and 3.3: the paired comparison, after the quarantine list, written to report.json.
+          run_id=$(gh run list --workflow "Eval gate" --event push --branch "$BASE" --commit "$BASE_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --name eval-results --dir baseline
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            echo "first=yes" >> "$GITHUB_OUTPUT"
+          fi
+        id: baseline
+      # Steps 3.2 and 3.3: the quarantine list applied to both runs, the golden set's version and hash checked (step
+      # 1.4), then the paired comparison, written to report.json. With no baseline on a pull request it writes no report,
+      # so the Gate step blocks. On the first push to main, with no baseline yet, it reports a pass: "no baseline yet",
+      # and these results become the first baseline.
       - name: Decide
-        run: python -m evals.decide baseline/results.json results.json gate/quarantine.json report.json
-      # Step 3.4: the job summary, and the exit code that blocks the pull request.
+        run: python3 -m evals.decide --first "${{ steps.baseline.outputs.first }}" baseline/results.json results.json gate/quarantine.json report.json
+      # Step 3.4: the job summary, and the exit code that blocks the pull request. It runs even when an earlier step
+      # failed, so a missing report blocks instead of being skipped.
       - name: Gate
-        run: python -m evals.exit report.json "$GITHUB_STEP_SUMMARY"
+        if: always()
+        run: python3 -m evals.exit report.json "$GITHUB_STEP_SUMMARY" "gate/overrides/${{ github.event.pull_request.number }}.json" "${{ github.event.pull_request.number }}"
       - name: Keep main's results as the next baseline
         if: always() && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: eval-results
           path: results.json

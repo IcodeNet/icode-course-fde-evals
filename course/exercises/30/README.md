@@ -12,18 +12,22 @@ This module runs the eval on every change, automatically, and blocks the changes
 
 **One test per case.** `eval_suite.py` (written for you) parametrises one test over the golden set: `case_params` gives each case its own `pytest.param`, with the case id as the test id, so a failure reads `test_case[BR-005]` in the CI log. A case with no recorded output is still a param, and fails: step 1.1's rule, a missing output is never a gap.
 
-**Slices as a mark.** Each param carries `pytest.mark.slice("channel:email", ...)` with the case's tags. pytest needs a mark to be registered, so `pytest.ini` declares it ([pytest: registering marks](https://docs.pytest.org/en/stable/how-to/mark.html#registering-marks)). The mark's arguments go with each test into reports and plugins, so results can be grouped by slice; the case ids also let a team run one slice's cases with `-k`.
+**Slices as a mark.** Each param carries `pytest.mark.slice("channel:email", ...)` with the case's tags. pytest needs a mark to be registered, so `pytest.ini` declares it ([pytest: registering marks](https://docs.pytest.org/en/stable/how-to/mark.html#registering-marks)). The mark's tags travel with each test to plugins, so a report can group results by slice. The mark does not select a slice on the command line: `-m slice` selects every marked test. To run some cases, use `-k`, which selects tests whose name or id contains a word, such as `-k "BR-003 or BR-005"`.
 
 **Failure messages a reviewer can act on.** `failures` returns one line per problem: `outcome: expected hand-over, got booked`, or `window: expected … to …, got … to …`. The test asserts the list is empty, so pytest prints the problems in the CI log. "assert False" tells a reviewer nothing.
 
-**A failed case is not a broken eval.** pytest's own report has passed, failed and skipped. A gate needs one more distinction. A case whose check fails (an `AssertionError`) is a verdict on the booking reader: **failed**. A case whose test raises anything else, a `KeyError` in the eval's own code or a fixture that cannot load the data, says nothing about the reader: it is an **error**, and the eval itself needs fixing. Mixing the two lets a broken eval look like a worse system, or hides a worse system behind "the tests crashed".
+**A failed case is not a broken eval.** pytest's own report says passed, failed or skipped, with more for tests marked as expected failures. A gate needs one more distinction. A case whose check fails (an `AssertionError`, or `pytest.fail("...")`, pytest's way of failing a check in words) is a verdict on the booking reader: **failed**. A case whose test raises anything else, a `KeyError` in the eval's own code or a fixture that cannot load the data, says nothing about the reader: it is an **error**, and the eval itself needs fixing. A clean-up that fails after the test (a teardown error) is an **error** too, whatever the test itself did. Mixing the two lets a broken eval look like a worse system, or hides a worse system behind "the tests crashed".
+
+**Expected failures.** pytest lets a test be marked as one that is expected to fail (`@pytest.mark.xfail`, or `pytest.xfail()` inside it). The recorder keeps such results apart: **xfailed** when it failed as expected, **xpassed** when it passed anyway, and **failed** when the mark is strict and it passed, because strict means "an unexpected pass is a failure". A golden-set suite should not need these marks: a known failure is a failure, or a quarantine entry in step 3.3. Step 3.2 counts only **passed** as a pass.
 
 **A plugin that writes the results.** pytest calls hooks on any object passed in `plugins=[...]` ([pytest: writing hook functions](https://docs.pytest.org/en/stable/how-to/writing_hook_functions.html)). `Recorder` implements two:
 
-- `pytest_runtest_makereport(item, call)` is called after each phase of each test (setup, call, teardown), with `call.excinfo` holding the exception if one was raised. The recorder keeps a result under the case id, `item.callspec.id`, and returns nothing, so pytest still makes its own report.
+- `pytest_runtest_makereport(item, call)` makes the report of each phase of each test: setup, call and teardown. The recorder wraps pytest's own version of the hook (`@pytest.hookimpl(wrapper=True)`): `report = yield` hands over to pytest, then the recorder reads the finished report's `when` (the phase), its outcome, its `wasxfail` (set for an expected failure) and `call.excinfo` (the exception, if one was raised), records a result under the case id, and returns the report unchanged. The case id is the param id, `item.callspec.id`; pytest gives two params with the same id distinct ids (`A0`, `A1`), and a test with no params, or a param id that another test already used, is recorded under its node id, the file and test name pytest prints.
 - `pytest_sessionfinish(session, exitstatus)` is called once, when the run ends, however it ends. Writing the file there means failures and errors never lose the results.
 
-The file holds the set version (step 1.4), the commit, every case's result sorted by id, and the counts. Step 3.2 compares two such files.
+The file holds the set version (step 1.4), the commit, pytest's exit status, every case's result sorted by id, and the counts. pytest's exit status is a number: 0 when every test passed, 1 when some failed, 2 when the run was interrupted, 3 for an internal error, 4 for a misused command line and 5 when no test was collected ([pytest: exit codes](https://docs.pytest.org/en/stable/reference/exit-codes.html)). `run_suite` passes `-p no:cacheprovider`, which turns off pytest's cache plugin, so a run in CI writes no `.pytest_cache` folder. Step 3.2 compares two such files.
+
+**This step's cases.** `golden.jsonl` holds step 1.1's eight cases, with their slices, as a small set of its own, `bookings-ci-sample@v1`. A separate version means its results are never compared with the full golden set's, as step 1.4 requires.
 
 ## Check questions
 
@@ -82,7 +86,7 @@ explanation: >-
 
 - `case_params(cases, outputs)` returns one `pytest.param` per case, with its id and its slice mark.
 - `failures(case, output)` returns why an output fails its case.
-- `Recorder.pytest_runtest_makereport` records passed, failed, error or skipped for each case.
+- `Recorder.pytest_runtest_makereport` wraps pytest's report and records passed, failed, error, skipped, xfailed or xpassed for each case.
 - `Recorder.pytest_sessionfinish` writes the results file.
 
 Press **Run tests**. Red at the start is normal. The tests run small suites of their own through your recorder, as well as the booking reader's suite.
@@ -95,7 +99,7 @@ cd .workshop/tracks/python/playgrounds/30   # this step's folder: 30 is step 3.1
 python main.py
 ```
 
-It runs the suite, prints pytest's report with three failures and their reasons, and writes `results.json`.
+It runs the suite, prints pytest's report with four failures and their reasons, and writes `results.json`.
 
 ## Recap and next
 

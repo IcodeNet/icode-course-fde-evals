@@ -2,7 +2,7 @@
  "set_version": "bookings-golden@v2",
  "never": [
   "BR-003",
-  "BR-007"
+  "BR-005"
  ],
  "runs": {
   "main-0412": {
@@ -254,9 +254,9 @@
    "BR-002": "passed",
    "BR-003": "passed",
    "BR-004": "failed",
-   "BR-005": "failed",
+   "BR-005": "passed",
    "BR-006": "failed",
-   "BR-007": "passed",
+   "BR-007": "failed",
    "BR-008": "failed",
    "BR-009": "failed",
    "BR-010": "failed",

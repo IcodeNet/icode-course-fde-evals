@@ -1,9 +1,11 @@
 """Step 3.2: compare a pull request's eval run with the baseline from main, case by case, and decide: pass, block, or
 inconclusive.
 
-runs.json holds the baseline run of main and six pull requests' runs on bookings-golden@v2, 120 cases each, as step
-3.1's recorder writes them, and the cases that serve a criterion allowing no failures. All are invented. Run it with
-`python main.py`.
+runs.json holds the baseline run of main (named main-0412: the branch, and the number of the run on it) and six pull
+requests' runs on bookings-golden@v2, 120 cases each, as step 3.1's recorder writes them, after step 3.3's quarantine
+list is applied to both runs, and the cases that serve a criterion allowing no failures (BR-003 and BR-005, the legal
+documents of step 1.1). All are invented. The golden set's version and hash are checked first, as step 1.4 does, so
+both runs are on the same exam. Run it with `python main.py`.
 """
 
 import json
@@ -88,8 +90,9 @@ def gate(baseline: dict[str, str], candidate: dict[str, str], never: list[str], 
 
     Block, with every reason that applies, in this order:
     - cases with no result in the candidate: "results missing for <ids joined by ', '>"
-    - each regression on a case in `never`, in id order: "<id> regressed, and it serves a criterion that allows no
-      failures"
+    - each case in `never` that the candidate has a result for and that is not "passed" there, in id order, whether
+      it passed on main or not: "<id> is not passing, and it serves a criterion that allows no failures". One failure
+      breaks "never", so a case failing on both runs, or new and failing, blocks too
     Otherwise, with r regressions and f fixes and p = sign_test(r, f) shown to 3 decimal places:
     Write "<r> regressions" and "<f> fixes" with `count`, such as "1 regression" and "0 fixes".
     - r > f and p < alpha: block, "worse: <r> regressions and <f> fixes, p = <p>"
@@ -102,9 +105,9 @@ def gate(baseline: dict[str, str], candidate: dict[str, str], never: list[str], 
     if diff.removed:
         blocks.append(f"results missing for {', '.join(diff.removed)}")
     blocks += [
-        f"{case} regressed, and it serves a criterion that allows no failures"
-        for case in diff.regressions
-        if case in never
+        f"{case} is not passing, and it serves a criterion that allows no failures"
+        for case in sorted(never)
+        if case in candidate and candidate[case] != "passed"
     ]
     if blocks:
         return Decision(result="block", reasons=blocks)

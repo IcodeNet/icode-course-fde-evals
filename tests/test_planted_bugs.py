@@ -343,15 +343,41 @@ PLANTED = [
     (
         "30",
         "an error is recorded as a failure",
-        '            else:\n                self.results[case_id] = "error"\n',
-        '            else:\n                self.results[case_id] = "failed"\n',
+        '            else:\n                self.results[case_id] = "error"\n        elif report.failed:',
+        '            else:\n                self.results[case_id] = "failed"\n        elif report.failed:',
     ),
     (
         "30",
-        "a skip is recorded as an error",
-        'elif excinfo.errisinstance(pytest.skip.Exception):\n                self.results[case_id] = "skipped"\n',
-        'elif excinfo.errisinstance(pytest.skip.Exception):\n                self.results[case_id] = "error"\n',
+        "pytest.fail is recorded as an error",
+        "excinfo.errisinstance((AssertionError, pytest.fail.Exception))",
+        "excinfo.errisinstance(AssertionError)",
     ),
+    (
+        "30",
+        "an expected failure is recorded as a skip",
+        '                self.results[case_id] = "xfailed" if xfail else "skipped"\n'
+        '        elif report.when == "call":',
+        '                self.results[case_id] = "skipped"\n        elif report.when == "call":',
+    ),
+    (
+        "30",
+        "an unexpected pass is recorded as a pass",
+        'self.results[case_id] = "xpassed" if xfail else "passed"',
+        'self.results[case_id] = "passed"',
+    ),
+    (
+        "30",
+        "a teardown error is ignored",
+        '        elif report.failed:\n            self.results[case_id] = "error"\n        return report\n',
+        "        return report\n",
+    ),
+    (
+        "30",
+        "a param id shared by two tests is overwritten",
+        "        if self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n            case_id = item.nodeid\n",
+        "",
+    ),
+    ("30", "the exit status is not written", '            "exitstatus": int(exitstatus),\n', ""),
     (
         "30",
         "results are written only when every case passes",
@@ -368,9 +394,9 @@ PLANTED = [
     ("32", "the p is one-sided", "return min(1.0, 2 * tail / 2**changed)", "return min(1.0, tail / 2**changed)"),
     (
         "32",
-        "a never regression is allowed when fixes outnumber it",
-        "        if case in never\n",
-        "        if case in never and len(diff.fixes) <= len(diff.regressions)\n",
+        "a never case blocks only when it regressed",
+        '        if case in candidate and candidate[case] != "passed"\n',
+        "        if case in diff.regressions\n",
     ),
     ("32", "inconclusive is reported as a pass", "    if r > f:\n", "    if False:\n"),
     ("34", "an always failing case is called flaky", "if any(results) and not all(results)", "if not all(results)"),
@@ -386,8 +412,14 @@ PLANTED = [
     (
         "36",
         "the baseline is taken from the pull request's own branch",
-        'return str(event["pull_request"]["base"]["ref"])',
-        'return str(event["pull_request"]["head"]["ref"])',
+        'base = event["pull_request"]["base"]',
+        'base = event["pull_request"]["head"]',
+    ),
+    (
+        "36",
+        "a push compares with the pushed commit",
+        'return default, str(event["before"])',
+        'return default, str(event["after"])',
     ),
     (
         "36",
@@ -397,9 +429,33 @@ PLANTED = [
     ),
     (
         "36",
-        "inconclusive exits one",
-        'return 1 if data["result"] == "block" else 0',
-        'return 0 if data["result"] == "pass" else 1',
+        "inconclusive exits zero without an override",
+        'if data["result"] in PASSING:',
+        'if data["result"] in (*PASSING, "inconclusive"):',
+    ),
+    (
+        "36",
+        "a result the gate does not know passes",
+        'PASSING = ("pass",)',
+        'PASSING = ("pass", "passed", "unknown", "")',
+    ),
+    (
+        "36",
+        "an override for another pull request is accepted",
+        '    if data.get("pull_request") != pull_request:\n',
+        "    if False:\n",
+    ),
+    (
+        "36",
+        "an override with no reason is accepted",
+        '    if not str(data.get("reason") or "").strip():\n',
+        "    if False:\n",
+    ),
+    (
+        "36",
+        "an override lets a block through",
+        '        if data["result"] == "inconclusive":\n',
+        '        if data["result"] in ("inconclusive", "block"):\n',
     ),
     (
         "36",
@@ -409,8 +465,26 @@ PLANTED = [
     ),
     (
         "36",
+        "the workflows are not protected",
+        'PROTECTED = ("gate/", "golden/", ".github/", "evals/", "recorded/")',
+        'PROTECTED = ("gate/", "golden/", "evals/", "recorded/")',
+    ),
+    (
+        "36",
+        "an override beside the code is refused",
+        "    moves_the_bar = [path for path in protected if not path.startswith(OVERRIDES)]\n",
+        "    moves_the_bar = protected\n",
+    ),
+    (
+        "36",
+        "an override needs no owner's approval",
+        "    for path in protected:\n",
+        "    for path in [path for path in protected if not path.startswith(OVERRIDES)]:\n",
+    ),
+    (
+        "36",
         "a bar lowered beside the code is allowed",
-        "    if protected and len(protected) < len(changed):\n",
+        "    if moves_the_bar and len(protected) < len(changed):\n",
         "    if False:\n",
     ),
 ]

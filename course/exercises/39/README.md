@@ -15,8 +15,8 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 ### 3.2 · Against the baseline: a paired comparison
 
 - **The problem.** A pass rate a point lower may be chance, and a pass rate a point higher may hide a broken "never" case.
-- **Our approach.** Case by case against main; the exact sign test on the cases that changed; block on missing results, on a regression under a bar of 1, or on a worse result beyond chance; inconclusive when the evidence cannot tell.
-- **In production?** Yes, with α agreed with the customer, and inconclusive results sent to a named person. Teams with more cases see smaller changes; step 1.5's sizing applies to the gate too.
+- **Our approach.** Case by case against main; the exact sign test on the cases that changed; block on missing results, on any case under a bar of 1 that is not passing, or on a worse result beyond chance; inconclusive when the evidence cannot tell.
+- **In production?** Yes, with α agreed with the customer, the quarantine list applied to both runs, and inconclusive results decided by a named person. Teams with more cases see smaller changes; step 1.5's sizing applies to the gate too.
 
 ### 3.3 · Flaky cases
 
@@ -26,20 +26,20 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 
 ### 3.4 · The gate in GitHub Actions, and who may move the bar
 
-- **The problem.** Nothing runs the gate on a pull request, and the bar can be lowered beside the change it would have caught.
-- **Our approach.** A workflow that takes the baseline from the base branch, writes the decision to the job summary and exits 1 on a block or a missing report; `CODEOWNERS` on the policy and the golden sets; a bar change refused beside other code.
-- **In production?** Yes, with the actions pinned by commit, the gate job required by branch protection, and a second workflow, run by hand, that records a real model's outputs for the suite (a paid-optional step, or free with Ollama).
+- **The problem.** Nothing runs the gate on a pull request, nobody is named to decide an inconclusive result, and the bar or the eval itself can be changed beside the change it would have caught.
+- **Our approach.** A workflow that takes the baseline from a push run on the base branch at the base commit, writes the decision to the step summary and exits 1 unless the result is a pass or an inconclusive result a gate-policy owner accepted in an override file; `CODEOWNERS` on the gate, the golden sets, the workflows, the eval code and the recorded outputs; a change to any of them refused beside other code.
+- **In production?** Yes, with the actions pinned by commit, branch protection requiring the gate job and code-owner review, and a second workflow, run by hand, that records a real model's outputs for the suite (a paid-optional step, or free with Ollama).
 
 ## Check questions
 
 ```question
 id: recap-order
-prompt: A pull request's run has a case that raised KeyError, 6 regressions and no fixes, and no regression on a "never" case. What does the gate decide?
+prompt: A pull request's run has 6 regressions, no fixes, and one more case, passing on main, that now raised KeyError. No "never" case is affected. What does the gate decide?
 options:
   - Pass, because the KeyError is the eval's fault
-  - Block, because an error is not a pass, so the case counts as a regression, and 6 or 7 regressions with no fixes is worse beyond chance
+  - Block, because an error is not a pass, so the case counts as a regression, and 7 regressions with no fixes is worse beyond chance
   - Inconclusive, because errors make the run unreliable
-answer: Block, because an error is not a pass, so the case counts as a regression, and 6 or 7 regressions with no fixes is worse beyond chance
+answer: Block, because an error is not a pass, so the case counts as a regression, and 7 regressions with no fixes is worse beyond chance
 explanation: >-
   Step 3.1 records the error separately so the team can see the eval broke; step 3.2 never counts it as a pass, so a
   broken eval cannot make a change look better.
@@ -61,8 +61,9 @@ explanation: >-
 id: recap-who-decides
 prompt: In your own words, who decides when the gate says "inconclusive", and why not the author of the pull request?
 answer: >-
-  An owner of the gate policy, named in CODEOWNERS: the customer's operations owners or the team's leads. The author
-  wants the change to merge, so leaving the decision to them would turn every inconclusive result into a pass.
+  An owner of the gate policy, named in CODEOWNERS: the customer's operations owners or the team's leads, by adding an
+  override file with a reason and approving the pull request. The author wants the change to merge, so leaving the
+  decision to them would turn every inconclusive result into a pass.
 explanation: >-
   Module 7 writes these roles into the eval spec, so the customer knows who answers for each decision.
 ```

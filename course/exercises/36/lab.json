@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "title": "The gate in GitHub Actions, and who may move the bar",
-  "description": "Run the gate in a GitHub Actions workflow: take the baseline from the branch a pull request merges into, write the decision to the job summary and exit 1 on a block or a missing report; then refuse a change to the bar without its owner's approval, or beside the code it judges.",
+  "description": "Run the gate in a GitHub Actions workflow: take the baseline from a push run on the branch a pull request merges into, at its base commit; write the decision to the step summary and exit 1 unless the result passes or a gate-policy owner accepts an inconclusive one; and refuse a change to the gate, the golden sets, the workflows, the eval code or the recorded outputs without its owner's approval, or beside the code it judges.",
   "runtime": "python",
   "entry": "main.py",
-  "task": "Implement baseline_branch, gate_exit and bar_change_problems in main.py, then run the tests."
+  "task": "Implement baseline_source, override_problems, gate_exit and bar_change_problems in main.py, then run the tests."
 }

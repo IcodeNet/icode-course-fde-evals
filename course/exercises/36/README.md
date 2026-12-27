@@ -2,7 +2,7 @@
 
 ## Concept
 
-Steps 3.1 to 3.3 have every piece of a gate: a suite that writes each case's result, a comparison with main that says pass, block or inconclusive, and a quarantine list for flaky cases. None of it stops a bad change yet, because nothing runs it on a pull request, and nothing stops the easiest way around a gate: lowering the bar in the same pull request as the change it would have caught.
+Steps 3.1 to 3.3 have every piece of a gate: a suite that writes each case's result, a comparison with main that says pass, block or inconclusive, and a quarantine list for flaky cases. None of it stops a bad change yet: nothing runs it on a pull request, nobody is named to decide an inconclusive result, and nothing stops the easiest ways around a gate, such as lowering the bar, or editing the eval, in the same pull request as the change it would have caught.
 
 This step puts the gate into a GitHub Actions workflow and decides who may change the bar. [Langfuse 101, lesson 13](https://github.com/IcodeNet/langfuse-101/tree/main/13-ci-validation-gating) shows a gate built on Langfuse experiments, and [course 1's step 6.8](https://github.com/IcodeNet/icode-course-fde-python/blob/main/course/exercises/67/README.md) writes a CI workflow; this gate needs no service at all, and runs on the recorded outputs.
 
@@ -10,19 +10,29 @@ This step puts the gate into a GitHub Actions workflow and decides who may chang
 
 **The workflow.** `eval-gate.yml` (beside `main.py`, to read) is the gate as a GitHub Actions workflow ([GitHub: workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)). It runs on every pull request and on every push to main, with read-only permissions, in this order:
 
-1. Run step 3.1's suite on the recorded outputs. A failing case does not stop the job here; the decision comes from the report.
-2. Download the baseline: `results.json` from the last successful run on the branch the pull request merges into.
-3. Decide, as steps 3.2 and 3.3 do, and write `report.json`.
-4. Write the job summary and exit with this step's code.
-5. On main only, keep `results.json` as the next baseline.
+1. Install the pinned packages. `--require-hashes` makes pip install only packages whose hashes are in `requirements.lock`, so nothing else can slip in.
+2. On a pull request, check who may move the bar (below).
+3. Run step 3.1's suite on the recorded outputs. A failing case does not stop the job here; the decision comes from the report.
+4. Download the baseline.
+5. Decide, as steps 3.2 and 3.3 do, after checking the golden set's version and hash (step 1.4), and write `report.json`.
+6. Write the job summary and exit with this step's code. This step has `if: always()`, so it runs even when an earlier step failed, and a missing report blocks instead of being skipped.
+7. On main only, keep `results.json` as the next baseline.
 
-**The baseline comes from the base branch.** On a pull request, GitHub's event says which branch it merges into (`pull_request.base.ref`, usually main) and which branch it comes from (`head`). The baseline is always the base: results from the pull request's own branch already include the change, so they always agree with it. A push to main compares with main's previous run; a push to any other branch has no baseline, and the gate refuses rather than guessing.
+Each action is pinned by its full commit id, with its tag in a comment, as this course's own CI pins them: a tag can be moved to other code, a commit cannot.
 
-**The exit code is the gate.** A job that exits 1 fails, and a branch rule that requires the job blocks the merge. `gate_exit` returns 1 for a block, 0 for a pass, and 0 for inconclusive, with a line saying a person decides. A missing report means the eval did not run at all, and returns 1: a gate that passes when its own evidence is missing is not a gate. The decision and its reasons go into `$GITHUB_STEP_SUMMARY`, a file GitHub shows on the run's page ([GitHub: adding a job summary](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary)); other steps write to it too, so the gate appends.
+**Where the baseline comes from.** On a pull request, GitHub's event names the branch it merges into and the commit it was opened against (`pull_request.base.ref` and `pull_request.base.sha`), and the branch it comes from (`head`). The baseline is always from the base: results from the pull request's own branch already include the change, so they always agree with it. The workflow asks for the last successful run of this workflow that was a **push** (`--event push`) to the base branch at the base commit (`--commit`). Leaving out pull request runs matters: a fork can open a pull request from a branch of its own called `main`, and without `--event push` that fork's run could become the baseline. A push to main compares with the commit before the push (`before`).
 
-**Who may move the bar.** The bars, the quarantine list and the golden sets decide what "worse" means. A `CODEOWNERS` file names who must approve a change to each path; with branch protection turned on, GitHub asks those owners to review ([GitHub: about code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)). Here `/gate/` belongs to the customer's operations owners or the team's leads, and the golden sets to the operations owners only: the customer's own experts decide what counts as right. In `CODEOWNERS` the last matching line wins, so the specific lines come after the general one.
+**The first run, and old baselines.** The first push to main has no baseline yet. The workflow records its results and passes with the reason "no baseline yet", so the next run has one. A pull request with no baseline gets no report, and blocks. GitHub keeps a workflow's uploaded files for 90 days by default ([GitHub: artifact retention](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/remove-workflow-artifacts#setting-the-retention-period-for-an-artifact)), so a branch with no push for longer than that has no baseline either, and the next push to it records one.
 
-**Not in the same pull request.** Even with an owner's approval, a pull request that lowers a bar and changes the booking reader together hides the regression the bar was there to catch: the gate runs against the new bar. `bar_change_problems` refuses that mix, and asks for the bar change in its own pull request, where the owner sees it alone.
+**The exit code is the gate.** A job that exits 1 fails; with the job required (below), the pull request cannot merge. `gate_exit` returns 0 only for a pass, and for an inconclusive result that a gate-policy owner has accepted. A block, a missing report, an unaccepted inconclusive result and any result the gate does not know all return 1. The decision and its reasons go into the step summary: GitHub gives each step its own `$GITHUB_STEP_SUMMARY` file and shows them together on the run's page ([GitHub: adding a job summary](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary)). `gate_exit` appends to it rather than replacing it, so nothing written there before in the same step is lost.
+
+**Who decides an inconclusive result.** "A person decides" must name the person, or the author of the pull request ends up deciding. The accepted way is an **override**: a file `gate/overrides/<pull request number>.json` with the pull request's number, the approver and a reason. It lives under `/gate/`, so GitHub asks a gate-policy owner to approve the pull request that adds it. `override_problems` checks it is for this pull request and names an approver and a reason, and the summary says who accepted the result and why. An override never lets a block through.
+
+**What is protected.** Everything that decides what "worse" means is in `CODEOWNERS` ([GitHub: about code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)): the gate's policy, quarantine list and overrides (`/gate/`), the golden sets (`/golden/`, every file under it, at any depth), the workflows (`/.github/`), the eval code (`/evals/`) and the recorded outputs (`/recorded/`). The workflow runs the pull request's own copy of all of these, so without owners a pull request could change the eval that judges it. The recorded outputs change only through the by-hand recording workflow, whose pull requests the same owners approve. The golden sets belong to the customer's operations owners alone: the customer's experts decide what counts as right. In `CODEOWNERS` the last matching line wins, so the specific lines come after the general one. `owners_of` reads only the three kinds of line this file uses; GitHub also reads globs such as `*.jsonl`, which `owners_of` does not.
+
+**Making GitHub enforce it.** `CODEOWNERS` only asks; branch protection on main enforces ([GitHub: about protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)). Turn on "Require a pull request before merging" with "Require review from Code Owners" and "Dismiss stale pull request approvals when new commits are pushed", and add the gate job as a required status check. The owner teams need write access to the repository, or GitHub cannot ask them to review.
+
+**Not in the same pull request.** Even with an owner's approval, a pull request that lowers a bar and changes the booking reader together hides the regression the bar was there to catch: the gate runs against the new bar. `bar_change_problems` refuses that mix, and the workflow's "Check who may move the bar" step runs it on the pull request's changed files, with the teams of the people who approved it. An override is the one exception: it accepts one inconclusive result of the pull request it sits in, so it sits beside that pull request's code, and still needs an owner.
 
 ## Check questions
 
@@ -73,13 +83,27 @@ explanation: >-
   Module 7 writes this into the eval spec: who owns each criterion, set and bar, and how a change is agreed.
 ```
 
+```question
+id: who-decides
+prompt: The gate says inconclusive on a pull request that changes the booking reader's prompt. How can it merge?
+options:
+  - The author re-runs the job until it passes
+  - A gate-policy owner adds gate/overrides/<number>.json with a reason, and approves the pull request
+  - Nobody can merge it
+answer: A gate-policy owner adds gate/overrides/<number>.json with a reason, and approves the pull request
+explanation: >-
+  The override names who accepted the result and why, and CODEOWNERS makes GitHub ask a gate-policy owner to approve
+  it. Re-running on recorded outputs gives the same result; adding cases to the set is the other way through.
+```
+
 ## Hands-on
 
-`main.py` holds `PROTECTED` and `owners_of`. `eval-gate.yml` is the workflow and `CODEOWNERS` the owners file. Write three functions, and read `test_main.py` first:
+`main.py` holds `PROTECTED`, `OVERRIDES`, `PASSING` and `owners_of`. `eval-gate.yml` is the workflow and `CODEOWNERS` the owners file. Write four functions, and read `test_main.py` first:
 
-- `baseline_branch(event_name, event)` returns the branch whose last run is the baseline.
-- `gate_exit(report, summary)` appends the job summary and returns 0 or 1.
-- `bar_change_problems(changed, approvals, codeowners)` returns why a pull request that touches the bar may not merge yet.
+- `baseline_source(event_name, event)` returns the branch and the commit whose last push run is the baseline.
+- `override_problems(override, pull_request)` returns why an override does not accept this pull request's inconclusive result.
+- `gate_exit(report, summary, override, pull_request)` appends the gate's summary and returns 0 or 1.
+- `bar_change_problems(changed, approvals, codeowners)` returns why a pull request that touches a protected path may not merge yet.
 
 Press **Run tests**. Red at the start is normal. A few tests pass from the start: they check the given workflow and `owners_of`.
 
@@ -91,7 +115,7 @@ cd .workshop/tracks/python/playgrounds/36   # this step's folder: 36 is step 3.4
 python main.py
 ```
 
-It names main as the baseline for a pull request, and refuses a pull request that lowers the bar beside a prompt change without an owner's approval.
+It names main at the base commit as the baseline for a pull request, and refuses a pull request that lowers the bar beside a prompt change without an owner's approval.
 
 ## Recap and next
 

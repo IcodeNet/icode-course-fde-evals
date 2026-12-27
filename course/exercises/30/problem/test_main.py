@@ -71,6 +71,15 @@ def test_postcode_and_window_failures_are_both_listed():
     ]
 
 
+def test_a_window_that_starts_and_ends_earlier_fails():
+    earlier = datetime(2027, 1, 12, 8, tzinfo=UTC)
+    eleven = datetime(2027, 1, 12, 11, tzinfo=UTC)
+    assert failures(case(), output(window_start=earlier, window_end=eleven)) == [
+        "window: expected 2027-01-12T09:00:00+00:00 to 2027-01-12T12:00:00+00:00,"
+        " got 2027-01-12T08:00:00+00:00 to 2027-01-12T11:00:00+00:00"
+    ]
+
+
 def test_a_partial_postcode_never_matches():
     expected = BOOKED.model_copy(update={"postcode": "CV34"})
     assert failures(case(expected=expected), output(postcode="CV34")) == ["postcode: expected CV34, got CV34"]
@@ -90,8 +99,13 @@ import pytest
 def broken():
     raise RuntimeError("the fixture broke")
 
+@pytest.fixture
+def messy():
+    yield
+    raise RuntimeError("the clean-up broke")
+
 @pytest.mark.parametrize("value", [pytest.param(1, id="A1"), pytest.param(2, id="A2"), pytest.param(3, id="A3"),
-                                   pytest.param(4, id="A4")])
+                                   pytest.param(4, id="A4"), pytest.param(5, id="A5")])
 def test_value(value):
     if value == 2:
         assert value == 1, "a failed check"
@@ -99,10 +113,49 @@ def test_value(value):
         raise KeyError("the eval broke")
     if value == 4:
         pytest.skip("not today")
+    if value == 5:
+        pytest.fail("a failed check, said with pytest.fail")
 
 def test_setup_breaks(broken):
     pass
+
+def test_teardown_breaks(messy):
+    pass
+
+@pytest.mark.xfail(reason="known")
+def test_expected_failure():
+    assert False
+
+@pytest.mark.xfail(reason="known", strict=True)
+def test_strict_unexpected_pass():
+    pass
+
+@pytest.mark.xfail(reason="known")
+def test_unexpected_pass():
+    pass
+
+def test_xfail_called():
+    pytest.xfail("known")
+
+@pytest.mark.xfail(run=False, reason="known, and not even run")
+def test_xfail_not_run():
+    pass
 """
+
+KINDS = {
+    "A1": "passed",
+    "A2": "failed",
+    "A3": "error",
+    "A4": "skipped",
+    "A5": "failed",
+    "suite_{name}.py::test_setup_breaks": "error",
+    "suite_{name}.py::test_teardown_breaks": "error",
+    "suite_{name}.py::test_expected_failure": "xfailed",
+    "suite_{name}.py::test_strict_unexpected_pass": "failed",
+    "suite_{name}.py::test_unexpected_pass": "xpassed",
+    "suite_{name}.py::test_xfail_called": "xfailed",
+    "suite_{name}.py::test_xfail_not_run": "xfailed",
+}
 
 
 def args(tmp_path, suite):
@@ -120,19 +173,19 @@ def run(tmp_path, source, name):
 def test_each_kind_of_result_is_recorded_by_case_id(tmp_path):
     code, document = run(tmp_path, SUITE, "suite_kinds")
     assert code == 1
-    assert document["results"] == {
-        "A1": "passed",
-        "A2": "failed",
-        "A3": "error",
-        "A4": "skipped",
-        "test_setup_breaks": "error",
-    }
+    assert document["results"] == {key.format(name="kinds"): value for key, value in KINDS.items()}
 
 
-def test_the_file_holds_the_set_commit_and_counts(tmp_path):
+def test_the_file_holds_the_set_commit_exit_status_and_counts(tmp_path):
     _, document = run(tmp_path, SUITE, "suite_counts")
-    assert document["set_version"] == "bookings-golden@v2" and document["commit"] == "9b7e4d2"
-    assert document["counts"] == {"passed": 1, "failed": 1, "error": 2, "skipped": 1}
+    assert document["set_version"] == "bookings-ci-sample@v1" and document["commit"] == "9b7e4d2"
+    assert document["exitstatus"] == 1
+    assert document["counts"] == {"passed": 1, "failed": 3, "error": 3, "skipped": 1, "xfailed": 3, "xpassed": 1}
+
+
+def test_a_run_where_everything_passes_writes_exit_status_zero(tmp_path):
+    code, document = run(tmp_path, "def test_one():\n    pass\n", "suite_green")
+    assert code == 0 and document["exitstatus"] == 0
 
 
 def test_results_are_sorted_by_case_id(tmp_path):
@@ -149,7 +202,21 @@ def test_a_failing_setup_skip_is_skipped_not_an_error(tmp_path):
     source = "import pytest\n@pytest.fixture\ndef later():\n    pytest.skip('later')\n"
     source += "def test_later(later):\n    pass\n"
     _, document = run(tmp_path, source, "suite_setup_skip")
-    assert document["results"] == {"test_later": "skipped"}
+    assert document["results"] == {"suite_setup_skip.py::test_later": "skipped"}
+
+
+def test_duplicate_param_ids_are_kept_apart(tmp_path):
+    source = "import pytest\n@pytest.mark.parametrize('v', [pytest.param(1, id='A'), pytest.param(2, id='A')])\n"
+    source += "def test_v(v):\n    assert v == 1\n"
+    _, document = run(tmp_path, source, "suite_duplicates")
+    assert document["results"] == {"A0": "passed", "A1": "failed"}
+
+
+def test_the_same_param_id_in_two_tests_is_not_overwritten(tmp_path):
+    source = "import pytest\n@pytest.mark.parametrize('v', [pytest.param(1, id='B')])\ndef test_one(v):\n    pass\n"
+    source += "@pytest.mark.parametrize('v', [pytest.param(1, id='B')])\ndef test_two(v):\n    assert False\n"
+    _, document = run(tmp_path, source, "suite_collide")
+    assert document["results"] == {"B": "passed", "suite_collide.py::test_two[B]": "failed"}
 
 
 def test_the_recorder_writes_the_version_and_commit_it_is_given(tmp_path):
@@ -164,7 +231,7 @@ def test_the_recorder_writes_the_version_and_commit_it_is_given(tmp_path):
 # The booking reader's suite.
 
 
-def test_the_booking_readers_suite_fails_three_of_six(tmp_path):
+def test_the_booking_readers_suite_fails_four_of_eight(tmp_path):
     results = tmp_path / "results.json"
     assert run_suite(HERE / "eval_suite.py", results) == 1
     document = json.loads(results.read_text(encoding="utf-8"))
@@ -175,9 +242,12 @@ def test_the_booking_readers_suite_fails_three_of_six(tmp_path):
         "BR-004": "passed",
         "BR-005": "failed",
         "BR-006": "failed",
+        "BR-007": "failed",
+        "BR-008": "passed",
     }
 
 
 def test_the_suite_loads_every_golden_case():
     cases, outputs = load_suite()
-    assert len(cases) == 6 and set(outputs) == {"BR-001", "BR-002", "BR-003", "BR-004", "BR-005"}
+    assert len(cases) == 8
+    assert set(outputs) == {"BR-001", "BR-002", "BR-003", "BR-004", "BR-005", "BR-006", "BR-008"}

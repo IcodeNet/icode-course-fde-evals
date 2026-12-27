@@ -13,8 +13,9 @@ from pydantic import BaseModel, ConfigDict
 
 HERE = Path(__file__).parent
 TODAY = date(2027, 1, 11)
-# The cases that serve a criterion with a bar of 1 (step 0.1): legal documents always go to a planner.
-NEVER = ["BR-003", "BR-007"]
+# The cases that serve a criterion with a bar of 1 (step 0.1): BR-003 and BR-005, the legal documents of step 1.1,
+# always go to a planner.
+NEVER = ["BR-003", "BR-005"]
 # A quarantine is a promise to fix the case soon: it may last at most this long.
 MAX_DAYS = 30
 
