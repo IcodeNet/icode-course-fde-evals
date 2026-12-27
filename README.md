@@ -6,7 +6,9 @@ An AI system that works in a demo still has to be shown to work before it is rel
 
 **Who it is for:** people who have finished [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python) and [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models), courses 1 and 2 of the track, or who already work the way they teach, and who know the ideas of evals from [AI Agents and Evals](https://github.com/IcodeNet/icode-course-agents-evals). This course uses those and links back to them rather than teaching them again.
 
-**What you build:** the acme-logistics AI quality gate, the capstone. acme-logistics is an invented freight company; its booking reader turns a customer's delivery request into a booking, or hands it to a planner. By the end, every change to it, and to the other AI systems of the track's capstones, runs through one gate: versioned golden sets, a checked judge, a regression gate in GitHub Actions, traces and live scores in production, drift and cost alerts, and an eval spec the customer signs.
+**What you build:** the acme-logistics AI quality gate, the capstone. acme-logistics is an invented freight company; its booking reader turns a customer's delivery request into a booking, or hands it to a planner. By the end, every change to it, and to the other AI systems of the track's capstones, runs through one gate: versioned golden sets, a checked judge, a regression gate in GitHub Actions, traces and live scores in production, drift and cost alerts, and an eval spec the customer signs. It is the first version of [Logistics 5, icode-logistics-quality-gate](https://github.com/IcodeNet/icode-logistics-quality-gate) in iCode's logistics portfolio.
+
+**Why:** a customer cannot tell whether a change made its AI system worse until complaints arrive. At the end you can show an employer or a customer a gate, with numbers they agreed to, that stops a bad change before release.
 
 **Free and offline.** There is no account, no API key and no charge. In every test the system under test and the judge are played by recorded replies, so the tests run offline, give the same answer every time and cost nothing; traces go to OpenTelemetry's in-memory exporter, and CI never calls a provider or a tracing server. Trying a real model as a judge is optional: free with Ollama on your own computer, or with your own Anthropic or OpenAI key in a step marked **paid-optional**, read from the environment and never committed. Every customer, request, consignment and postcode is made up. `npm run setup` installs the packages the lessons use into the course's own Python environment, at the versions pinned in [`pyproject.toml`](pyproject.toml) and [`requirements.lock`](requirements.lock).
 
@@ -25,13 +27,13 @@ Every lesson connects a concept, the theory with links to official sources, chec
 | 1.4 | A versioned set, checked against every prompt | A content hash that changes with any case, and no comparing scores across sets | A canonical set hash, a leak check across prompt versions, and a guarded comparison | Written |
 | 1.5 | How many cases: an interval, not a point | Wilson's interval: met, not met, or not shown, and the cases a bar needs | An interval, a verdict and a set size | Written |
 | 1.6 | Recap | What Module 1 solved | | Written |
-| 2 | LLM judges you have checked | A judge in Python on recorded replies, checked against the customer's experts slice by slice, with its own regression set and a cost limit | | Planned |
-| 3 | Regression gates in CI | pytest as the gate, a paired comparison with the baseline, flaky cases, GitHub Actions, and who may move the bar | | Planned |
-| 4 | Tracing in production with OpenTelemetry | Spans, the GenAI naming conventions, context across a service and a worker, redaction, sampling, and export to Langfuse | | Planned |
-| 5 | Scoring live traffic | Checks on every request, a judge on a sample within a budget, a review queue, and reviewed failures turned into new golden cases | | Planned |
-| 6 | Drift and cost alerts | Inputs and scores that move, cost and latency from spans, burn-rate alerts, and alert rules tested as code | | Planned |
-| 7 | Evals as the contract | The eval spec, the acceptance run and its report, change control, quality after go-live, and what evals cannot promise | | Planned |
-| 8 | Capstone (advanced) | The acme-logistics AI quality gate | | Planned |
+| 2 | LLM judges you have checked | A judge in Python on recorded replies, checked against the customer's experts slice by slice, with its own regression set and a cost limit | | Coming soon |
+| 3 | Regression gates in CI | pytest as the gate, a paired comparison with the baseline, flaky cases, GitHub Actions, and who may move the bar | | Coming soon |
+| 4 | Tracing in production with OpenTelemetry | Spans, the GenAI naming conventions, context across a service and a worker, redaction, sampling, and export to Langfuse | | Coming soon |
+| 5 | Scoring live traffic | Checks on every request, a judge on a sample within a budget, a review queue, and reviewed failures turned into new golden cases | | Coming soon |
+| 6 | Drift and cost alerts | Inputs and scores that move, cost and latency from spans, burn-rate alerts, and alert rules tested as code | | Coming soon |
+| 7 | Evals as the contract | The eval spec, the acceptance run and its report, change control, quality after go-live, and what evals cannot promise | | Coming soon |
+| 8 | Capstone (advanced) | The acme-logistics AI quality gate | | Coming soon |
 
 The # column is the step number that the workshop shows: the module, a dot, and the step's place in the module.
 
@@ -41,12 +43,12 @@ It is course 5 of the **forward deployed AI engineer** track. A forward deployed
 
 1. [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python): the engineering under every AI system.
 2. [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models): calling hosted models safely.
-3. MCP servers and agent skills for customer systems (planned).
-4. Retrieval in the enterprise (planned).
-5. **This course:** proving the system works before release, and watching it after. Its capstone builds the first version of the AI quality gate, a project in iCode's logistics portfolio.
-6. Data pipelines for AI (planned).
-7. Ship it in the customer's environment (planned).
-8. The field engagement capstone (planned).
+3. [MCP servers and agent skills for customer systems](https://github.com/IcodeNet/icode-course-fde-agents).
+4. [Retrieval in the enterprise](https://github.com/IcodeNet/icode-course-fde-retrieval).
+5. **This course:** proving the system works before release, and watching it after. Its capstone builds the first version of the AI quality gate, [icode-logistics-quality-gate](https://github.com/IcodeNet/icode-logistics-quality-gate), a project in iCode's logistics portfolio.
+6. [Data pipelines for AI](https://github.com/IcodeNet/icode-course-fde-data).
+7. [Ship it in the customer's environment](https://github.com/IcodeNet/icode-course-fde-ship).
+8. [The field engagement capstone](https://github.com/IcodeNet/icode-course-fde-capstone).
 
 The ideas this course builds on are taught elsewhere, and linked from each lesson: golden sets, checks, pass rates, judges, calibration, judge bias and traces in [AI Agents and Evals](https://github.com/IcodeNet/icode-course-agents-evals); a first test and trace of an agent in lessons 13 and 14 of [LangChain and LangGraph](https://github.com/IcodeNet/langchain-langgraph-course); and the Langfuse product in [Langfuse 101](https://github.com/IcodeNet/langfuse-101).
 
