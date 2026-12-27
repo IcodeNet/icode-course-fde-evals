@@ -375,8 +375,10 @@ PLANTED = [
         "30",
         "a param id shared by two tests is overwritten",
         "        if self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n            case_id = item.nodeid\n"
-        "            if self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n"
-        '                case_id = f"{item.nodeid} (2)"\n',
+        "            number = 2\n"
+        "            while self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n"
+        '                case_id = f"{item.nodeid} ({number})"\n'
+        "                number += 1\n",
         "",
     ),
     ("30", "the exit status is not written", '            "exitstatus": int(exitstatus),\n', ""),
@@ -492,9 +494,32 @@ PLANTED = [
     (
         "30",
         "a param id that looks like a node id overwrites that test",
-        "            if self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n"
-        '                case_id = f"{item.nodeid} (2)"\n',
+        "            number = 2\n"
+        "            while self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n"
+        '                case_id = f"{item.nodeid} ({number})"\n'
+        "                number += 1\n",
         "",
+    ),
+    (
+        "30",
+        "a numbered key is picked without checking that it is free",
+        "            while self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n"
+        '                case_id = f"{item.nodeid} ({number})"\n'
+        "                number += 1\n",
+        "            if self.nodes.setdefault(case_id, item.nodeid) != item.nodeid:\n"
+        '                case_id = f"{item.nodeid} ({number})"\n',
+    ),
+    (
+        "30",
+        "an old results file is kept when the session never starts",
+        "    results.unlink(missing_ok=True)\n",
+        "",
+    ),
+    (
+        "36",
+        "the bar check passes approvers' logins as if they were teams",
+        "    approvals = approving_teams(logins, teams)\n",
+        "    approvals = logins\n",
     ),
     (
         "32",

@@ -9,6 +9,7 @@ from main import (
     PROTECTED,
     approving_teams,
     bar_change_problems,
+    bar_check,
     baseline_source,
     gate_exit,
     override_problems,
@@ -210,6 +211,36 @@ def test_teams_come_out_sorted_once_each():
     assert approving_teams(["reader-dev", "ops-planner", "ops-lead"], MEMBERS) == sorted([OPS, TEAM])
 
 
+def test_an_operations_member_approving_a_golden_set_change_may_merge():
+    approvals = approving_teams(["Ops-Planner"], MEMBERS)
+    assert bar_change_problems(["golden/bookings.jsonl"], approvals, CODEOWNERS) == []
+
+
+def test_an_approver_outside_operations_cannot_approve_a_golden_set_change():
+    approvals = approving_teams(["reader-lead"], MEMBERS)
+    assert bar_change_problems(["golden/bookings.jsonl"], approvals, CODEOWNERS) == [
+        f"golden/bookings.jsonl needs an approval from {OPS}"
+    ]
+
+
+def bar_files(tmp_path, changed, approvers):
+    names = ("changed.txt", "approvers.txt", "members.txt")
+    members = "".join(f"{team} {login}\n" for team, logins in MEMBERS.items() for login in logins)
+    for name, text in zip(names, ("\n".join(changed) + "\n", "\n".join(approvers) + "\n", members), strict=True):
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    return [tmp_path / name for name in names] + [HERE / "CODEOWNERS"]
+
+
+def test_bar_check_passes_a_golden_set_change_an_operations_member_approved(tmp_path, capsys):
+    assert bar_check(*bar_files(tmp_path, ["golden/bookings.jsonl"], ["ops-lead"])) == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_bar_check_blocks_a_golden_set_change_only_a_reader_lead_approved(tmp_path, capsys):
+    assert bar_check(*bar_files(tmp_path, ["golden/bookings.jsonl"], ["reader-lead"])) == 1
+    assert capsys.readouterr().out == f"cannot merge: golden/bookings.jsonl needs an approval from {OPS}\n"
+
+
 def test_a_code_change_alone_needs_nothing_more():
     assert bar_change_problems(["reader/prompt.py"], [TEAM], CODEOWNERS) == []
 
@@ -282,7 +313,13 @@ def test_the_bar_check_runs_from_the_base_commit_not_the_pull_request():
     assert "ref: ${{ github.event.pull_request.base.sha }}\n          path: base" in WORKFLOW
     check = WORKFLOW.split("- name: Check who may move the bar\n")[1].split("- name:")[0]
     assert "working-directory: base" in check
-    assert "python3 -m evals.bar_check ../changed.txt ../approvers.txt CODEOWNERS" in check
+    assert "python3 -m evals.bar_check ../changed.txt ../approvers.txt ../members.txt CODEOWNERS" in check
+    assert 'GH_TOKEN="$TEAMS_TOKEN" gh api --paginate "orgs/$org/teams/$slug/members"' in check
+
+
+def test_an_old_results_file_is_deleted_before_the_eval_runs():
+    run = WORKFLOW.split("- name: Run the eval on recorded outputs\n")[1].split("- name:")[0]
+    assert run.index("rm -f results.json report.json") < run.index("python3 -m evals.run")
 
 
 def test_an_expired_baseline_is_never_downloaded_and_only_a_push_starts_a_new_one():

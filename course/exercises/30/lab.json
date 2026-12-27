@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "The eval as a pytest suite",
-  "description": "Run the booking reader's golden set as a pytest suite: one test per case with its slices as a mark, failure messages a reviewer can act on, and a plugin that wraps pytest's own report to record every case as passed, failed, error, skipped, xfailed or xpassed, and writes the results and pytest's exit status to a file however the run ends.",
+  "description": "Run the booking reader's golden set as a pytest suite: one test per case with its slices as a mark, failure messages a reviewer can act on, and a plugin that wraps pytest's own report to record every case as passed, failed, error, skipped, xfailed or xpassed, and writes the results and pytest's exit status to a file however a started session ends.",
   "runtime": "python",
   "entry": "main.py",
   "task": "Implement case_params, failures and the two Recorder methods in main.py, then run the tests."

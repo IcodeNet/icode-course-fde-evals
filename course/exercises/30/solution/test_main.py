@@ -90,7 +90,7 @@ def test_a_hand_over_needs_only_its_outcome():
     assert failures(case(expected=HAND_OVER), handed_over) == []
 
 
-# Recorder: every result, written however the run ends.
+# Recorder: every result, written however a started session ends.
 
 SUITE = """
 import pytest
@@ -198,6 +198,32 @@ def test_a_param_id_that_looks_like_another_tests_node_id_never_overwrites_it(tm
         "suite_lookalike.py::test_plain": "failed",
         "suite_lookalike.py::test_plain (2)": "passed",
     }
+
+
+def test_a_lookalike_numbered_key_is_never_reused(tmp_path):
+    source = "import pytest\n"
+    source += "@pytest.mark.parametrize('v', [\n"
+    source += "    pytest.param(1, id='suite_numbered.py::test_plain (2)'),\n"
+    source += "    pytest.param(2, id='suite_numbered.py::test_plain'),\n"
+    source += "])\n"
+    source += "def test_first(v):\n    assert False\n"
+    source += "def test_plain():\n    pass\n"
+    _, document = run(tmp_path, source, "suite_numbered")
+    assert document["results"] == {
+        "suite_numbered.py::test_plain (2)": "failed",
+        "suite_numbered.py::test_plain": "failed",
+        "suite_numbered.py::test_plain (3)": "passed",
+    }
+
+
+def test_run_suite_deletes_an_old_results_file_when_the_session_never_starts(tmp_path, monkeypatch):
+    suite = tmp_path / "suite_stale.py"
+    suite.write_text("def test_one():\n    pass\n", encoding="utf-8")
+    results = tmp_path / "results.json"
+    results.write_text('{"exitstatus": 0}\n', encoding="utf-8")
+    monkeypatch.setenv("PYTEST_ADDOPTS", "--not-an-option")
+    assert run_suite(suite, results) == 4
+    assert not results.exists()
 
 
 def test_results_are_sorted_by_case_id(tmp_path):

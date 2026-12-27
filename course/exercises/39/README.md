@@ -1,6 +1,6 @@
 # Recap: what we learned
 
-Module 3 turns the golden set, the metrics and the checked judge into a gate that runs on every pull request: a pytest suite that records every case, a paired comparison with main that can say "inconclusive", a quarantine list for flaky cases, and a GitHub Actions job whose exit code blocks a worse change, with a bar that only its owners may move. This recap goes back over each step: the problem, our approach, and what a team does at work.
+Module 3 turns the golden set, the metrics and the checked judge into a gate that runs on every pull request into main: a pytest suite that records every case, a paired comparison with main that can say "inconclusive", a quarantine list for flaky cases, and a GitHub Actions job whose exit code blocks a worse change, with a bar that only its owners may move. This recap goes back over each step: the problem, our approach, and what a team does at work.
 
 There is no hands-on in this step. `notes.md` is yours to fill in.
 
@@ -10,7 +10,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 
 - **The problem.** An eval run by hand describes whichever commit it ran on, and a crash in the eval looks like a worse system.
 - **Our approach.** One parametrised test per golden case with its slices as a mark; failure messages in words; a plugin that records passed, failed, error and skipped by case id and writes them when the session ends.
-- **In production?** Yes. The suite runs on recorded outputs in every pull request, and the results file is kept as a build artefact beside the set version and the commit.
+- **In production?** Yes. The suite runs on recorded outputs in every pull request into main, and the results file is kept as a build artefact beside the set version and the commit.
 
 ### 3.2 · Against the baseline: a paired comparison
 

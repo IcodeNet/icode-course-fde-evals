@@ -171,6 +171,33 @@ def bar_change_problems(changed: list[str], approvals: list[str], codeowners: st
     return problems
 
 
+def bar_check(changed: Path, approvers: Path, members: Path, codeowners: Path) -> int:
+    """The workflow's "Check who may move the bar" step: approving_teams, then bar_change_problems. Given: nothing to
+    write. In a real repository evals/bar_check.py calls it with the four file names it is given. Each file is plain
+    text, written by the workflow's earlier commands, so it runs offline here:
+
+    - `changed`: the pull request's changed files, one path per line (gh pr diff --name-only).
+    - `approvers`: the logins that approved it, one per line (GitHub's reviews API).
+    - `members`: one "<team handle> <login>" line per member of each owner team in CODEOWNERS (GitHub's team API,
+      read with a token allowed to read the organisation's teams).
+    - `codeowners`: the CODEOWNERS file of the base commit.
+
+    It prints each problem and returns 1 when there is one, 0 when there is none.
+    """
+    paths = changed.read_text(encoding="utf-8").split()
+    logins = approvers.read_text(encoding="utf-8").split()
+    teams: dict[str, list[str]] = {}
+    for line in members.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            team, login = line.split()
+            teams.setdefault(team, []).append(login)
+    approvals = approving_teams(logins, teams)
+    problems = bar_change_problems(paths, approvals, codeowners.read_text(encoding="utf-8"))
+    for problem in problems:
+        print(f"cannot merge: {problem}")
+    return 1 if problems else 0
+
+
 if __name__ == "__main__":
     event = {"pull_request": {"base": {"ref": "main", "sha": "9b7e4d2"}, "head": {"ref": "lower-the-bar"}}}
     branch, commit = baseline_source("pull_request", event)

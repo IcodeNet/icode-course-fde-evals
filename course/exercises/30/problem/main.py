@@ -123,7 +123,8 @@ class Recorder:
 
         The case id is the param id (item.callspec.id), or the test's node id (item.nodeid) when it has no params or
         when another test already holds that id. If another test holds the node id too (a param id can look like a
-        node id), it is the node id followed by " (2)", so no two tests ever share a key.
+        node id), it is the first of "<node id> (2)", "<node id> (3)", ... that no other test holds, and the key is
+        kept for this test, so no two tests ever share a key.
         Read `report = yield`, then, using report.when,
         report.outcome, getattr(report, "wasxfail", None) and call.excinfo:
 
@@ -146,11 +147,16 @@ class Recorder:
 
 
 def run_suite(suite: Path, results: Path) -> int:
-    """Run one suite file with a Recorder, quietly and with no cache, and return pytest's exit code. Given."""
+    """Run one suite file with a Recorder, quietly and with no cache, and return pytest's exit code. Given.
+    It deletes any old results file first, so a run that writes none (exit status 4) leaves no file to misread."""
+    results.unlink(missing_ok=True)
     return int(pytest.main(["-q", "-p", "no:cacheprovider", str(suite)], plugins=[Recorder(results)]))
 
 
 if __name__ == "__main__":
     code = run_suite(HERE / "eval_suite.py", HERE / "results.json")
-    print(f"pytest exit code {code}; results in results.json")
-    print(json.dumps(json.loads((HERE / "results.json").read_text(encoding="utf-8"))["counts"]))
+    if (HERE / "results.json").exists():
+        print(f"pytest exit code {code}; results in results.json")
+        print(json.dumps(json.loads((HERE / "results.json").read_text(encoding="utf-8"))["counts"]))
+    else:
+        print(f"pytest exit code {code}; no results file: the session never started, so the gate blocks")

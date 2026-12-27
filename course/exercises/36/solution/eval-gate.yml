@@ -39,14 +39,25 @@ jobs:
           # the job's own token cannot.
           TEAMS_TOKEN: ${{ secrets.TEAMS_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
+        # evals/bar_check.py calls step 3.4's bar_check with these four files: it turns the approvers' logins into
+        # owner teams (approving_teams), passes them to bar_change_problems, and exits 1 on any problem.
         run: |
+          set -euo pipefail
           gh pr diff "$PR" --name-only > ../changed.txt
-          gh api "repos/${{ github.repository }}/pulls/$PR/reviews" --jq '.[] | select(.state == "APPROVED") | .user.login' > ../approvers.txt
-          python3 -m evals.bar_check ../changed.txt ../approvers.txt CODEOWNERS
+          gh api --paginate "repos/${{ github.repository }}/pulls/$PR/reviews" --jq '.[] | select(.state == "APPROVED") | .user.login' > ../approvers.txt
+          : > ../members.txt
+          for team in $(grep -o '@[A-Za-z0-9_.-]*/[A-Za-z0-9_.-]*' CODEOWNERS | sort -u); do
+            org=${team#@}; org=${org%%/*}; slug=${team#*/}
+            GH_TOKEN="$TEAMS_TOKEN" gh api --paginate "orgs/$org/teams/$slug/members" --jq ".[] | \"$team \(.login)\"" >> ../members.txt
+          done
+          python3 -m evals.bar_check ../changed.txt ../approvers.txt ../members.txt CODEOWNERS
       # Step 3.1: the suite on the recorded outputs, with the recorder. A failing case must not stop the job here:
-      # the decision comes later, from the report.
+      # the decision comes later, from the report. Old results and reports are deleted first, so a file committed to the
+      # repository is never read as this run's: a run that writes none leaves a missing file, and the gate blocks.
       - name: Run the eval on recorded outputs
-        run: python3 -m evals.run --results results.json || true
+        run: |
+          rm -f results.json report.json
+          python3 -m evals.run --results results.json || true
       # The baseline: results.json from the last successful push run of this workflow on the base branch, at the base
       # commit. --event push leaves out pull request runs, including a fork's runs from a branch it calls main.
       - name: Download the baseline from main's last run
