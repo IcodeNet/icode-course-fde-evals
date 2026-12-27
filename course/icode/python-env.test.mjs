@@ -1,6 +1,8 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { LIBRARIES, TOOLS, atLeast, parseVersion, useCourseVenv, venvBin } from "./python-env.mjs";
+import { LIBRARIES, TOOLS, atLeast, parseVersion, useCourseVenv, venvBin, venvPython } from "./python-env.mjs";
 
 describe("python-env", () => {
   it("reads a version from Python's output", () => {
@@ -21,6 +23,16 @@ describe("python-env", () => {
   it("leaves PATH alone when there is no virtual environment", () => {
     const env = { PATH: "/usr/bin" };
     expect(useCourseVenv("/nonexistent-course-root", env).PATH).toBe("/usr/bin");
+  });
+
+  it("puts the environment first on a Path key, as Windows names it, without adding a second PATH key", () => {
+    const root = mkdtempSync(join(tmpdir(), "icode-venv-"));
+    mkdirSync(venvBin(root), { recursive: true });
+    writeFileSync(venvPython(root), "");
+    const env = useCourseVenv(root, { Path: "C:\\Windows" });
+    expect(Object.keys(env).filter((name) => name.toUpperCase() === "PATH")).toEqual(["Path"]);
+    expect(env.Path).toBe(venvBin(root) + delimiter + "C:\\Windows");
+    rmSync(root, { recursive: true, force: true });
   });
 
   it("names the environment's executables folder", () => {

@@ -100,19 +100,40 @@ def test_no_file_holds_something_that_looks_like_a_real_key():
 CLIENTS = {"Anthropic", "AsyncAnthropic", "OpenAI", "AsyncOpenAI", "Langfuse"}
 
 
+def call_name(node):
+    return node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", None)
+
+
 def clients_that_can_reach_out(source):
     """Each SDK client built without both an explicit key and a fake transport: such a client looks for keys on the
-    computer and talks to the real service. Langfuse takes its keys as public_key and secret_key. An http_client counts
-    as a fake transport only in a file that builds a MockTransport."""
+    computer and talks to the real service. Langfuse takes its keys as public_key and secret_key. The http_client it is
+    given counts as fake only when it is itself built with a MockTransport, directly or through variables assigned
+    from one."""
+    tree = ast.parse(source)
+    assigned: dict[str, list[ast.expr]] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    assigned.setdefault(target.id, []).append(node.value)
+
+    def fake(expr, seen=frozenset()):
+        if isinstance(expr, ast.Call):
+            if call_name(expr) == "MockTransport":
+                return True
+            values = [*expr.args, *(keyword.value for keyword in expr.keywords)]
+            return any(fake(value, seen) for value in values)
+        if isinstance(expr, ast.Name) and expr.id not in seen:
+            return any(fake(value, seen | {expr.id}) for value in assigned.get(expr.id, []))
+        return False
+
     found = []
-    fake_transport = "MockTransport(" in source
-    for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.Call):
-            name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", None)
-            keywords = {keyword.arg for keyword in node.keywords}
-            key = {"api_key"} if name != "Langfuse" else {"public_key", "secret_key"}
-            if name in CLIENTS and (not (key | {"http_client"}) <= keywords or not fake_transport):
-                found.append(f"{name} on line {node.lineno}")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and call_name(node) in CLIENTS:
+            keywords = {keyword.arg: keyword.value for keyword in node.keywords}
+            key = {"api_key"} if call_name(node) != "Langfuse" else {"public_key", "secret_key"}
+            if not key <= set(keywords) or "http_client" not in keywords or not fake(keywords["http_client"]):
+                found.append(f"{call_name(node)} on line {node.lineno}")
     return found
 
 
@@ -123,6 +144,14 @@ def test_the_client_check_finds_a_client_with_no_fake_key_or_transport():
     assert clients_that_can_reach_out(fake + "AsyncAnthropic(api_key='k', http_client=fake)") == []
     # A real HTTP client is not a fake transport.
     assert clients_that_can_reach_out("Anthropic(api_key='k', http_client=httpx2.Client())") == ["Anthropic on line 1"]
+    # A MockTransport elsewhere in the file does not make an unrelated client fake.
+    unrelated = "unused = httpx2.MockTransport(handler)\nOpenAI(api_key='k', http_client=httpx2.Client())"
+    assert clients_that_can_reach_out(unrelated) == ["OpenAI on line 2"]
+    # A transport kept in its own variable still counts, and so does one built inline.
+    via = "t = httpx2.MockTransport(h)\nc = httpx2.Client(transport=t)\nOpenAI(api_key='k', http_client=c)"
+    assert clients_that_can_reach_out(via) == []
+    inline = "Anthropic(api_key='k', http_client=httpx2.Client(transport=httpx2.MockTransport(h)))"
+    assert clients_that_can_reach_out(inline) == []
     assert clients_that_can_reach_out("Langfuse()") == ["Langfuse on line 1"]
 
 

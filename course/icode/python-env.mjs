@@ -41,7 +41,9 @@ export const venvPython = (root = courseRoot) => join(venvBin(root), process.pla
 /** Put the virtual environment first on `env.PATH` (when it exists), so `python3` and `pytest` are the course's own. */
 export function useCourseVenv(root = courseRoot, env = process.env) {
   if (existsSync(venvPython(root))) {
-    env.PATH = venvBin(root) + delimiter + (env.PATH ?? "");
+    // Windows names it Path; a second PATH key would hide the inherited folders, so the existing key is updated.
+    const key = Object.keys(env).find((name) => name.toUpperCase() === "PATH") ?? "PATH";
+    env[key] = venvBin(root) + delimiter + (env[key] ?? "");
     env.VIRTUAL_ENV = join(root, ".venv");
   }
   return env;

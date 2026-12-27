@@ -44,7 +44,7 @@ export function installHelp(platform = process.platform) {
 
 /** A copy of `env` without provider keys and tokens: Ollama runs on this computer and needs none of them. */
 export function withoutProviderKeys(env = process.env) {
-  const secret = /^(ANTHROPIC|OPENAI|AZURE_OPENAI|GEMINI|GOOGLE_API|MISTRAL|COHERE|GROQ|HF|HUGGINGFACE|AWS)_|_(API_KEY|AUTH_TOKEN|ACCESS_TOKEN|SESSION_TOKEN|SECRET|SECRET_KEY|SECRET_ACCESS_KEY|ACCESS_KEY_ID)$/;
+  const secret = /^(ANTHROPIC|OPENAI|AZURE_OPENAI|GEMINI|GOOGLE_API|MISTRAL|COHERE|GROQ|HF|HUGGINGFACE|AWS)_|_(API_KEY|API_TOKEN|AUTH_TOKEN|ACCESS_TOKEN|SESSION_TOKEN|SECRET|SECRET_KEY|SECRET_ACCESS_KEY|ACCESS_KEY_ID)$/;
   return Object.fromEntries(Object.entries(env).filter(([name]) => !secret.test(name)));
 }
 
