@@ -109,14 +109,38 @@ def clients_that_can_reach_out(source):
     """Each SDK client built without both an explicit key and a fake transport: such a client looks for keys on the
     computer and talks to the real service. Langfuse takes its keys as public_key and secret_key. The http_client it is
     given counts as fake only when it is itself built with a MockTransport, directly or through variables assigned
-    from one."""
+    from one. A variable counts only when the file gives that name a value exactly once, with a plain `name = ...`:
+    a name given a value twice (`c = fake` then `c = real`), or in two places such as a function and the module, could
+    be the real client when it is used, so it does not count."""
     tree = ast.parse(source)
-    assigned: dict[str, list[ast.expr]] = {}
+    bindings: dict[str, int] = {}
+    assigned: dict[str, ast.expr] = {}
+
+    def bind(name):
+        bindings[name] = bindings.get(name, 0) + 1
+
     for node in ast.walk(tree):
-        if isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name):
-                    assigned.setdefault(target.id, []).append(node.value)
+        # Every way Python gives a name a value: assignments of all kinds, loop and with targets, :=, del, imports,
+        # parameters, def and class, except ... as, global and nonlocal, and match patterns.
+        if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+            bind(node.id)
+        elif isinstance(node, ast.arg):
+            bind(node.arg)
+        elif isinstance(node, ast.alias):
+            bind(node.asname or node.name.split(".")[0])
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            bind(node.name)
+        elif isinstance(node, ast.ExceptHandler) and node.name:
+            bind(node.name)
+        elif isinstance(node, (ast.Global, ast.Nonlocal)):
+            for name in node.names:
+                bind(name)
+        elif isinstance(node, (ast.MatchAs, ast.MatchStar)) and node.name:
+            bind(node.name)
+        elif isinstance(node, ast.MatchMapping) and node.rest:
+            bind(node.rest)
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            assigned[node.targets[0].id] = node.value
 
     def fake(expr, seen=frozenset()):
         if isinstance(expr, ast.Call):
@@ -124,8 +148,8 @@ def clients_that_can_reach_out(source):
                 return True
             values = [*expr.args, *(keyword.value for keyword in expr.keywords)]
             return any(fake(value, seen) for value in values)
-        if isinstance(expr, ast.Name) and expr.id not in seen:
-            return any(fake(value, seen | {expr.id}) for value in assigned.get(expr.id, []))
+        if isinstance(expr, ast.Name) and expr.id not in seen and bindings.get(expr.id) == 1 and expr.id in assigned:
+            return fake(assigned[expr.id], seen | {expr.id})
         return False
 
     found = []
@@ -153,6 +177,26 @@ def test_the_client_check_finds_a_client_with_no_fake_key_or_transport():
     assert clients_that_can_reach_out(via) == []
     inline = "Anthropic(api_key='k', http_client=httpx2.Client(transport=httpx2.MockTransport(h)))"
     assert clients_that_can_reach_out(inline) == []
+    # A name that is given a value twice could be the real client by the time it is used: it is not a fake.
+    fake_c = "c = httpx2.Client(transport=httpx2.MockTransport(h))\n"
+    reassigned = fake_c + "c = httpx2.Client()\nOpenAI(api_key='k', http_client=c)"
+    assert clients_that_can_reach_out(reassigned) == ["OpenAI on line 3"]
+    swapped = (
+        "t = httpx2.MockTransport(h)\nt = httpx2.HTTPTransport()\n"
+        "OpenAI(api_key='k', http_client=httpx2.Client(transport=t))"
+    )
+    assert clients_that_can_reach_out(swapped) == ["OpenAI on line 3"]
+    # The same name in a function and in the module is two variables, so which one a call means is not clear.
+    scoped = fake_c + "def make():\n    c = httpx2.Client()\n    return OpenAI(api_key='k', http_client=c)"
+    assert clients_that_can_reach_out(scoped) == ["OpenAI on line 4"]
+    looped = (
+        "for c in (httpx2.Client(transport=httpx2.MockTransport(h)), httpx2.Client()):\n"
+        "    OpenAI(api_key='k', http_client=c)"
+    )
+    assert clients_that_can_reach_out(looped) == ["OpenAI on line 2"]
+    # A fake that is given its value once, and only once, still counts.
+    once = fake_c + "OpenAI(api_key='k', http_client=c)"
+    assert clients_that_can_reach_out(once) == []
     assert clients_that_can_reach_out("Langfuse()") == ["Langfuse on line 1"]
 
 
