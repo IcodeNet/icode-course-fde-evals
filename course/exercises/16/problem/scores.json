@@ -1,0 +1,30 @@
+[
+  {
+    "run": "main-0412",
+    "set_version": "bookings-golden@v1",
+    "set_hash": "2c730a26ae56",
+    "passed": 3,
+    "cases": 4
+  },
+  {
+    "run": "pr-88",
+    "set_version": "bookings-golden@v1",
+    "set_hash": "2c730a26ae56",
+    "passed": 4,
+    "cases": 4
+  },
+  {
+    "run": "pr-91",
+    "set_version": "bookings-golden@v1",
+    "set_hash": "5d0e2a7c41b9",
+    "passed": 4,
+    "cases": 4
+  },
+  {
+    "run": "pr-93",
+    "set_version": "bookings-golden@v2",
+    "set_hash": "a83f10c6d2e4",
+    "passed": 5,
+    "cases": 5
+  }
+]
