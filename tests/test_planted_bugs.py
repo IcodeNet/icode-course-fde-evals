@@ -860,6 +860,295 @@ PLANTED = [
         "        elif name not in GENERAL_NAMES | PROVIDER_NAMES and not name.startswith(OWN):\n",
         "        elif name not in GENERAL_NAMES and not name.startswith(OWN):\n",
     ),
+    (
+        "50",
+        "the trace id is written in decimal",
+        "    return format_trace_id(context.trace_id)\n",
+        "    return str(context.trace_id)\n",
+    ),
+    (
+        "50",
+        "the trace id loses its leading zeros",
+        "    return format_trace_id(context.trace_id)\n",
+        '    return f"{context.trace_id:x}"\n',
+    ),
+    (
+        "50",
+        "a span with no trace is accepted",
+        '    if not context.is_valid:\n        raise ValueError("the span has no trace")\n',
+        "",
+    ),
+    (
+        "50",
+        "a check that raises drops the booking",
+        "        try:\n"
+        "            result = check(request, booking)\n"
+        "        except Exception as error:\n"
+        "            scores.append(\n"
+        '                Score(trace_id=trace_id, name=name, value=None, comment=f"the check raised {'
+        'type(error).__name__}")\n'
+        "            )\n"
+        "            continue\n",
+        "        result = check(request, booking)\n",
+    ),
+    (
+        "50",
+        "an exception's message goes into the comment",
+        'comment=f"the check raised {type(error).__name__}")',
+        'comment=f"the check raised {type(error).__name__}: {error}")',
+    ),
+    (
+        "50",
+        "postcodes are compared without normalising",
+        "    if postcode not in postcodes_in(request.text):\n",
+        "    if booking.postcode not in postcodes_in(request.text):\n",
+    ),
+    (
+        "50",
+        "the window is checked by its end",
+        "    if start < request.received:\n",
+        "    if end < request.received:\n",
+    ),
+    (
+        "50",
+        "the reader's narrow legal rule is used",
+        "    legal = LEGAL_LOOKING.search(request.text)\n",
+        "    legal = LEGAL.search(request.text)\n",
+    ),
+    (
+        "50",
+        "a booking with no postcode in the request passes",
+        "    if not postcodes_in(request.text):\n"
+        '        return False, "booked, but the request has no full postcode"\n',
+        "",
+    ),
+    (
+        "50",
+        "a hand-over is failed by the rules",
+        '    if booking.outcome == "hand-over":\n        return True, "handed over"\n',
+        "",
+    ),
+    (
+        "50",
+        "the failed checks are not on the span",
+        '        if failed:\n            span.set_attribute("acme.checks.failed", failed)\n',
+        "",
+    ),
+    (
+        "50",
+        "a check that did not run is listed as failed",
+        "        failed = [score.name for score in scores if score.value is False]\n",
+        "        failed = [score.name for score in scores if not score.value]\n",
+    ),
+    (
+        "50",
+        "a failing store drops the booking",
+        "    try:\n"
+        "        store.add(scores)\n"
+        "    except Exception as error:\n"
+        '        logger.warning("scores for %s not stored: %s", request.id, type(error).__name__)\n',
+        "    store.add(scores)\n",
+    ),
+    (
+        "52",
+        "the calls are shared in proportion only, with no minimum",
+        "    first = {name: min(count, minimum) for name, count in counts.items()}\n",
+        "    first = {name: 0 for name in counts}\n",
+    ),
+    (
+        "52",
+        "the calls left over go to the biggest slice",
+        "    by_remainder = sorted(counts, key=lambda name: (-(exact[name] - shares[name]), name))\n",
+        "    by_remainder = sorted(counts, key=lambda name: -counts[name])\n",
+    ),
+    (
+        "52",
+        "the calls left over are not spent",
+        "    for name in by_remainder[: left - sum(shares.values())]:\n        shares[name] += 1\n",
+        "",
+    ),
+    (
+        "52",
+        "a budget too small for the minimums is accepted",
+        "    if sum(first.values()) > calls:\n"
+        '        raise ValueError(f"{calls} calls cannot judge {minimum} requests in every slice")\n',
+        "",
+    ),
+    (
+        "52",
+        "ties go to the larger slice",
+        "(-(exact[name] - shares[name]), name))",
+        "(-(exact[name] - shares[name]), -counts[name]))",
+    ),
+    (
+        "52",
+        "the choice reads the high bits of the trace id",
+        "            key=lambda request: int(request.trace_id, 16) & LOW_BITS,\n",
+        "            key=lambda request: int(request.trace_id, 16) >> 64,\n",
+    ),
+    (
+        "52",
+        "the sample is pooled, unweighted",
+        "    rate = sum(counts[name] * by_slice[name] for name in by_slice) / weight if weight else None\n",
+        "    rate = sum(passed.values()) / sum(judged.values()) if weight else None\n",
+    ),
+    (
+        "52",
+        "no verdict is counted as a fail",
+        '        if verdict == "no verdict":\n            continue\n',
+        "",
+    ),
+    (
+        "52",
+        "an unjudged slice is weighted as 0%",
+        "    weight = sum(counts[name] for name in by_slice)\n",
+        "    weight = sum(counts.values())\n",
+    ),
+    (
+        "54",
+        "only low scores are reviewed, so clean lenient passes are never seen",
+        '    if int(item.trace_id, 16) & LOW_BITS < share * (1 << 64):\n        found.append("random")\n',
+        "",
+    ),
+    (
+        "54",
+        "a judge pass against a failed check is not a disagreement",
+        '    if (item.judge == "pass" and failed) or (item.judge == "fail" and all_passed):\n',
+        '    if item.judge == "fail" and all_passed:\n',
+    ),
+    (
+        "54",
+        "a check that did not run counts as agreeing",
+        "    all_passed = bool(values) and all(value is True for value in values)\n",
+        "    all_passed = bool(values) and not failed\n",
+    ),
+    (
+        "54",
+        "the random share reads the high bits",
+        "    if int(item.trace_id, 16) & LOW_BITS < share * (1 << 64):\n",
+        "    if int(item.trace_id, 16) >> 64 < share * (1 << 64):\n",
+    ),
+    (
+        "54",
+        "a slice with no owner is given a default",
+        '        if item.channel not in owners:\n            raise ValueError(f"no owner for slice {item.channel}")\n',
+        '        owners = {item.channel: "planning-desk", **owners}\n',
+    ),
+    (
+        "54",
+        "the longest service level is used",
+        "        hours = min(SERVICE_LEVEL_HOURS[reason] for reason in found)\n",
+        "        hours = max(SERVICE_LEVEL_HOURS[reason] for reason in found)\n",
+    ),
+    (
+        "54",
+        "the text is not redacted",
+        "    text = redact_value(item.text)\n",
+        "    text = item.text\n",
+    ),
+    (
+        "54",
+        "the contact's name is kept",
+        '        text = re.sub(rf"\\b{re.escape(item.contact)}\\b", "[name]", text, flags=re.IGNORECASE)\n',
+        "        pass\n",
+    ),
+    (
+        "54",
+        "the contact's name is matched inside other words",
+        'rf"\\b{re.escape(item.contact)}\\b"',
+        "re.escape(item.contact)",
+    ),
+    (
+        "54",
+        "the contact's name is matched in one case only",
+        ", text, flags=re.IGNORECASE)",
+        ", text)",
+    ),
+    (
+        "54",
+        "a review due this moment is reported overdue",
+        "        if task.due < now:\n",
+        "        if task.due <= now:\n",
+    ),
+    (
+        "54",
+        "the queue is left unsorted",
+        "    return sorted(tasks, key=lambda task: (task.due, task.trace_id))\n",
+        "    return tasks\n",
+    ),
+    (
+        "56",
+        "the new case is added to the set the current baseline was measured on",
+        "    return GoldenSet(name=current.name, version=current.version + 1, cases=tuple(cases))\n",
+        "    return GoldenSet(name=current.name, version=current.version, cases=tuple(cases))\n",
+    ),
+    (
+        "56",
+        "a review marked right becomes a case",
+        '    if review.verdict == "right":\n'
+        '        raise ValueError(f"{review.trace_id} was reviewed as right: it is not a failure")\n',
+        "",
+    ),
+    (
+        "56",
+        "the reader's booking is used as the label",
+        "        expected=review.label,\n",
+        "        expected=review.booked,\n",
+    ),
+    (
+        "56",
+        "the case's text is not redacted",
+        "        text=redact(review.text, names, {}),\n",
+        "        text=review.text,\n",
+    ),
+    (
+        "56",
+        "the case does not lead back to its trace",
+        '        source=f"trace:{review.trace_id}",\n',
+        '        source="live",\n',
+    ),
+    (
+        "56",
+        "a repeated text is accepted",
+        "        for earlier in cases:\n"
+        "            if normalise(case.text) == normalise(earlier.text):\n"
+        '                raise ValueError(f"{case.id} repeats {earlier.id}")\n',
+        "",
+    ),
+    (
+        "56",
+        "a run is checked by its tag only",
+        "        if run.set_version != new_set.tag or run.set_hash != new_set.hash:\n",
+        "        if run.set_version != new_set.tag:\n",
+    ),
+    (
+        "56",
+        "the baseline's own result is not checked",
+        '            elif label == "baseline" and result == "passed":\n'
+        '                problems.append(f"{case_id} passes on the baseline, so it does not show the '
+        'reviewed failure")\n',
+        "",
+    ),
+    (
+        "56",
+        "a missing result passes",
+        "            if result is None:\n"
+        '                problems.append(f"{case_id} has no result in the {label}")\n'
+        "            elif",
+        "            if result is None:\n                pass\n            elif",
+    ),
+    (
+        "50",
+        "the failed checks are set after the span ends",
+        "        failed = [score.name for score in scores if score.value is False]\n"
+        "        if failed:\n"
+        '            span.set_attribute("acme.checks.failed", failed)\n'
+        "    try:\n",
+        "    failed = [score.name for score in scores if score.value is False]\n"
+        "    if failed:\n"
+        '        span.set_attribute("acme.checks.failed", failed)\n'
+        "    try:\n",
+    ),
 ]
 
 

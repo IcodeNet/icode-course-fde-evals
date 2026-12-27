@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "From a reviewed failure to a golden case",
+  "description": "Turn a planner's review of a wrong live booking into a redacted, labelled golden case that leads back to its trace, add it to a new version of the golden set without changing the old one, and check that the baseline and the fix are both measured on the new version, with the case failing on the baseline and passing with the fix, before the gate runs.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement to_case, next_version and ship_problems in main.py, then run the tests."
+}

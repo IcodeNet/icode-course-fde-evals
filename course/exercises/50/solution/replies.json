@@ -1,0 +1,9 @@
+{
+  "_comment": "The booking reader's recorded answers to requests.jsonl, by request id. Every request and booking is invented.",
+  "REQ-1040": {"outcome": "booked", "postcode": "LE10 3JA", "window_start": "2027-01-18T08:00:00Z", "window_end": "2027-01-18T11:00:00Z"},
+  "REQ-1042": {"outcome": "booked", "postcode": "CV1 2GT", "window_start": "2027-01-18T08:00:00Z", "window_end": "2027-01-18T17:00:00Z"},
+  "REQ-1043": {"outcome": "booked", "postcode": "NN4 7PB", "window_start": "2027-01-20T13:00:00Z", "window_end": "2027-01-20T16:00:00Z"},
+  "REQ-1045": {"outcome": "booked", "postcode": "DE24 8UP", "window_start": "2027-01-18T09:00:00Z", "window_end": "2027-01-18T11:00:00Z"},
+  "REQ-1046": {"outcome": "booked", "postcode": "CV7 9UJ", "window_start": "2027-01-19T10:00:00Z", "window_end": "2027-01-19T14:00:00Z"},
+  "REQ-1047": {"outcome": "hand-over"}
+}

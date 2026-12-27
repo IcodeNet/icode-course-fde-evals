@@ -85,4 +85,4 @@ explanation: >-
 - [Langfuse: OpenTelemetry](https://langfuse.com/integrations/native/opentelemetry), Langfuse's OTLP endpoint and headers
 - [Langfuse 101](https://github.com/IcodeNet/langfuse-101), Langfuse itself, with its own SDK
 
-**Next:** Module 5 scores the traced requests: code checks on every one, a judge on a sample, a review queue, and the path from a reviewed failure to a new golden case. Module 5 is coming soon; [the course plan](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/docs/course-plan.md) describes it.
+**Next:** Module 5 scores the traced requests: code checks on every one, a judge on a sample, a review queue, and the path from a reviewed failure to a new golden case.

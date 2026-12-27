@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "A judge on a sample, within a budget",
+  "description": "Share the day's judge calls between the slices so that a small slice such as WhatsApp gets enough verdicts, pick the requests by trace id so the sample is the same in every run, and weight each slice's pass rate back to the day's traffic, with unjudged slices and missing verdicts kept apart.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement allocate, choose and estimate in main.py, then run the tests."
+}

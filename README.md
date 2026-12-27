@@ -43,7 +43,11 @@ Every lesson connects a concept, the theory with links to official sources, chec
 | 4.4 | What never leaves the customer | Every span redacted at the export boundary: names, contact details and free text replaced, in attributes, events and the status | A redacting span processor | Written |
 | 4.5 | Sampling, and export to Langfuse | Every error and hand-over kept and a share of the rest, decided when the trace ends; the kept traces sent over OTLP with the key in the environment | A tail sampler and an OTLP exporter for Langfuse | Written |
 | 4.6 | Recap | What Module 4 solved | | Written |
-| 5 | Scoring live traffic | Checks on every request, a judge on a sample within a budget, a review queue, and reviewed failures turned into new golden cases | | Coming soon |
+| 5.1 | Checks on every request | Checks that need no answer key, kept as scores under the trace id, that never change or stop a booking | Three live checks, scores that survive a broken check or store, and the failed checks on the span | Written |
+| 5.2 | A judge on a sample, within a budget | Every slice judged enough, the rest in proportion, chosen by trace id, and the rates weighted back to the day | A stratified allocation, a reproducible choice and a weighted estimate | Written |
+| 5.3 | A review queue | Failed checks, judge fails, disagreements and a random share, each with an owner, a deadline and a redacted view | Review reasons, a queue with service levels and owners, and an overdue list | Written |
+| 5.4 | From a reviewed failure to a golden case | A reviewed failure becomes a case in a new set version, and the fix is measured against it before the gate | A case from a review, the next set version and the checks before the gate | Written |
+| 5.5 | Recap | What Module 5 solved | | Written |
 | 6 | Drift and cost alerts | Inputs and scores that move, cost and latency from spans, burn-rate alerts, and alert rules tested as code | | Coming soon |
 | 7 | Evals as the contract | The eval spec, the acceptance run and its report, change control, quality after go-live, and what evals cannot promise | | Coming soon |
 | 8 | Capstone (advanced) | The acme-logistics AI quality gate | | Coming soon |

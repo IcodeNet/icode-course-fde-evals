@@ -1,6 +1,6 @@
 # Course plan: Eval gates and production monitoring
 
-Course 5 of the forward deployed AI engineer track, in [Icode Workshop](https://github.com/IcodeNet/Icode-workshop). It follows the shape of the worked examples in [AGENTS.md](../AGENTS.md#plan-a-course-from-these-examples) and the plans of course 1, [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python/blob/main/docs/course-plan.md), and course 2, [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models/blob/main/docs/course-plan.md). Modules 0 to 4 are written; Modules 5 to 8 follow, one PR each.
+Course 5 of the forward deployed AI engineer track, in [Icode Workshop](https://github.com/IcodeNet/Icode-workshop). It follows the shape of the worked examples in [AGENTS.md](../AGENTS.md#plan-a-course-from-these-examples) and the plans of course 1, [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python/blob/main/docs/course-plan.md), and course 2, [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models/blob/main/docs/course-plan.md). Modules 0 to 5 are written; Modules 6 to 8 follow, one PR each.
 
 Every example follows acme-logistics, an invented freight company with depots in the English Midlands, and its AI systems. Every customer, request, consignment, postcode, price and person is made up.
 
@@ -124,19 +124,19 @@ The gate covers known cases before release. In production a planner reports "it 
 
 The course sends traces to Langfuse over OTLP only. Step 4.5 links [Langfuse 101](https://github.com/IcodeNet/langfuse-101) for anyone who wants the Langfuse SDK. The OTLP HTTP exporter sends protobuf with the `requests` library and accepts a `session`, which the tests replace with a fake that keeps each request. Langfuse's endpoint and headers are from [its OpenTelemetry guide](https://langfuse.com/integrations/native/opentelemetry): `/api/public/otel/v1/traces` on a local Langfuse at port 3000 (version 3.22.0 or later), with `Authorization=Bearer <secret key>`, the project id and the ingestion version as headers, over HTTP and not gRPC.
 
-### Module 5 · Scoring live traffic
+### Module 5 · Scoring live traffic (written)
 
-Module 4 records what happened; nobody yet says whether it was good. This module measures quality on real requests.
+Module 4 records what happened; nobody yet says whether it was good. This module measures quality on real requests. Its live scores, judged sample and review queue are what step 8.6 adds to the capstone, the [acme-logistics AI quality gate](https://github.com/IcodeNet/icode-logistics-quality-gate).
 
-| Step | ID | Title | Goal | Libraries | Planted bugs |
+| Step | ID | Title | The learner builds | Libraries | Planted bugs the tests catch |
 |---|---|---|---|---|---|
-| 5.1 | `50` | Checks on every request | Module 1's code checks run on each live booking (a valid postcode, a window in the future, the hand-over rules), as scores tied to the trace id, never blocking the request | pydantic, opentelemetry-api | A score with no trace id; a check that raises and drops the booking |
-| 5.2 | `52` | A judge on a sample, within a budget | Sampling stratified by slice, so small slices are judged too, with a daily budget from Module 2; the sample's rates weighted back to the whole traffic | pydantic | Unweighted rates from a stratified sample; the budget spent on the biggest slice |
-| 5.3 | `54` | A review queue | Low scores, judge-and-check disagreements and a random share sent to planners, with a service level and an owner; what a reviewer sees, redacted | pydantic | Only low scores reviewed, so the judge's lenient passes are never seen |
-| 5.4 | `56` | From a reviewed failure to a golden case | A reviewed live failure redacted (step 1.3), labelled, added to a new set version (step 1.4), and gated (Module 3) before the fix ships | pydantic | The new case added to the set the current baseline was measured on |
+| 5.1 | `50` | Checks on every request | `check_postcode` (the booked postcode, normalised, written in the request), `check_window` (a window that starts no earlier than the request arrived and ends after it starts), `check_hand_over` (no booking of a legal-looking request, with a wider word list than step 4.1's rule, or of one with no full postcode; a hand-over always passes), `score_request` (one `Score` per check that applies; a check that raises becomes a score that did not run, described by its error type only), `trace_id_hex` (32 lower-case hex digits with leading zeros; no trace refused) and `handle_and_score` (the booking returned unchanged, the failed checks on the request span before it ends, a failing score store logged and survived) | pydantic, opentelemetry-api, opentelemetry-sdk | The trace id in decimal, or without its leading zeros; a span with no trace accepted; a check that raises drops the booking; an exception's message in the comment; postcodes compared without normalising; the window checked by its end; the reader's narrow legal rule used; a booking with no postcode in the request passed; a hand-over failed; the failed checks not on the span, or set after it ends; a check that did not run listed as failed; a failing store drops the booking |
+| 5.2 | `52` | A judge on a sample, within a budget | `allocate` (a minimum per slice, the rest by room with the largest remainder, ties by name, a budget too small for the minimums refused), `choose` (the smallest lowest 64 bits of the trace id per slice, in the day's order) and `estimate` (each slice's rate weighted by its traffic; no verdict and unjudged slices kept apart), within a `Decimal` daily budget from step 2.4 | (none: `fractions`, `decimal`) | The calls shared in proportion only, so WhatsApp gets a handful; the calls left over given to the biggest slice; calls left unspent; a budget too small accepted; ties by the larger count; the high bits used; the sample pooled, unweighted; no verdict counted as a fail; an unjudged slice weighted as 0% |
+| 5.3 | `54` | A review queue | `reasons` (a failed check, a judge fail, a disagreement between them, a random 2% share by trace id), `reviewer_view` (phone numbers and email addresses by step 4.4's patterns, the contact's name as a whole word, in any case), `review_queue` (an owner per slice with no default, the shortest service level as the due time, sorted) and `overdue` (by owner, strictly past due) | pydantic | Only low scores reviewed, so the judge's lenient passes are never seen; no disagreement reason; a check that did not run counted as agreeing; the high bits used; a slice with no owner given a default; the longest service level used; the text not redacted; the contact's name kept, matched inside another word, or matched in one case only; a review due now reported overdue; the queue left unsorted |
+| 5.4 | `56` | From a reviewed failure to a golden case | `to_case` (a wrong, labelled review with a criterion, redacted by step 1.3's `redact`, its source the trace), `next_version` (v3 left as it is, v4 with the new cases; reused ids and repeated texts refused) and `ship_problems` (the baseline and the fix both measured on v4, by tag and hash; the new case failing on the baseline and passing with the fix) | pydantic | The new case added to the set the current baseline was measured on; a right review made a case; the reader's booking used as the label; the text not redacted; no source; a repeated text accepted; a run checked by its tag only; the baseline's own result not checked; a missing result passed |
 | 5.5 | `59` | Recap: what we learned | | | |
 
-Langfuse 101 lessons 12, 14 and 16 show scores, evaluators and annotation queues inside Langfuse; this module builds the same loop as tested code, and links them.
+Langfuse 101 lessons 12, 14 and 16 show scores, evaluators and the feedback loop inside Langfuse; this module builds the same loop as tested code, and links them, with [Langfuse's custom scores](https://langfuse.com/docs/evaluation/evaluation-methods/custom-scores) and [annotation queues](https://langfuse.com/docs/evaluation/evaluation-methods/annotation-queues).
 
 ### Module 6 · Drift and cost alerts
 
@@ -280,7 +280,7 @@ The acme-logistics AI quality gate: versioned golden sets of at least 50 logisti
 - **[Course 6, Data pipelines for AI](https://github.com/IcodeNet/icode-course-fde-data),** moves customer data into these systems; its capstone, the freight invoice auditor ([Logistics 6](https://github.com/IcodeNet/icode-logistics-invoice-auditor)), is gated with this course's harness.
 - **[Course 7, Ship it in the customer's environment](https://github.com/IcodeNet/icode-course-fde-ship),** deploys the gate's CI job and the tracing next to the system, and adds cost alerts to the cloud bill.
 - **[Course 8, The field engagement capstone](https://github.com/IcodeNet/icode-course-fde-capstone),** writes success criteria as evals from the first meeting, with Module 7's eval spec.
-- **The Forward Deployed newsletter:** edition 3 (success criteria as evals) can link Modules 1 and 3, and edition 8 (pilot to production, Tue 26 Jan) the production-monitoring modules, 4 to 6 (tracing, live scores, drift and cost alerts), once each is live and reviewed by its "needed by" date. Module 4, tracing, is written.
+- **The Forward Deployed newsletter:** edition 3 (success criteria as evals) can link Modules 1 and 3, and edition 8 (pilot to production, Tue 26 Jan) the production-monitoring modules, 4 to 6 (tracing, live scores, drift and cost alerts), once each is live and reviewed by its "needed by" date. Module 4, tracing, and Module 5, live scores, are written.
 
 ## Libraries
 
@@ -293,7 +293,8 @@ Pinned exactly in `pyproject.toml` when the module that uses them is written; ea
 | 2 | anthropic and httpx2, at course 2's pins |
 | 3 | none |
 | 4 | opentelemetry-api 1.46.2, opentelemetry-sdk 1.46.2, opentelemetry-semantic-conventions 0.67b2, opentelemetry-exporter-otlp-proto-http 1.46.2; fastapi 0.168.5 and httpx 0.29.0, course 2's pins |
-| 5 to 8 | none expected |
+| 5 | none |
+| 6 to 8 | none expected |
 
 The Langfuse Python SDK is not used: Langfuse receives OpenTelemetry spans over OTLP, so the course stays on one tracing API, and step 4.5 links Langfuse 101 for the SDK.
 
