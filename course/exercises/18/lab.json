@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "How many cases: an interval, not a point",
+  "description": "Report a pass rate as Wilson's 95% interval, say whether it shows a criterion's bar is met, not met or neither, and work out how many cases a bar needs.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement wilson, verdict and cases_needed in main.py, then run the tests."
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "From the customer's words to metrics",
+  "description": "Map each of acme-logistics' ready criteria to a metric on one case: the postcode, normalised to one way of writing it; the delivery window, compared as moments in time; and the outcome, booked or handed to a planner. Then score every criterion on the cases that serve it, counting a missing output as a failure.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement normalise_postcode, metric_results and criterion_scores in main.py, then run the tests."
+}

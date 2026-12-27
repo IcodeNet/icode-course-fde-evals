@@ -66,6 +66,125 @@ PLANTED = [
     ("02", "covered slices are reported too", "if tag not in covered]", "]"),
     ("02", "slices are sorted by name only", "key=lambda item: (-item[1], item[0])", "key=lambda item: item[0]"),
     ("02", "no requests divides by zero", "    if requests <= 0:\n        return []\n", ""),
+    (
+        "10",
+        "postcodes are compared without normalising",
+        "and normalise_postcode(output.postcode) == wanted",
+        "and output.postcode == expected.postcode",
+    ),
+    ("10", "a partial postcode is matched", "    if not POSTCODE.fullmatch(joined):\n        return None\n", ""),
+    (
+        "10",
+        "windows are compared as text",
+        "and output.window_start == expected.window_start",
+        "and str(output.window_start) == str(expected.window_start).replace('+00:00', 'Z')",
+    ),
+    ("10", "a hand-over is measured on the postcode", '    if expected.outcome == "booked":\n', "    if True:\n"),
+    (
+        "10",
+        "a missing output is skipped",
+        "            output = by_case.get(case.id)\n",
+        "            output = by_case.get(case.id)\n            if output is None:\n                continue\n",
+    ),
+    ("12", "a booking with no postcode loads", 'if not (postcode or "").strip():', "if postcode is None and False:"),
+    ("12", "a window ending at its start loads", "elif end <= start:", "elif end < start:"),
+    (
+        "12",
+        "blank lines shift the numbering",
+        "    for number, line in enumerate(text.splitlines(), start=1):\n"
+        "        if not line.strip():\n            continue\n",
+        "    lines = [line for line in text.splitlines() if line.strip()]\n"
+        "    for number, line in enumerate(lines, start=1):\n",
+    ),
+    (
+        "12",
+        "a duplicate replaces the first",
+        "        if case.id in seen:\n"
+        '            errors.append(f"line {number}: duplicate id {case.id}")\n'
+        "            continue\n",
+        "",
+    ),
+    (
+        "12",
+        "a case for another criterion counts as coverage",
+        "serving = [case for case in cases if criterion in case.criteria]",
+        "serving = list(cases)",
+    ),
+    (
+        "14",
+        "+44 and 07 numbers get two placeholders",
+        'return placeholder("PHONE", "0" + digits[2:] if digits.startswith("44") else digits)',
+        'return placeholder("PHONE", digits)',
+    ),
+    (
+        "14",
+        "a name is matched inside another word",
+        'pattern = re.compile(rf"\\b{re.escape(name)}\\b", re.IGNORECASE)',
+        "pattern = re.compile(re.escape(name), re.IGNORECASE)",
+    ),
+    (
+        "14",
+        "placeholders are numbered across kinds",
+        'count = sum(1 for known in seen if known.startswith(f"{kind}:"))',
+        "count = len(seen)",
+    ),
+    ("14", "copies are kept", "        if key in keys:\n            continue\n", ""),
+    (
+        "14",
+        "duplicates are found before redaction",
+        "        key = duplicate_key(text)\n",
+        "        key = duplicate_key(request.text)\n",
+    ),
+    (
+        "16",
+        "the hash depends on the order of the cases",
+        'ordered = sorted(cases, key=lambda case: str(case["id"]))',
+        "ordered = cases",
+    ),
+    (
+        "16",
+        "the hash depends on the order of the keys",
+        "lines = [json.dumps(case, sort_keys=True,",
+        "lines = [json.dumps(case, sort_keys=False,",
+    ),
+    (
+        "16",
+        "text outside ASCII is escaped",
+        'separators=(",", ":"), ensure_ascii=False)',
+        'separators=(",", ":"), ensure_ascii=True)',
+    ),
+    (
+        "16",
+        "leaks are checked against one prompt version only",
+        "        for version in sorted(prompts):\n",
+        "        for version in sorted(prompts)[-1:]:\n",
+    ),
+    (
+        "16",
+        "an edited set is compared under its old name",
+        "    if baseline.set_hash != candidate.set_hash:\n",
+        "    if False:\n",
+    ),
+    (
+        "18",
+        "the normal interval is used",
+        "    half = z / denominator * math.sqrt(p * (1 - p) / n + z**2 / (4 * n**2))\n"
+        "    return max(0.0, centre - half), min(1.0, centre + half)\n",
+        "    half = z * math.sqrt(p * (1 - p) / n)\n    return max(0.0, p - half), min(1.0, p + half)\n",
+    ),
+    (
+        "18",
+        "the interval is not clipped",
+        "return max(0.0, centre - half), min(1.0, centre + half)",
+        "return centre - half, centre + half",
+    ),
+    ("18", "met is decided on the point score", "    if low >= bar:\n", "    if passed / cases >= bar:\n"),
+    (
+        "18",
+        "a bar of 1 is met by a perfect run",
+        'return "not met" if passed < cases else "not shown"',
+        'return "not met" if passed < cases else "met"',
+    ),
 ]
 
 

@@ -1,6 +1,6 @@
 # Course plan: Eval gates and production monitoring
 
-Course 5 of the forward deployed AI engineer track, in [Icode Workshop](https://github.com/IcodeNet/Icode-workshop). It follows the shape of the worked examples in [AGENTS.md](../AGENTS.md#plan-a-course-from-these-examples) and the plans of course 1, [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python/blob/main/docs/course-plan.md), and course 2, [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models/blob/main/docs/course-plan.md). Module 0 is written; Modules 1 to 8 wait for this plan's review.
+Course 5 of the forward deployed AI engineer track, in [Icode Workshop](https://github.com/IcodeNet/Icode-workshop). It follows the shape of the worked examples in [AGENTS.md](../AGENTS.md#plan-a-course-from-these-examples) and the plans of course 1, [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python/blob/main/docs/course-plan.md), and course 2, [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models/blob/main/docs/course-plan.md). Modules 0 and 1 are written; Modules 2 to 8 follow, one PR each.
 
 Every example follows acme-logistics, an invented freight company with depots in the English Midlands, and its AI systems. Every customer, request, consignment, postcode, price and person is made up.
 
@@ -70,17 +70,17 @@ Folder IDs follow the track's rule: Module M owns `M0`–`M9`, recap at `M9`; le
 | 0.2 | `02` | A score that is not evidence yet | The problem in one exercise: a report of 92% checked against its files. `leaked_cases` (golden cases that are prompt examples), `lenient_passes` (the judge passed what a planner failed), `unseen_slices` (live tags with no golden case); a given `audit` adds a score measured on another commit | Texts compared without normalising; an unlabelled verdict counted as lenient; a harsh fail counted as lenient; a slice exactly at the minimum dropped; covered slices reported; slices sorted by name only; no requests divides by zero |
 | 0.3 | `09` | Recap: what we learned | | |
 
-### Module 1 · Success criteria as golden sets
+### Module 1 · Success criteria as golden sets (written)
 
 Step 0.1 makes a criterion checkable; step 0.2 shows a golden set that leaks into the prompt and misses live slices. This module builds the golden set a criterion is measured on, and makes it trustworthy.
 
-| Step | ID | Title | Goal | Libraries | Planted bugs |
+| Step | ID | Title | The learner builds | Libraries | Planted bugs the tests catch |
 |---|---|---|---|---|---|
-| 1.1 | `10` | From the customer's words to metrics | Each criterion of the booking reader mapped to a metric function (exact postcode after normalising, window start and end, hand-over when the rules say so) and the cases it needs; a criterion with no metric goes back to the customer as a question, not a guess | pydantic | A postcode compared before normalising; a hand-over counted as a failed booking |
-| 1.2 | `12` | A case schema with slices | Cases as JSON Lines validated by a Pydantic model: input, expected outcome, tags for channel, service and region, the criterion ids each case serves, and who labelled it; every criterion's slices required to have cases | pydantic | A case with no expected outcome loads; a criterion with no case for one of its slices passes |
-| 1.3 | `14` | Cases from production, safely | Turning a sample of real requests into cases: names, phone numbers and addresses replaced with consistent placeholders, near-duplicates removed, labels from the customer's planners, and a record of where each case came from | pydantic | A phone number left in a case; two copies of one request with different spacing kept |
-| 1.4 | `16` | A versioned set, checked against every prompt | A content hash as the set's version, a changelog, a check that no case is also an example in any prompt version (step 0.2's leak, made a rule), and a refusal to compare scores across set versions | hashlib | A hash that changes with the order of the cases; a score on v2 compared with v1 |
-| 1.5 | `18` | How many cases: an interval, not a point | Wilson's score interval for a pass rate, the cases a bar needs for its interval to clear it, and a report that says "between 89% and 98%" rather than "94%" | (none: `math`) | The plain normal interval used at a pass rate of 100%; the interval read as the chance that the system is good |
+| 1.1 | `10` | From the customer's words to metrics | `normalise_postcode` (one way of writing a UK-shaped postcode, None for a partial one), `metric_results` (postcode, window and outcome per case, leaving out what does not apply) and `criterion_scores` (each criterion on the cases that list it, a missing output measured as a failure) | pydantic | Postcodes compared without normalising; a partial postcode matched; windows compared as text; a hand-over counted against the postcode; a missing output skipped |
+| 1.2 | `12` | A case schema with slices | `booking_problems` (a check across fields, run by a Pydantic model validator), `load_cases` (JSON Lines, one error per problem with its line and location, duplicates refused) and `coverage_gaps` (every criterion's required slices) | pydantic | A booking with no postcode loads; a window ending at its start loads; blank lines shift the numbering; a duplicate replaces the first; a case for another criterion counts as coverage |
+| 1.3 | `14` | Cases from production, safely | `redact` (consistent placeholders for emails, UK mobiles and contact names, matched in a normal form), `duplicate_key` and `candidates` (redacted, copies left out, source kept) | (none: `re`) | `+44` and `07` numbers given two placeholders; a name matched inside another word; placeholders numbered across kinds; copies kept; copies looked for before redaction, so one number written two ways is two requests |
+| 1.4 | `16` | A versioned set, checked against every prompt | `set_hash` (SHA-256 of canonical JSON sorted by id), `leaks` (every case against every prompt version) and `compare` (refuses scores on different versions, or on one version with two contents) | (none: `hashlib`) | A hash that changes with the order of the cases or keys; text outside ASCII escaped; a leak checked against one prompt version only; an edited set compared under its old name |
+| 1.5 | `18` | How many cases: an interval, not a point | `wilson` (checked against Newcombe's 1998 worked examples), `verdict` (met, not met, not shown) and `cases_needed` | (none: `math`) | The normal interval used; the interval not clipped; "met" on the point score; a bar of 1 reported as met |
 | 1.6 | `19` | Recap: what we learned | | | |
 
 ### Module 2 · LLM judges you have checked
@@ -215,13 +215,14 @@ A recorded output:
  "usage": {"input_tokens": 412, "output_tokens": 38}, "latency_ms": 1840}
 ```
 
-- `outcome` is one of the system's own outcomes (for the booking reader: `booked` or `hand-over`; for the depot coordinator: `proposed`, `approved`, `rejected` (the supervisor says no), `escalated`, `no_change` (nothing to do); for the council search: `answered` or `refused`).
+- `outcome` is one of the system's own outcomes, or `partial` for an answer that covers only part of the request (for the booking reader: `booked` or `hand-over`; for the depot coordinator: `proposed`, `approved`, `rejected` (the supervisor says no), `escalated`, `no_change` (nothing to do); for the council search: `answered` or `refused`).
 - `fields` holds the extracted values the metrics compare; `tool_calls` lists `{"name": ..., "arguments": {...}}` in order, for tool-call success.
 - `schema_valid` is false when the system's own output failed its schema; such a case counts as a schema failure, not a wrong answer (step 8.3's planted bug).
 - `error` holds an error type such as `rate_limited` when the system could not answer; `text` is the reply or note a judge marks.
+- A retrieval system's output may also record `leaked_documents` (ids of documents returned that the asker may not see) and `stale_passages` (ids of passages older than the index's freshness limit), both lists, empty when none.
 - Ids are synthetic; no field holds a real person's data.
 
-Each system also gives an adapter, a Python class with `name`, `outcomes` and `metrics(case, output) -> dict[str, bool]`, so the gate never reads one system's cases with another's metrics (step 8.8's planted bug).
+Each system also gives an adapter, a Python class with `name`, `outcomes` and `metrics(case, output) -> dict[str, bool | float]` (a pass or fail, or a number such as recall@k or MRR for a retrieval system), so the gate never reads one system's cases with another's metrics (step 8.8's planted bug).
 
 ## What's new here
 

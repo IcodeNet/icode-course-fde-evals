@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "A versioned set, checked against every prompt",
+  "description": "Give the golden set a version that changes whenever its content changes (a hash of its cases), check it against the worked examples in every prompt version, and refuse to compare two scores measured on different sets.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement set_hash, leaks and compare in main.py, then run the tests."
+}

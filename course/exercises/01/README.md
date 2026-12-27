@@ -22,7 +22,7 @@ Module 7   evals as the contract: the eval spec, the acceptance run, change cont
 Module 8   capstone (advanced): the acme-logistics AI quality gate
 ```
 
-Module 0 is written. Modules 1 to 8 are planned in the course plan, `docs/course-plan.md` in [the course's repository](https://github.com/IcodeNet/icode-course-fde-evals). Each module starts with what the module before it leaves unsolved.
+Modules 0 and 1 are written. Modules 2 to 8 are planned in the course plan, `docs/course-plan.md` in [the course's repository](https://github.com/IcodeNet/icode-course-fde-evals). Each module starts with what the module before it leaves unsolved.
 
 **New to Icode Workshop?** Watch how it works before you go on: the [short video](https://cdn.jsdelivr.net/gh/IcodeNet/Icode-workshop@bd0797be1fec09676fd2e42664b6fc4026d1062d/docs/video/workshop-how-it-works-90s.mp4) (1 minute 24 seconds) or the [full tour](https://cdn.jsdelivr.net/gh/IcodeNet/Icode-workshop@bd0797be1fec09676fd2e42664b6fc4026d1062d/docs/video/workshop-how-it-works-3min.mp4) (3 minutes 20 seconds). Both show how to read a lesson, run the tests, reset your code and compare it with the solution. They are filmed in another iCode course, so the lessons look different and the buttons are the same. The voice is AI-generated, and [captions](https://github.com/IcodeNet/Icode-workshop/tree/main/docs/video) are available.
 
@@ -59,7 +59,7 @@ How they differ:
 | 2. [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models) | Calling hosted models safely, tested on recorded replies | Being written |
 | 3. MCP servers and agent skills for customer systems | Giving agents safe access to a customer's systems | Planned |
 | 4. Retrieval in the enterprise | Finding the right passage in a customer's own documents | Planned |
-| **5. Eval gates and production monitoring (this course)** | Proving the system works before release, and watching it after | Module 0 written |
+| **5. Eval gates and production monitoring (this course)** | Proving the system works before release, and watching it after | Modules 0 and 1 written |
 | 6. Data pipelines for AI | Moving and preparing a customer's data for AI | Planned |
 | 7. Ship it in the customer's environment | Containers and deployment where the customer runs things | Planned |
 | 8. The field engagement capstone | A whole engagement, from first meeting to handover | Planned |

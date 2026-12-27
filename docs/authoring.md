@@ -33,8 +33,14 @@ Every folder ID this course uses, with its learner number. Add a line when a ste
 | `01` | 0.1 | Start here: the goal, the terms and the path |
 | `02` | 0.2 | A score that is not evidence yet |
 | `09` | 0.3 | Recap: what we learned (Module 0) |
+| `10` | 1.1 | From the customer's words to metrics |
+| `12` | 1.2 | A case schema with slices |
+| `14` | 1.3 | Cases from production, safely |
+| `16` | 1.4 | A versioned set, checked against every prompt |
+| `18` | 1.5 | How many cases: an interval, not a point |
+| `19` | 1.6 | Recap: what we learned (Module 1) |
 
-The free IDs `03`–`08` leave room for a step added to Module 0 later. [The course plan](course-plan.md) gives the planned IDs of Modules 1 to 8; they are reserved here as each module is written.
+The free IDs `03`–`08`, `11`, `13`, `15` and `17` leave room for steps added later. [The course plan](course-plan.md) gives the planned IDs of Modules 2 to 8; they are reserved here as each module is written.
 
 ## Plan the course
 

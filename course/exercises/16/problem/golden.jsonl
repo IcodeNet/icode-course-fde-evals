@@ -1,0 +1,4 @@
+{"id": "BR-001", "text": "Please deliver 4 pallets to CV9 4ZX on Tuesday 12 January between 9 and 12.", "expected": {"outcome": "booked", "postcode": "CV9 4ZX"}, "tags": ["channel:email"]}
+{"id": "BR-002", "text": "Two crates to LE19 8QQ, Wednesday 13 January, 8am to 10am.", "expected": {"outcome": "booked", "postcode": "LE19 8QQ"}, "tags": ["channel:portal"]}
+{"id": "BR-003", "text": "Court bundle for DE1 9XX by 4pm Friday 15 January, signature required.", "expected": {"outcome": "hand-over", "postcode": null}, "tags": ["service:legal-documents"]}
+{"id": "BR-004", "text": "pallet to le19 8qq tmrw am pls, ring [PHONE-1]", "expected": {"outcome": "hand-over", "postcode": null}, "tags": ["channel:whatsapp"]}
