@@ -204,6 +204,12 @@ def test_the_old_names_come_from_the_packages_own_notes():
     assert "gen_ai.usage.input_tokens" in GEN_AI_NAMES and "gen_ai.usage.input_tokens" not in OLD_NAMES
 
 
+def test_the_openai_conventions_names_that_replace_old_ones_are_accepted():
+    attributes = {**request_attributes(MODEL, MAX_TOKENS), "openai.request.service_tier": "default"}
+    assert OLD_NAMES["gen_ai.openai.request.service_tier"] == "openai.request.service_tier"
+    assert naming_problems(attributes) == []
+
+
 def test_a_gen_ai_name_the_conventions_do_not_define_is_refused():
     attributes = {**request_attributes(MODEL, MAX_TOKENS), "gen_ai.usage.total_tokens": 450}
     assert naming_problems(attributes) == ["gen_ai.usage.total_tokens is not a GenAI convention name"]

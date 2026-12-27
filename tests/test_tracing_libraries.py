@@ -107,11 +107,12 @@ def test_the_otlp_exporter_takes_a_requests_session_to_send_with():
     assert "session" in inspect.signature(OTLPSpanExporter).parameters
 
 
-def test_a_batch_processor_sends_its_spans_only_when_flushed_and_its_defaults_are_the_ones_step_4_1_gives():
+def test_a_batch_processor_sends_its_spans_when_flushed_and_its_defaults_are_the_ones_step_4_1_gives():
     from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
     exporter = InMemorySpanExporter()
-    processor = BatchSpanProcessor(exporter)
+    # A long delay, so the batch thread cannot send on its own while the test looks.
+    processor = BatchSpanProcessor(exporter, schedule_delay_millis=60_000)
     provider = TracerProvider(shutdown_on_exit=False)
     provider.add_span_processor(processor)
     with provider.get_tracer("test").start_as_current_span("queued"):

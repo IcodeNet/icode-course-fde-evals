@@ -99,7 +99,7 @@ explanation: >-
 
 ## Hands-on
 
-`main.py` holds `MODEL`, `MAX_TOKENS`, `deprecation_notes`, the name lists `GEN_AI_NAMES`, `OLD_NAMES`, `GENERAL_NAMES` and `REQUIRED`, `recorded_client`, which plays the model from `recorded.json`, `ask`, the booking reader's call, and `qualified_name`. Write four functions, and read `test_main.py` first:
+`main.py` holds `MODEL`, `MAX_TOKENS`, `deprecation_notes`, the name lists `GEN_AI_NAMES`, `OLD_NAMES`, `GENERAL_NAMES`, `PROVIDER_NAMES` (the OpenAI conventions' own names) and `REQUIRED`, `recorded_client`, which plays the model from `recorded.json`, `ask`, the booking reader's call, and `qualified_name`. Write four functions, and read `test_main.py` first:
 
 - `request_attributes(model, max_tokens)` returns what is known before the call.
 - `response_attributes(reply)` returns what the reply says.

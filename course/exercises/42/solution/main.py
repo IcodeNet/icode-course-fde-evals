@@ -21,6 +21,7 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.semconv._incubating.attributes import gen_ai_attributes as gen_ai
+from opentelemetry.semconv._incubating.attributes import openai_attributes
 from opentelemetry.semconv.attributes import error_attributes, server_attributes
 from opentelemetry.trace import SpanKind, Tracer
 
@@ -60,6 +61,10 @@ GEN_AI_NAMES = frozenset(
 # Names from OpenTelemetry's general conventions that a model call may carry. These are stable.
 GENERAL_NAMES = frozenset(
     {error_attributes.ERROR_TYPE, server_attributes.SERVER_ADDRESS, server_attributes.SERVER_PORT}
+)
+# The OpenAI conventions' own names (openai.*), which three replaced gen_ai.openai.* names point to.
+PROVIDER_NAMES = frozenset(
+    value for name, value in vars(openai_attributes).items() if name.startswith("OPENAI_") and isinstance(value, str)
 )
 # The names every model call's span must carry.
 REQUIRED = (gen_ai.GEN_AI_OPERATION_NAME, gen_ai.GEN_AI_PROVIDER_NAME, gen_ai.GEN_AI_REQUEST_MODEL)
@@ -169,8 +174,8 @@ def naming_problems(attributes: Mapping[str, object]) -> list[str]:
       - a removed name (OLD_NAMES[name] is None): "<name> is removed: do not send it";
       - a replaced name: "<name> is an old name: use <OLD_NAMES[name]>";
       - another gen_ai. name that is not in GEN_AI_NAMES: "<name> is not a GenAI convention name";
-      - a name that is not gen_ai., not in GENERAL_NAMES and does not start with OWN: "<name> is a home-made name:
-        use a convention name, or the acme. prefix for our own";
+      - a name that is not gen_ai., not in GENERAL_NAMES or PROVIDER_NAMES, and does not start with OWN: "<name> is a
+        home-made name: use a convention name, or the acme. prefix for our own";
     - then, for each name in REQUIRED that is missing, in REQUIRED's order: "<name> is missing".
 
     An empty list means every name is one the conventions define, or one of the team's own under acme.
@@ -186,7 +191,7 @@ def naming_problems(attributes: Mapping[str, object]) -> list[str]:
         elif name.startswith("gen_ai."):
             if name not in GEN_AI_NAMES:
                 problems.append(f"{name} is not a GenAI convention name")
-        elif name not in GENERAL_NAMES and not name.startswith(OWN):
+        elif name not in GENERAL_NAMES | PROVIDER_NAMES and not name.startswith(OWN):
             problems.append(f"{name} is a home-made name: use a convention name, or the acme. prefix for our own")
     problems.extend(f"{name} is missing" for name in REQUIRED if name not in attributes)
     return problems

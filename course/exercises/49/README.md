@@ -1,6 +1,6 @@
 # Recap: what we learned
 
-Module 4 follows the booking reader into production and records every request as a trace: spans from the OpenTelemetry SDK, tested in memory; the model call under the GenAI convention names; one trace from the caller through the service and the queue to the worker; every span redacted before export; and a tail sampler that keeps every error and hand-over it records and a share of the rest, with the kept spans redacted and sent over OTLP to Langfuse. This recap goes back over each step: the problem, our approach, and what a team does at work.
+Module 4 follows the booking reader into production and records every request as a trace: spans from the OpenTelemetry SDK, tested in memory; the model call under the GenAI convention names; one trace from the caller through the service and the queue to the worker; every span's personal attributes, free text, phone numbers and email addresses redacted before export, with span and event names kept as fixed strings chosen in code; and a tail sampler that keeps every error and hand-over it sees, flushed or not, and a share of the rest, with the kept spans redacted and sent over OTLP to Langfuse. This recap goes back over each step: the problem, our approach, and what a team does at work.
 
 There is no hands-on in this step. `notes.md` is yours to fill in.
 
@@ -28,13 +28,13 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 
 - **The problem.** Spans carry the request's text, names, phone numbers and email addresses, in attributes, events and error messages, to a tool outside the customer's systems.
 - **Our approach.** A span processor in front of the exporter that copies each span with personal attributes and free text replaced whole by labels (the request, notes, an error's message, stack trace and status description, and a model call's prompt and reply), and phone numbers and email addresses replaced in every other string: the span's name, its attributes, event names and attributes, and link attributes.
-- **In production?** Yes, as the only path to the exporter, with the list of personal attributes in the eval spec of Module 7 and reviewed when a new attribute is added.
+- **In production?** Yes, as the only path to the exporter, with the list of personal attributes in the eval spec of Module 7 and reviewed when a new attribute is added. Span and event names are fixed strings chosen in code, checked by a test and in code review: the processor's patterns catch phone numbers and email addresses in them, never a name.
 
 ### 4.5 · Sampling, and export to Langfuse
 
 - **The problem.** Keeping every trace costs too much, and a sample decided when a trace starts keeps errors and hand-overs no more often than anything else.
 - **Our approach.** Every span recorded; a tail sampler that holds the spans under each local root until it ends, keeps every error and hand-over and a share of the rest by trace id, and keeps a late error or hand-over even after a drop; step 4.4's redaction before export; the OTLP exporter with its endpoint and key in the environment.
-- **In production?** The rule, yes; where it runs, often not. Traces that cross services are sampled whole in an OpenTelemetry Collector, which every service sends to, and the Collector forwards the kept traces to Langfuse or another tool.
+- **In production?** The rule, yes; where it runs, often not. Traces that cross services are sampled whole in an OpenTelemetry Collector, which every service sends to; each service then keeps every span (`rate=1`, or no tail sampler), so the Collector sees whole traces, and the Collector forwards the kept traces to Langfuse or another tool.
 
 ## Check questions
 
@@ -69,8 +69,9 @@ id: recap-why-otlp
 prompt: In your own words, why does this course send OpenTelemetry spans over OTLP to Langfuse, instead of using Langfuse's own SDK?
 answer: >-
   So the booking reader's code depends on one open standard, not on a tool. The same spans go to Langfuse on a laptop,
-  to another tool the customer already runs, or to an OpenTelemetry Collector, by changing two environment variables,
-  and the tests read the spans in memory with no tool at all.
+  to another tool the customer already runs, or to an OpenTelemetry Collector: changing two environment variables
+  changes where the spans go (sampling for a Collector also means keeping every span in the process), and the tests
+  read the spans in memory with no tool at all.
 explanation: >-
   Langfuse 101 teaches the Langfuse SDK for teams that want its extra features.
 ```

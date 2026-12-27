@@ -702,12 +702,6 @@ PLANTED = [
     ),
     (
         "48",
-        "a trace is exported before its last span ends",
-        "                self.held.setdefault(group, []).append(span)\n",
-        "                self.held.setdefault(group, []).append(span)\n                out.append(span)\n",
-    ),
-    (
-        "48",
         "the exporter's keys are in code",
         "    return OTLPSpanExporter(session=session)\n",
         '    return OTLPSpanExporter(\n        endpoint="http://localhost:3000/api/public/otel/v1/traces",\n'
@@ -722,45 +716,9 @@ PLANTED = [
     ),
     (
         "48",
-        "a span after a dropped trace's root is exported",
-        "                if self.decided[group] or keep([span], 0.0):\n",
-        "                if True:\n",
-    ),
-    (
-        "48",
         "the high bits of the trace id are used",
         "    low: int = spans[0].context.trace_id & LOW_BITS\n",
         "    low: int = spans[0].context.trace_id >> 64\n",
-    ),
-    (
-        "48",
-        "spans are held by trace id, not by local root",
-        "            group = self.roots.pop(span_id, span_id)\n",
-        "            self.roots.pop(span_id, None)\n            group = trace_id\n",
-    ),
-    (
-        "48",
-        "an error that ends after its root was dropped is dropped too",
-        "                if self.decided[group] or keep([span], 0.0):\n",
-        "                if self.decided[group]:\n",
-    ),
-    (
-        "48",
-        "a later part of a trace with a kept part is decided by rate",
-        "                    kept = spans[0].context.trace_id in self.kept_traces or keep(spans, self.rate)\n",
-        "                    kept = keep(spans, self.rate)\n",
-    ),
-    (
-        "48",
-        "decisions are never forgotten",
-        "            while len(remembered) > MAX_DECIDED:\n                remembered.popitem(last=False)\n",
-        "            pass\n",
-    ),
-    (
-        "48",
-        "spans whose root never ends are held for ever",
-        "                    if waiting != group and now - (spans[0].end_time or now) > MAX_HOLD_NS\n",
-        "                    if False\n",
     ),
     (
         "48",
@@ -821,6 +779,80 @@ PLANTED = [
         "a removed name is reported as an old name with no replacement",
         '                problems.append(f"{name} is removed: do not send it")\n',
         '                problems.append(f"{name} is an old name: use {replacement}")\n',
+    ),
+    (
+        "48",
+        "a trace is exported before its last span ends",
+        "            self.held.setdefault(group, []).append(span)\n",
+        "            self.held.setdefault(group, []).append(span)\n            self.inner.on_end(span)\n",
+    ),
+    (
+        "48",
+        "spans are held by trace id, not by local root",
+        "            group = self.roots.pop(span_id, span_id)\n",
+        "            self.roots.pop(span_id, None)\n            group = span.context.trace_id\n",
+    ),
+    (
+        "48",
+        "spans still open when their group is decided stay in it",
+        "            for open_span in [span_id for span_id, root in self.roots.items() if root == group]:\n"
+        "                del self.roots[open_span]\n",
+        "",
+    ),
+    (
+        "48",
+        "a later part of a trace with a kept part is decided by rate",
+        "            if trace_id in self.kept_traces or keep(spans, self.rate):\n",
+        "            if keep(spans, self.rate):\n",
+    ),
+    (
+        "48",
+        "kept traces are never forgotten",
+        "                while len(self.kept_traces) > MAX_KEPT:\n"
+        "                    self.kept_traces.popitem(last=False)\n",
+        "",
+    ),
+    (
+        "48",
+        "the newest kept trace is forgotten first",
+        "                    self.kept_traces.popitem(last=False)\n",
+        "                    self.kept_traces.popitem()\n",
+    ),
+    (
+        "48",
+        "open spans are never forgotten",
+        "            while len(self.roots) > MAX_OPEN:\n                self.roots.popitem(last=False)\n",
+        "",
+    ),
+    (
+        "48",
+        "spans whose root never ends are held for ever",
+        "if now - (spans[0].end_time or now) > MAX_HOLD_NS]",
+        "if False]",
+    ),
+    (
+        "48",
+        "a group's own spans reset its time limit",
+        "if now - (spans[0].end_time or now) > MAX_HOLD_NS]",
+        "if now - (spans[-1].end_time or now) > MAX_HOLD_NS]",
+    ),
+    (
+        "48",
+        "held spans are dropped at shutdown",
+        "            out = self.decide(list(self.held))\n",
+        "            self.held.clear()\n            out: list[ReadableSpan] = []\n",
+    ),
+    (
+        "46",
+        "a tool call's arguments are redacted by pattern only",
+        '    gen_ai_attributes.GEN_AI_TOOL_CALL_ARGUMENTS: "[text]",\n',
+        "",
+    ),
+    (
+        "42",
+        "the OpenAI conventions' names are called home-made",
+        "        elif name not in GENERAL_NAMES | PROVIDER_NAMES and not name.startswith(OWN):\n",
+        "        elif name not in GENERAL_NAMES and not name.startswith(OWN):\n",
     ),
 ]
 

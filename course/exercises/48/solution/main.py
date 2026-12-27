@@ -35,12 +35,16 @@ RATE = 0.1
 # The rate rule reads the lowest 64 bits of the trace id, as the pinned SDK's TraceIdRatioBased sampler does, so every
 # process that sees the same trace makes the same choice.
 LOW_BITS = (1 << 64) - 1
-# How many decisions to remember, for spans that end after their local root. About a day of acme-logistics'
-# traffic; the oldest is forgotten first, so memory stays bounded however long the service runs.
-MAX_DECIDED = 10_000
-# How long a local root's spans may wait for it, in nanoseconds (60 seconds). A part whose root never ends in this
-# process, because it crashed or the root was never ended, is decided when this runs out instead of staying in
-# memory for ever.
+# How many kept traces to remember, so a part of a trace that ends after another part was kept is kept too. At a
+# rate of 10%, with a few percent of hand-overs and errors, 10,000 kept traces is well over a week of
+# acme-logistics' traffic; the oldest is forgotten first, so memory stays bounded however long the service runs.
+MAX_KEPT = 10_000
+# How many open spans to remember the local root of. A span that is started and never ended (a bug in the calling
+# code) is forgotten once 10,000 newer spans have started; if it ever ends, it is decided on its own.
+MAX_OPEN = 10_000
+# How long a group's spans may wait for their local root, in nanoseconds (60 seconds), measured by the spans' own end
+# times rather than a clock, so tests can set them. A group whose root never ends in this process, because it is
+# stuck or was never ended, is decided at the first span end after its first span has waited this long.
 MAX_HOLD_NS = 60 * 1_000_000_000
 
 
@@ -58,6 +62,10 @@ PERSONAL = {
     gen_ai_attributes.GEN_AI_SYSTEM_INSTRUCTIONS: "[text]",
     gen_ai_attributes.GEN_AI_PROMPT: "[text]",
     gen_ai_attributes.GEN_AI_COMPLETION: "[text]",
+    gen_ai_attributes.GEN_AI_TOOL_CALL_ARGUMENTS: "[text]",
+    gen_ai_attributes.GEN_AI_TOOL_CALL_RESULT: "[text]",
+    gen_ai_attributes.GEN_AI_RETRIEVAL_QUERY_TEXT: "[text]",
+    gen_ai_attributes.GEN_AI_RETRIEVAL_DOCUMENTS: "[text]",
 }
 PHONE = re.compile(r"(?:\+44\s?|\b0)\d(?:\s?\d){8,9}\b")
 EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
@@ -140,92 +148,98 @@ def keep(spans: Sequence[ReadableSpan], rate: float) -> bool:
 class TailSampler(SpanProcessor):
     """Holds the spans under each local root until that root ends, then passes them all to the processor it wraps,
     or drops them. A local root is a span with no parent in this process: the trace's root, or a span that continues
-    a trace from another process, as the service's and the worker's spans do in step 4.3."""
+    a trace from another process, as the service's and the worker's spans do in step 4.3. A span that ends after its
+    group was decided is a group of its own."""
 
     def __init__(self, inner: SpanProcessor, rate: float = RATE) -> None:
         """Given: nothing to write."""
         self.inner = inner
         self.rate = rate
-        # Each started span's local root, by span id, from on_start.
-        self.roots: dict[int, int] = {}
-        # Spans waiting for their local root, by the root's span id.
+        # Each open span's local root, by span id, from on_start; at most MAX_OPEN, oldest first out.
+        self.roots: OrderedDict[int, int] = OrderedDict()
+        # Spans waiting for their local root, by the root's span id, in the order they ended.
         self.held: dict[int, list[ReadableSpan]] = {}
-        # Decisions already made, by local root, for spans that end after it; at most MAX_DECIDED, oldest first out.
-        self.decided: OrderedDict[int, bool] = OrderedDict()
-        # Traces with a kept part, so every later part of the same trace is kept too; bounded the same way.
+        # Traces with a kept part, so every later part of the same trace is kept too; at most MAX_KEPT, oldest out.
         self.kept_traces: OrderedDict[int, None] = OrderedDict()
-        # Spans end on whichever thread ends them. The lock makes each span's check, hold and decision one step, so a
-        # child ending on another thread can never slip in between its root's check and its root's decision.
+        # Spans end on whichever thread ends them. The lock makes each span's hold and decision one step, so a child
+        # ending on another thread can never be held after its root's group has been decided.
         self.lock = threading.Lock()
 
     def on_start(self, span: Span, parent_context: Context | None = None) -> None:
-        """Note the span's local root: its parent's, when the parent is a span started in this process that is still
-        open, and otherwise the span itself. Given: nothing to write."""
+        """Note the span's local root: its parent's, when the parent is an open span of this process, and otherwise
+        the span itself. (A remote parent's span id is never in self.roots; the is_remote check says so for the
+        reader.) Given: nothing to write."""
         parent = trace.get_current_span(parent_context).get_span_context()
         with self.lock:
             root = self.roots.get(parent.span_id) if parent.is_valid and not parent.is_remote else None
             self.roots[span.context.span_id] = root if root is not None else span.context.span_id
+            while len(self.roots) > MAX_OPEN:
+                self.roots.popitem(last=False)
         self.inner.on_start(span, parent_context)
 
-    def remember(self, root: int, trace_id: int, kept: bool) -> None:
-        """Store a decision, and the trace when it is kept, forgetting the oldest past MAX_DECIDED. Given: nothing to
-        write. Call it with self.lock held."""
-        self.decided[root] = kept
-        if kept:
-            self.kept_traces[trace_id] = None
-        for remembered in (self.decided, self.kept_traces):
-            while len(remembered) > MAX_DECIDED:
-                remembered.popitem(last=False)
+    def decide(self, groups: list[int]) -> list[ReadableSpan]:
+        """Decide each of these held groups, in order, and return the spans to pass on. Call it with self.lock held.
+
+        For each group: its spans leave self.held; it is kept when its trace already has a kept part
+        (self.kept_traces) or when keep(spans, self.rate) says so; when kept, its trace goes in self.kept_traces
+        (the oldest forgotten past MAX_KEPT) and its spans join the result in the order they ended. Its spans that
+        are still open leave self.roots, so each of them, when it ends, is a group of its own.
+        """
+        out: list[ReadableSpan] = []
+        for group in groups:
+            spans = self.held.pop(group)
+            trace_id = spans[0].context.trace_id
+            if trace_id in self.kept_traces or keep(spans, self.rate):
+                self.kept_traces[trace_id] = None
+                while len(self.kept_traces) > MAX_KEPT:
+                    self.kept_traces.popitem(last=False)
+                out.extend(spans)
+            for open_span in [span_id for span_id, root in self.roots.items() if root == group]:
+                del self.roots[open_span]
+        return out
 
     def on_end(self, span: ReadableSpan) -> None:
-        """Hold the span, or decide its group, all with self.lock held, and pass what is kept to self.inner.on_end
-        after the lock is released, so a slow exporter never holds up other threads.
+        """Hold the span, and decide the groups that are due, with self.lock held; then pass what is kept to
+        self.inner.on_end after the lock is released, so a slow exporter never holds up other threads.
 
-        The span's group is its local root: self.roots.pop(span id), or the span itself when it is not there.
+        - The span's group is its local root: self.roots.pop(span id), or the span itself when it is not there (a
+          local root, or a span whose group was already decided).
+        - The span is added to self.held under its group.
+        - Due: every held group, its own included, whose first span ended more than MAX_HOLD_NS before this span
+          ended; and the span's own group, last, when the span is its group's root.
+        - The due groups go to self.decide, and what it returns is passed on.
 
-        - A span whose group is already decided (it ends after its local root): passed on when the group is kept,
-          and also when the span itself is an error or a hand-over (keep([span], 0.0): at a rate of 0 only those
-          count), which upgrades the group to kept. A drop can become a keep; a keep never becomes a drop.
-        - Any other span is added to self.held under its group. Then each other group whose first held span ended
-          more than MAX_HOLD_NS before this span is decided, so a root that never ends cannot keep its spans in
-          memory for ever; and, when the span is its own group's root, its group is decided last.
-        - Deciding a group: kept when its trace already has a kept part (self.kept_traces), or when keep(...) on its
-          held spans says so; the held spans leave self.held, the decision is remembered with self.remember, and
-          the kept spans are passed on in the order they ended.
+        Within one decision the spans are passed on in the order they ended. Across threads the exporter may receive
+        two decisions' spans in either order, which tracing tools do not mind: they order spans by their times.
         """
-        span_id, trace_id = span.context.span_id, span.context.trace_id
-        out: list[ReadableSpan] = []
+        span_id = span.context.span_id
         with self.lock:
             group = self.roots.pop(span_id, span_id)
-            if group in self.decided:
-                if self.decided[group] or keep([span], 0.0):
-                    self.remember(group, trace_id, True)
-                    out.append(span)
-            else:
-                self.held.setdefault(group, []).append(span)
-                now = span.end_time or 0
-                due = [
-                    waiting
-                    for waiting, spans in self.held.items()
-                    if waiting != group and now - (spans[0].end_time or now) > MAX_HOLD_NS
-                ]
-                if group == span_id:
-                    due.append(group)
-                for root in due:
-                    spans = self.held.pop(root)
-                    kept = spans[0].context.trace_id in self.kept_traces or keep(spans, self.rate)
-                    self.remember(root, spans[0].context.trace_id, kept)
-                    if kept:
-                        out.extend(spans)
+            self.held.setdefault(group, []).append(span)
+            now = span.end_time or 0
+            due = [waiting for waiting, spans in self.held.items() if now - (spans[0].end_time or now) > MAX_HOLD_NS]
+            if group == span_id and group not in due:
+                due.append(group)
+            out = self.decide(due)
+        for kept_span in out:
+            self.inner.on_end(kept_span)
+
+    def decide_all(self) -> None:
+        """Decide every held group, and pass the kept spans on, so nothing waiting is lost. Given: nothing to
+        write."""
+        with self.lock:
+            out = self.decide(list(self.held))
         for kept_span in out:
             self.inner.on_end(kept_span)
 
     def shutdown(self) -> None:
-        """Given: nothing to write."""
+        """Decide every held group, then shut the inner processor down. Given: nothing to write."""
+        self.decide_all()
         self.inner.shutdown()
 
     def force_flush(self, timeout_millis: int = 30000) -> bool:
-        """Given: nothing to write."""
+        """Decide every held group, then flush the inner processor. Given: nothing to write."""
+        self.decide_all()
         return self.inner.force_flush(timeout_millis)
 
 

@@ -1,4 +1,6 @@
-"""Step 4.4: no customer's name, phone number, email address or message text leaves the service inside a span.
+"""Step 4.4: no phone number or email address leaves the service in any text a span holds, and no name or message
+text leaves in the attributes listed in PERSONAL. Span and event names are fixed strings chosen in code, never
+customer data; the patterns are only a safety net for them.
 
 Spans carry what the code puts on them, and code written by anyone puts personal details there: the request's text in
 an attribute, a phone number in a hand-over note, an email address in an exception's message. RedactingProcessor sits
@@ -22,8 +24,10 @@ from opentelemetry.util.types import AttributeValue
 
 # Attributes whose whole value is personal, and the label that replaces it. Free text is replaced whole, because
 # patterns find phone numbers and email addresses, never names: the request and a hand-over note; an error's message
-# and stack trace, which repeat whatever the error said; and a model call's prompt and reply, under the GenAI names
-# (gen_ai.prompt and gen_ai.completion are old names, still sent by older code, and Langfuse reads all five).
+# and stack trace, which repeat whatever the error said; a model call's prompt and reply, under the GenAI names
+# (gen_ai.prompt and gen_ai.completion are old names, still sent by older code, and Langfuse reads them); and a
+# tool call's arguments and result and a retrieval's query and documents, which carry what the customer wrote or
+# what was found about them.
 # acme.booking.postcode is kept on purpose: planners need the delivery area, and the eval spec of Module 7 records
 # that decision with the customer.
 PERSONAL = {
@@ -39,6 +43,10 @@ PERSONAL = {
     gen_ai_attributes.GEN_AI_SYSTEM_INSTRUCTIONS: "[text]",
     gen_ai_attributes.GEN_AI_PROMPT: "[text]",
     gen_ai_attributes.GEN_AI_COMPLETION: "[text]",
+    gen_ai_attributes.GEN_AI_TOOL_CALL_ARGUMENTS: "[text]",
+    gen_ai_attributes.GEN_AI_TOOL_CALL_RESULT: "[text]",
+    gen_ai_attributes.GEN_AI_RETRIEVAL_QUERY_TEXT: "[text]",
+    gen_ai_attributes.GEN_AI_RETRIEVAL_DOCUMENTS: "[text]",
 }
 # A UK mobile or landline number, with or without +44 and spaces: 07700 900123, +44 7700 900123, 0116 496 0123.
 PHONE = re.compile(r"(?:\+44\s?|\b0)\d(?:\s?\d){8,9}\b")
@@ -101,6 +109,13 @@ class RedactingProcessor(SpanProcessor):
     def force_flush(self, timeout_millis: int = 30000) -> bool:
         """Given: nothing to write."""
         return self.inner.force_flush(timeout_millis)
+
+
+# The only span and event names the booking reader's code uses: fixed strings, never customer data. A test checks
+# that handle uses no other; spans from libraries are checked in code review, because their names cannot be known
+# in advance.
+SPAN_NAMES = frozenset({"booking request", "read booking"})
+EVENT_NAMES = frozenset({"handed over", "contact", "exception"})
 
 
 def tracer_provider(exporter: SpanExporter) -> TracerProvider:

@@ -7,7 +7,7 @@ import pytest
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import Link, SpanKind, Status, StatusCode
 
-from main import handle, redact_attributes, redact_value, tracer_provider
+from main import EVENT_NAMES, SPAN_NAMES, handle, redact_attributes, redact_value, tracer_provider
 
 PHONE, EMAIL = "07700 900123", "priya.shah@acme-tiles.example"
 
@@ -154,6 +154,10 @@ def test_span_names_and_event_names_are_redacted_by_pattern():
         "gen_ai.system_instructions",
         "gen_ai.prompt",
         "gen_ai.completion",
+        "gen_ai.tool.call.arguments",
+        "gen_ai.tool.call.result",
+        "gen_ai.retrieval.query.text",
+        "gen_ai.retrieval.documents",
     ],
 )
 def test_a_model_calls_prompt_and_reply_are_replaced_whole(name):
@@ -187,6 +191,23 @@ def test_a_long_run_with_no_address_is_read_quickly():
     started = time.perf_counter()
     assert redact_value("a." * 8000) == "a." * 8000
     assert time.perf_counter() - started < 0.1
+
+
+def test_the_booking_readers_span_and_event_names_are_fixed_strings():
+    # The rule the processor cannot enforce: names are chosen in code and never hold customer data. A name in a span
+    # name is caught only by this test and by code review.
+    spans = exported(handle)
+    assert set(spans) <= SPAN_NAMES
+    assert {event.name for span in spans.values() for event in span.events} <= EVENT_NAMES
+
+
+def test_a_name_in_a_span_name_is_not_caught_by_the_processor():
+    # Why the rule above is needed: the patterns find numbers and addresses, never names.
+    def make(tracer):
+        with tracer.start_as_current_span("booking for Priya Shah"):
+            pass
+
+    assert list(exported(make)) == ["booking for Priya Shah"]
 
 
 def test_the_postcode_is_kept_for_the_planners():

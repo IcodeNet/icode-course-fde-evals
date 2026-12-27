@@ -106,8 +106,7 @@ def test_a_dropped_trace_leaves_nothing_held():
     exporter = InMemorySpanExporter()
     tracer_provider_ = tracer_provider(exporter, rate=0)
     request_trace(tracer_provider_.get_tracer("test"), "booked")
-    [sampler] = tracer_provider_._active_span_processor._span_processors
-    assert sampler.held == {}
+    assert sampler_of(tracer_provider_).held == {}
     assert exporter.get_finished_spans() == ()
 
 
@@ -191,16 +190,93 @@ def test_two_open_requests_wait_for_their_own_roots():
     assert [item.name for item in exporter.get_finished_spans()] == ["first call", "first request"]
 
 
-def test_decisions_are_forgotten_oldest_first_past_the_limit(monkeypatch):
-    monkeypatch.setattr(main, "MAX_DECIDED", 3)
+def sampler_of(provider_):
+    [sampler] = provider_._active_span_processor._span_processors
+    return sampler
+
+
+def test_kept_traces_are_forgotten_oldest_first_past_the_limit(monkeypatch):
+    monkeypatch.setattr(main, "MAX_KEPT", 3)
     exporter = InMemorySpanExporter()
     provider_ = tracer_provider(exporter, rate=0)
     tracer = provider_.get_tracer("test")
     for _ in range(5):
-        request_trace(tracer, "booked")
-    [sampler] = provider_._active_span_processor._span_processors
-    assert len(sampler.decided) == 3 and len(sampler.kept_traces) == 0
+        request_trace(tracer, "hand-over")
+    sampler = sampler_of(provider_)
+    traces = [root.context.trace_id for root in roots(exporter)]
+    assert list(sampler.kept_traces) == traces[-3:]
     assert sampler.held == {} and sampler.roots == {}
+
+
+def test_spans_started_and_never_ended_are_forgotten_past_the_limit(monkeypatch):
+    monkeypatch.setattr(main, "MAX_OPEN", 5)
+    provider_ = tracer_provider(InMemorySpanExporter(), rate=0)
+    tracer = provider_.get_tracer("test")
+    started = [tracer.start_span(f"never ended {number}") for number in range(20)]
+    assert list(sampler_of(provider_).roots) == [span.get_span_context().span_id for span in started[-5:]]
+
+
+def test_an_error_whose_root_never_ends_is_exported_by_a_flush():
+    for finish in ("force_flush", "shutdown"):
+        exporter = InMemorySpanExporter()
+        provider_ = tracer_provider(exporter, rate=0)
+        tracer = provider_.get_tracer("test")
+        root = tracer.start_span("stuck job")
+        child = tracer.start_span("read booking", context=trace.set_span_in_context(root))
+        child.set_status(Status(StatusCode.ERROR, "the model did not answer"))
+        child.end()
+        assert exporter.get_finished_spans() == ()
+        getattr(provider_, finish)()
+        assert [item.name for item in exporter.get_finished_spans()] == ["read booking"], finish
+        assert sampler_of(provider_).held == {}
+
+
+def test_a_flush_drops_ordinary_waiting_spans_by_rate():
+    exporter = InMemorySpanExporter()
+    provider_ = tracer_provider(exporter, rate=0)
+    tracer = provider_.get_tracer("test")
+    root = tracer.start_span("stuck job")
+    tracer.start_span("log", context=trace.set_span_in_context(root)).end()
+    provider_.force_flush()
+    assert exporter.get_finished_spans() == () and sampler_of(provider_).held == {}
+
+
+def test_a_group_whose_own_spans_keep_ending_is_decided_after_the_time_limit():
+    tracer, exporter = provider(rate=0)
+    root = tracer.start_span("stuck job")
+    context = trace.set_span_in_context(root)
+    first = tracer.start_span("read booking", context=context)
+    first.set_status(Status(StatusCode.ERROR, "the model did not answer"))
+    first.end(end_time=1_000)
+    tracer.start_span("retry", context=context).end(end_time=1_000 + MAX_HOLD_NS // 2)
+    assert exporter.get_finished_spans() == ()
+    tracer.start_span("retry again", context=context).end(end_time=1_000 + MAX_HOLD_NS + 1)
+    assert [item.name for item in exporter.get_finished_spans()] == ["read booking", "retry", "retry again"]
+
+
+def test_a_late_error_long_after_its_root_was_dropped_is_exported(monkeypatch):
+    monkeypatch.setattr(main, "MAX_KEPT", 1)
+    tracer, exporter = provider(rate=0)
+    root = tracer.start_span("booking request")
+    late = tracer.start_span("send confirmation", context=trace.set_span_in_context(root))
+    root.end()
+    for _ in range(5):
+        request_trace(tracer, "hand-over")
+    late.set_status(Status(StatusCode.ERROR, "the mail server refused it"))
+    late.end()
+    assert exporter.get_finished_spans()[-1].name == "send confirmation"
+
+
+def test_a_late_span_of_a_trace_kept_by_another_local_root_is_kept():
+    tracer, exporter = provider(rate=0)
+    caller = 2**63 + 9
+    service = tracer.start_span("POST /bookings", context=remote_context(caller, 1))
+    audit = tracer.start_span("write audit log", context=trace.set_span_in_context(service))
+    service.end()
+    with tracer.start_as_current_span("process booking", context=remote_context(caller, 2)) as worker:
+        worker.set_attribute("acme.booking.outcome", "hand-over")
+    audit.end()
+    assert [item.name for item in exporter.get_finished_spans()] == ["process booking", "write audit log"]
 
 
 def test_nothing_personal_is_sent_to_langfuse(monkeypatch):

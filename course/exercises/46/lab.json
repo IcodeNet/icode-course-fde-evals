@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "What never leaves the customer",
-  "description": "Redact every span at the export boundary: a span processor in front of the exporter that replaces customers' names, contact details and free text with labels, and phone numbers and email addresses anywhere else, in attributes, events and the status, whoever made the span.",
+  "description": "Redact every span at the export boundary: a span processor in front of the exporter that replaces listed personal attributes and free text with labels, and phone numbers and email addresses in every other string, in names, attributes, events, links and the status, whoever made the span; span and event names stay fixed strings chosen in code.",
   "runtime": "python",
   "entry": "main.py",
   "task": "Implement redact_value, redact_attributes and RedactingProcessor.on_end in main.py, then run the tests."
