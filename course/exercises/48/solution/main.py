@@ -227,8 +227,10 @@ class TailSampler(SpanProcessor):
             self.inner.on_end(kept_span)
 
     def decide_all(self) -> None:
-        """Decide every held group, and pass the kept spans on, so nothing waiting is lost. Given: nothing to
-        write."""
+        """Decide every held group, and pass the kept spans on, so no span waiting here is lost. A span that ends
+        while the provider is shutting down can still be lost: it may be decided just before this runs and reach the
+        inner processor after its shutdown, which drops it, as the SDK's processors drop any span that reaches them
+        after shutdown. So shut the provider down after the work has stopped. Given: nothing to write."""
         with self.lock:
             out = self.decide(list(self.held))
         for kept_span in out:

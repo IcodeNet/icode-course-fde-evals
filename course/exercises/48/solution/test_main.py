@@ -254,6 +254,32 @@ def test_a_flush_drops_ordinary_waiting_spans_by_rate():
     assert exporter.get_finished_spans() == () and sampler_of(provider_).held == {}
 
 
+class CountingProcessor(SimpleSpanProcessor):
+    """The processor TailSampler wraps, counting the flushes and shutdowns that reach it."""
+
+    def __init__(self):
+        super().__init__(InMemorySpanExporter())
+        self.flushes = 0
+        self.shutdowns = 0
+
+    def force_flush(self, timeout_millis=30000):
+        self.flushes += 1
+        return super().force_flush(timeout_millis)
+
+    def shutdown(self):
+        self.shutdowns += 1
+        super().shutdown()
+
+
+def test_a_flush_and_a_shutdown_reach_the_processor_it_wraps():
+    # With a BatchSpanProcessor inside, a flush that stopped at the sampler would leave the batch queue unsent.
+    inner = CountingProcessor()
+    sampler = main.TailSampler(inner, rate=0)
+    assert sampler.force_flush() is True and inner.flushes == 1
+    sampler.shutdown()
+    assert inner.shutdowns == 1
+
+
 def test_a_group_whose_own_spans_keep_ending_is_decided_after_the_time_limit():
     tracer, exporter = provider(rate=0)
     root = tracer.start_span("stuck job")
