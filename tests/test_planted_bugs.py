@@ -315,6 +315,18 @@ PLANTED = [
         '            cache[key] = "fail"\n'
         '            outcomes.append(Outcome(case_id=case.id, verdict="no verdict", source="budget"))\n',
     ),
+    (
+        "26",
+        "the budget is checked after the call",
+        "        if spent + estimate(case) > budget:\n"
+        '            outcomes.append(Outcome(case_id=case.id, verdict="no verdict", source="budget"))\n'
+        "            continue\n"
+        "        verdict, input_tokens, output_tokens = call(case)\n",
+        "        verdict, input_tokens, output_tokens = call(case)\n"
+        "        if spent + estimate(case) > budget:\n"
+        '            outcomes.append(Outcome(case_id=case.id, verdict="no verdict", source="budget"))\n'
+        "            continue\n",
+    ),
 ]
 
 

@@ -120,8 +120,10 @@ def decide(by_slice: dict[str, Counts], max_lenient: float = MAX_LENIENT, min_fa
 
 
 if __name__ == "__main__":
-    by_slice = slice_counts(load_rows())
+    rows = load_rows()
+    by_slice = slice_counts(rows)
     for name, decision in decide(by_slice).items():
         counts = by_slice[name]
+        unmarked = sum(row.slice == name and row.judge == "no verdict" for row in rows)
         agree = f"agree {counts.agree}/{counts.labelled}"
-        print(f"{name:18} {agree}, lenient {counts.lenient}/{counts.planner_fails}: {decision}")
+        print(f"{name:18} {agree}, lenient {counts.lenient}/{counts.planner_fails}, no verdict {unmarked}: {decision}")

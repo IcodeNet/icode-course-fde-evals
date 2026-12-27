@@ -23,7 +23,12 @@ PRICE_OUT = 5.00
 # The judge's system prompt has about this many tokens; it is sent with every call.
 RUBRIC_TOKENS = 160
 # Notes that never give a reason, agreed with the planners. Compared after `normalise`.
-BOILERPLATE = {"could not book this one", "please check", "see request", "needs a planner"}
+BOILERPLATE = {
+    "could not book this one",
+    "please see the request below",
+    "this needs a planner to check",
+    "see the request for details",
+}
 
 Verdict = Literal["pass", "fail", "no verdict"]
 # A judge call: the verdict, and the input and output tokens the provider reported.
@@ -65,7 +70,7 @@ def estimate(case: Case) -> float:
 def cache_key(case: Case, rubric_version: str = RUBRIC_VERSION, model: str = MODEL) -> str:
     """The SHA-256 hex digest of json.dumps([rubric_version, model, case.request, case.note], ensure_ascii=False),
     encoded as UTF-8. A verdict depends on all four, so a change to any of them is a new key; the case's id is left
-    out, so the same note on two cases is one key."""
+    out, so the same request and note on two cases is one key."""
     payload = json.dumps([rubric_version, model, case.request, case.note], ensure_ascii=False)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 

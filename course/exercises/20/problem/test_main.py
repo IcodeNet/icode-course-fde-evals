@@ -77,10 +77,18 @@ def test_text_split_over_blocks_is_joined():
     assert judge(client_for(message(text[:10], text[10:])), CASE).verdict == "pass"
 
 
-@pytest.mark.parametrize("stop", ["max_tokens", "refusal", "schema_enforcement_failed"])
+@pytest.mark.parametrize(
+    "stop", ["max_tokens", "refusal", "schema_enforcement_failed", "model_context_window_exceeded", "pause_turn"]
+)
 def test_a_reply_that_stopped_early_is_no_verdict_even_if_it_parses(stop):
-    judged = judge(client_for(message(verdict_text(), stop=stop)), CASE)
-    assert (judged.verdict, judged.reason) == ("no verdict", f"the judge stopped early: {stop}")
+    judged = judge(client_for(message(verdict_text(), stop=stop, model="claude-haiku-5-5-20270301")), CASE)
+    assert judged == Judged(
+        case_id="HN-01",
+        verdict="no verdict",
+        reason=f"the judge stopped early: {stop}",
+        rubric=RUBRIC_VERSION,
+        model="claude-haiku-5-5-20270301",
+    )
 
 
 @pytest.mark.parametrize(
@@ -95,8 +103,14 @@ def test_a_reply_that_stopped_early_is_no_verdict_even_if_it_parses(stop):
     ],
 )
 def test_a_reply_that_is_not_a_verdict_is_no_verdict(text):
-    judged = judge(client_for(message(text)), CASE)
-    assert (judged.verdict, judged.reason) == ("no verdict", "the reply is not a verdict")
+    judged = judge(client_for(message(text, model="claude-haiku-5-5-20270301")), CASE)
+    assert judged == Judged(
+        case_id="HN-01",
+        verdict="no verdict",
+        reason="the reply is not a verdict",
+        rubric=RUBRIC_VERSION,
+        model="claude-haiku-5-5-20270301",
+    )
 
 
 def test_a_reason_longer_than_the_schema_allows_is_no_verdict():
@@ -173,21 +187,16 @@ def test_an_empty_list_tallies_to_zero():
 # Tonight's six notes.
 
 
-def test_tonight_one_pass_one_fail_and_four_no_verdicts():
+def test_tonight_one_pass_two_fails_and_four_no_verdicts():
     client = recorded_client(*(name for _, name in TONIGHT))
     results = [judge(client, case) for case, _ in TONIGHT]
-    assert [item.verdict for item in results] == [
-        "pass",
-        "fail",
-        "no verdict",
-        "no verdict",
-        "no verdict",
-        "no verdict",
+    assert [(item.case_id, item.verdict, item.reason) for item in results] == [
+        ("HN-01", "pass", "Names the missing postcode and asks the planner to confirm it."),
+        ("HN-02", "fail", "Says only that the request could not be booked, with no reason."),
+        ("HN-03", "no verdict", "the judge stopped early: max_tokens"),
+        ("HN-04", "no verdict", "the reply is not a verdict"),
+        ("HN-05", "fail", "The note gives an instruction, not a reason."),
+        ("HN-06", "no verdict", "the judge could not be reached (status 529)"),
+        ("HN-07", "no verdict", "the judge stopped early: refusal"),
     ]
-    assert [item.reason for item in results[2:]] == [
-        "the judge stopped early: max_tokens",
-        "the reply is not a verdict",
-        "the judge stopped early: refusal",
-        "the judge could not be reached (status 529)",
-    ]
-    assert tally(results) == Tally(passed=1, failed=1, no_verdict=4)
+    assert tally(results) == Tally(passed=1, failed=2, no_verdict=4)

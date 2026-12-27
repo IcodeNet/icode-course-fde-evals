@@ -10,11 +10,11 @@ Step 2.2 accepts the judge on email and portal notes, by its agreement with the 
 
 **Noticing.** Step 2.1 records the model each reply names. The judge was accepted with snapshot `claude-haiku-5-5-20261201`, now pinned in settings. When a reply names anything else, `model_alert` raises a line for the team: the judge has changed, and its verdicts should not count until it has been checked. Pinning a snapshot in the request is the other half: where a provider offers dated snapshots, naming one in the request means the model changes only when the team chooses. An alias is still common, because it is how a team gets fixes; the alert is what makes the alias safe to use.
 
-**The judge's own regression set.** The labelled sample from step 2.2 is frozen: its notes and the planners' marks do not change. It is to the judge what the golden set is to the booking reader. Whenever the judge might have changed, the whole frozen sample is replayed through it (in this step, the replays are recorded in `old.jsonl` and `new.jsonl`), and step 2.2's rule is applied to each slice again.
+**The judge's own regression set.** The email and portal rows of step 2.2's sample, the slices where the judge is accepted, are frozen (renumbered FZ-001 to FZ-150): their notes and the planners' marks do not change. The WhatsApp and hazardous-goods rows are left out by the same rule: the judge does not count on those slices, so there is no accepted judgement for a new judge to keep. It is to the judge what the golden set is to the booking reader. Whenever the judge might have changed, the whole frozen sample is replayed through it (in this step, the replays are recorded in `old.jsonl` and `new.jsonl`), and step 2.2's rule is applied to each slice again.
 
 **Overall agreement is the wrong test.** The new snapshot is less harsh: it stops failing good notes. Its overall agreement with the planners goes up, from 144 of 150 to 145 of 149. It also passes 4 of the 40 email notes the planners failed, where the old judge passed 1. By step 2.2's rule, email was accepted and is not any more. A team that upgrades on overall agreement ships a gate that lets more bad notes through.
 
-**A regression is "accepted before, not accepted now".** For every slice the old judge was accepted on, the new one must still be accepted, by the same rule, on the same frozen sample. A slice the new run has no failed notes for cannot show it is safe, so it counts as a regression too. A slice the old judge was never accepted on, such as WhatsApp, is not a regression: it was never counted.
+**A regression is "accepted before, not accepted now".** For every slice the old judge was accepted on, the new one must still be accepted, by the same rule, on the same frozen sample. A slice the new run has no failed notes for cannot show it is safe, so it counts as a regression too. A slice the old judge was never accepted on is not a regression: it was never counted, so no score changes. A team that keeps such slices in its frozen sample, to see whether a new judge earns a place there, reads them as possible new acceptances, not as regressions.
 
 **What happens next.** Until the regressions are fixed, the team either pins the old snapshot or stops counting the judge on the regressed slices and sends those notes to planners. The decision goes into the change record that Module 7 keeps with the customer.
 
@@ -48,14 +48,14 @@ explanation: >-
 
 ```question
 id: not-a-regression
-prompt: The old judge was never accepted on WhatsApp. The new judge is worse there too. Is that a regression?
+prompt: Another team keeps an SMS slice in its frozen sample, where the old judge was never accepted. The new judge is worse there too. Is that a regression?
 options:
   - Yes, because it got worse
-  - No, because the judge never counted on WhatsApp, so no score changes; it is still not accepted there
-answer: No, because the judge never counted on WhatsApp, so no score changes; it is still not accepted there
+  - No, because the judge never counted on that slice, so no score changes; it is still not accepted there
+answer: No, because the judge never counted on that slice, so no score changes; it is still not accepted there
 explanation: >-
-  A regression is a slice where the judge's verdicts counted before and should not now. On WhatsApp, planners mark
-  the notes either way.
+  A regression is a slice where the judge's verdicts counted before and should not now. On a slice where it was
+  never accepted, people mark the notes either way.
 ```
 
 ```question

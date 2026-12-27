@@ -33,6 +33,19 @@ def test_several_other_models_are_listed_sorted_once_each():
     )
 
 
+def test_other_models_are_sorted_whatever_order_they_come_in():
+    runs = [run("A", model="claude-haiku-5-5-20270401"), run("B", model=NEWER)]
+    assert model_alert(runs) == (
+        f"The judge answered as {NEWER}, claude-haiku-5-5-20270401 instead of {PINNED}:"
+        " replay the frozen sample before its verdicts count."
+    )
+
+
+def test_the_pinned_snapshot_is_the_one_given():
+    assert model_alert([run("A", model=NEWER)], pinned=NEWER) is None
+    assert model_alert([run("A")], pinned=NEWER) is not None
+
+
 def test_runs_with_no_reply_are_ignored():
     assert model_alert([run("A", verdict="no verdict", model=None), run("B")]) is None
 

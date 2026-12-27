@@ -10,7 +10,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 
 - **The problem.** A judge call can stop early, answer with something that is not a verdict, or never answer; counting any of those as a pass makes a struggling judge look good.
 - **Our approach.** A structured verdict through the Anthropic SDK, played by recorded replies; `stop_reason` read first; strict validation; the rubric version and the answering model recorded with each verdict; "no verdict" counted on its own.
-- **In production?** Yes. The judge's client also has a deadline and retries decided in one place, as course 2's Module 5 teaches, and every verdict is stored with its rubric and model so it can be traced.
+- **In production?** Yes. The judge's client also has a deadline and retries decided in one place, as [course 2's Module 5](https://github.com/IcodeNet/icode-course-fde-models/blob/main/course/exercises/50/README.md) teaches, and every verdict is stored with its rubric and model so it can be traced.
 
 ### 2.2 · Checking the judge against the customer's experts
 

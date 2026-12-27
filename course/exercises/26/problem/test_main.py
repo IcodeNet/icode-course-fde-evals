@@ -80,6 +80,19 @@ def test_a_boilerplate_note_fails_on_sight(note):
     assert cheap_check(note) == "the note gives no reason"
 
 
+@pytest.mark.parametrize("note", ["Please see the request below.", "This needs a planner to check!"])
+def test_every_boilerplate_note_has_four_or_more_words_and_fails_on_sight(note):
+    assert cheap_check(note) == "the note gives no reason"
+
+
+def test_a_three_word_note_is_too_short_even_if_it_sounds_like_boilerplate():
+    assert cheap_check("Needs a planner.") == "the note is too short to give a reason"
+
+
+def test_a_four_word_note_that_is_not_boilerplate_needs_the_judge():
+    assert cheap_check("Partial postcode, please confirm.") is None
+
+
 def test_a_note_that_could_give_a_reason_needs_the_judge():
     assert cheap_check(GOOD) is None
     assert cheap_check("Legal documents always go to a planner.") is None
@@ -93,6 +106,13 @@ def test_a_note_that_fails_on_sight_never_reaches_the_judge():
     outcomes, spent = judge_all([case(note="Please check.")], judge, {}, budget=1.0)
     assert outcomes == [Outcome(case_id="A", verdict="fail", source="check")]
     assert (judge.calls, spent) == ([], 0.0)
+
+
+def test_a_note_that_fails_on_sight_is_failed_even_when_the_cache_has_a_pass():
+    judge = Judge()
+    note = case(note="Could not book this one.")
+    outcomes, _ = judge_all([note], judge, {cache_key(note): "pass"}, budget=1.0)
+    assert outcomes == [Outcome(case_id="A", verdict="fail", source="check")] and judge.calls == []
 
 
 def test_a_judged_note_is_paid_for_and_cached():

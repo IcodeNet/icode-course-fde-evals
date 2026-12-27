@@ -148,5 +148,32 @@
         "message": "Overloaded"
       }
     }
+  },
+  "fail_instruction": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "request-id": "req_acme_judge_07"
+    },
+    "body": {
+      "id": "msg_acme_judge_07",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-haiku-5-5-20261201",
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"verdict\": \"fail\", \"reason\": \"The note gives an instruction, not a reason.\"}"
+        }
+      ],
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 310,
+        "output_tokens": 24,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      }
+    }
   }
 }

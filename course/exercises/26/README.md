@@ -10,7 +10,7 @@ Steps 2.1 to 2.3 make the judge trustworthy. Each verdict is also a paid model c
 
 **Code first.** Some notes fail before any model reads them: an empty note, a note of two or three words, or one of the sentences planners have agreed never gives a reason, such as "Could not book this one." `cheap_check` fails those with a reason and costs nothing. It only ever fails a note: a note that passes the check still goes to the judge, because code cannot tell a good reason from a bad one.
 
-**Reuse what is already known.** The booking reader writes the same note for the same kind of request, word for word, many times a day, and the golden set is marked again on every pull request. A verdict depends on four things: the rubric's version, the model, the request and the note. `cache_key` hashes exactly those four, with SHA-256 as in step 1.4, so a cached verdict is reused only when all four are the same. A new rubric version or a new snapshot is a new key, and the old verdicts are not used for the new judge. The case's id is left out, so the same note on two cases is one key.
+**Reuse what is already known.** The golden set is marked again on every pull request, mostly with the same requests and the same notes, and customers resend the same request, which gets the same note. A verdict depends on four things: the rubric's version, the model, the request and the note. `cache_key` hashes exactly those four, with SHA-256 as in step 1.4, so a cached verdict is reused only when all four are the same. A new rubric version or a new snapshot is a new key, and the old verdicts are not used for the new judge. The case's id is left out, so the same request and note on two cases is one key.
 
 **Check the budget before the call.** The day has a budget in dollars. A call's cost is only known after the provider replies, from the tokens it reports, so the check before the call uses the most it could cost: its text at about four characters a token, plus the rubric, plus the full `MAX_TOKENS` of output. If what is spent plus that estimate is above the budget, the note gets "no verdict" from the budget and the judge is not called. Checking after the call means the budget has already been passed by the time the code notices. What is added to the spending is what the call really cost, from the reported tokens, which is usually much less than the estimate.
 
@@ -64,7 +64,7 @@ id: same-note-two-cases
 prompt: In your own words, why is the case id left out of the cache key?
 answer: >-
   The verdict depends on what the judge reads, the rubric, the model, the request and the note, not on which case
-  it is. Leaving the id out lets the same note on two cases share one verdict, which is where most of the saving
+  it is. Leaving the id out lets the same request and note on two cases share one verdict, which is where most of the saving
   comes from.
 explanation: >-
   Anything that cannot change the verdict stays out of the key; anything that can change it must be in it.

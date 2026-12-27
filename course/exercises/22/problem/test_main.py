@@ -98,6 +98,16 @@ def test_the_bar_and_the_minimum_are_the_ones_given():
     }
 
 
+def test_exactly_the_minimum_of_failed_notes_is_enough():
+    # With a bar of 20%, 0 lenient of 20 failed notes has an upper end of 16%: accepted. One note fewer is too few.
+    assert decide({"channel:email": counts(20, 0)}, max_lenient=0.2) == {
+        "channel:email": "accepted: lenient on at most 16% of failed notes"
+    }
+    assert decide({"channel:email": counts(19, 0)}, max_lenient=0.2) == {
+        "channel:email": "not accepted: 19 failed notes labelled, at least 20 needed"
+    }
+
+
 def test_a_rate_whose_upper_end_is_exactly_the_bar_is_accepted():
     high = lenient_rate(counts(30, 0))[2]
     assert decide({"channel:portal": counts(30, 0)}, max_lenient=high)["channel:portal"].startswith("accepted")
