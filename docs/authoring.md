@@ -40,7 +40,7 @@ Every folder ID this course uses, with its learner number. Add a line when a ste
 | `18` | 1.5 | How many cases: an interval, not a point |
 | `19` | 1.6 | Recap: what we learned (Module 1) |
 
-The free IDs `03`–`08`, `11`, `13`, `15` and `17` leave room for steps added later. [The course plan](course-plan.md) gives the planned IDs of Modules 2 to 8; they are reserved here as each module is written.
+The free IDs `03`–`08`, `11`, `13`, `15` and `17` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 2 to 8, which are coming soon; they are reserved here as each module is written.
 
 ## Plan the course
 
