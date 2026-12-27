@@ -171,18 +171,18 @@ Modules 1 to 6 measure and watch. This module writes down, with the customer, wh
 
 ### Module 8 · Capstone (advanced): the acme-logistics AI quality gate
 
-The first version of **Logistics 5, the AI quality gate**, from iCode's logistics portfolio: a continuous evaluation harness that runs logistics stress cases through the systems on every change, with strict regression thresholds on schema compliance, extraction accuracy and tool-call success, and a build that fails when accuracy drops below the baseline. It is applied first to this course's booking reader and to the depot and fleet coordinator (the course 3 capstone, Logistics 2), then to the capstones of courses 2 and 4 through the same interface.
+The first version of **Logistics 5, the AI quality gate**, from iCode's logistics portfolio: a continuous evaluation harness that runs logistics stress cases through the systems on every change, with strict regression thresholds on schema compliance, extraction accuracy and tool-call success, and a build that fails when accuracy drops below the baseline. It is applied first to this course's booking reader, then, through the same interface, to the capstones of courses 2 to 4: the acme-hotels guest message assistant (course 2), the depot and fleet coordinator (course 3, Logistics 2) and council paper search (course 4).
 
 | Step | ID | Title | Goal | Planted bugs |
 |---|---|---|---|---|
 | 8.1 | `80` | The brief and the eval spec | The customer's brief, its criteria and owners, and the eval spec (Module 7) | A criterion with no owner accepted |
 | 8.2 | `81` | Stress cases | At least 50 logistics cases, as the portfolio asks: ambiguous or conflicting time windows, malformed or partial postcodes, legal-document and hazardous deliveries, and recorded partner rate-limit errors, versioned and checked for leakage (Module 1) | A partial postcode case expected to book instead of hand over |
-| 8.3 | `82` | One gate, several systems | An interface for a system under test, with adapters for the booking reader and the depot coordinator, each read from recorded outputs; schema compliance, extraction accuracy and tool-call success as metrics | A system's own schema errors counted as wrong answers instead of schema failures |
+| 8.3 | `82` | One gate, several systems | An interface for a system under test, with the booking reader's adapter read from recorded outputs; schema compliance, extraction accuracy and tool-call success as metrics | A system's own schema errors counted as wrong answers instead of schema failures |
 | 8.4 | `83` | The judge for hand-over notes | The judge, checked against planners per slice, with its regression set (Module 2) | The judge used on a slice where it was not accepted |
 | 8.5 | `84` | The gate in CI | The suite, the paired comparison, quarantine and the GitHub Actions job (Module 3) | A regression on a "never" criterion passes as inconclusive |
 | 8.6 | `85` | Traces and live scores | The booking reader traced, redacted and sampled, with live checks and a judged sample (Modules 4 and 5) | A trace with a customer's phone number exported |
 | 8.7 | `86` | Drift, cost and the dashboard data | Drift and burn-rate alerts (Module 6), and the JSON that a dashboard reads | An alert on a slice below its minimum count |
-| 8.8 | `87` | The other capstones | The same gate on recorded regression sets from the course 2 capstone (the acme-hotels guest message assistant) and the course 4 capstone (council paper search), through the interface of step 8.3 | An adapter that reads another system's cases with the booking reader's metrics |
+| 8.8 | `87` | The other capstones | The same gate on recorded regression sets from the capstones of courses 2, 3 and 4 (the acme-hotels guest message assistant, the depot and fleet coordinator, council paper search), one adapter each, through the interface of step 8.3 | An adapter that reads another system's cases with the booking reader's metrics |
 | 8.9 | `88` | Acceptance and handover | The acceptance report for the customer (Module 7) and a handover note, as in course 1's step 6.8 | A handover note out of step with the eval spec |
 | 8.10 | `89` | Recap: what we learned | | |
 
@@ -215,7 +215,7 @@ A recorded output:
  "usage": {"input_tokens": 412, "output_tokens": 38}, "latency_ms": 1840}
 ```
 
-- `outcome` is one of the system's own outcomes (for the booking reader: `booked` or `hand-over`; for the depot coordinator: `proposed`, `approved`, `escalated`; for the council search: `answered` or `refused`).
+- `outcome` is one of the system's own outcomes (for the booking reader: `booked` or `hand-over`; for the depot coordinator: `proposed`, `approved`, `rejected` (the supervisor says no), `escalated`, `no_change` (nothing to do); for the council search: `answered` or `refused`).
 - `fields` holds the extracted values the metrics compare; `tool_calls` lists `{"name": ..., "arguments": {...}}` in order, for tool-call success.
 - `schema_valid` is false when the system's own output failed its schema; such a case counts as a schema failure, not a wrong answer (step 8.3's planted bug).
 - `error` holds an error type such as `rate_limited` when the system could not answer; `text` is the reply or note a judge marks.
@@ -271,12 +271,12 @@ Every lesson, with the existing lesson it builds on, or "new". Each "builds on" 
 | 8.5 The gate in CI | Module 3 | New: applied to the capstone |
 | 8.6 Traces and live scores | Modules 4 and 5 | New: applied to the capstone |
 | 8.7 Drift, cost and the dashboard data | Module 6 | New: the dashboard's JSON |
-| 8.8 The other capstones | Step 8.3 | New: the gate on the course 2 and 4 capstones |
+| 8.8 The other capstones | Step 8.3 | New: the gate on the course 2, 3 and 4 capstones |
 | 8.9 Acceptance and handover | Module 7; course 1 6.8 | New: applied to the capstone |
 
 ## Ends with
 
-The acme-logistics AI quality gate: versioned golden sets of at least 50 logistics stress cases built from the customer's criteria; code checks and a judge accepted per slice against the planners' labels; a pytest suite and a GitHub Actions job that compares every change with the baseline and blocks regressions; the booking reader traced with OpenTelemetry, redacted and sampled, with live checks, a judged sample and a review queue; drift and burn-rate alerts with owners; and an eval spec with an acceptance report the customer signs. The same gate runs on the recorded regression sets of the course 2 and course 4 capstones. When HQ builds the Logistics 5 portfolio repository, it starts from the reviewed capstone solution.
+The acme-logistics AI quality gate: versioned golden sets of at least 50 logistics stress cases built from the customer's criteria; code checks and a judge accepted per slice against the planners' labels; a pytest suite and a GitHub Actions job that compares every change with the baseline and blocks regressions; the booking reader traced with OpenTelemetry, redacted and sampled, with live checks, a judged sample and a review queue; drift and burn-rate alerts with owners; and an eval spec with an acceptance report the customer signs. The same gate runs on the recorded regression sets of the course 2, 3 and 4 capstones. When HQ builds the Logistics 5 portfolio repository, it starts from the reviewed capstone solution.
 
 ## Next
 
