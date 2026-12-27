@@ -46,6 +46,54 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-01-golden-sets",
+      "title": "Module 1 · Success criteria as golden sets",
+      "exercises": [
+        {
+          "id": "criteria-to-metrics",
+          "title": "From the customer's words to metrics",
+          "steps": [
+            "10"
+          ]
+        },
+        {
+          "id": "case-schema",
+          "title": "A case schema with slices",
+          "steps": [
+            "12"
+          ]
+        },
+        {
+          "id": "cases-from-production",
+          "title": "Cases from production, safely",
+          "steps": [
+            "14"
+          ]
+        },
+        {
+          "id": "versioned-set",
+          "title": "A versioned set, checked against every prompt",
+          "steps": [
+            "16"
+          ]
+        },
+        {
+          "id": "how-many-cases",
+          "title": "How many cases: an interval, not a point",
+          "steps": [
+            "18"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "19"
+          ]
+        }
+      ]
     }
   ]
 }

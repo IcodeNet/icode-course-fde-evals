@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Cases from production, safely",
+  "description": "Turn a week of acme-logistics' real requests into candidate golden cases: names, phone numbers and email addresses replaced with placeholders that stay the same for the same person, copies of one request left out, and the source of each case kept.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement redact, duplicate_key and candidates in main.py, then run the tests."
+}

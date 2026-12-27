@@ -21,7 +21,12 @@ Every lesson connects a concept, the theory with links to official sources, chec
 | 0.1 | Start here | The goal, the main terms and the path, and what makes a success criterion checkable | A check of the customer's criteria that counts bars in whole cases, exactly | Written |
 | 0.2 | A score that is not evidence yet | A true 92% can describe another commit, cases the prompt already holds, an unchecked judge, and traffic the set never tries | An audit of the team's report from the files behind it | Written |
 | 0.3 | Recap | What Module 0 solved | | Written |
-| 1 | Success criteria as golden sets | From the customer's words to a case schema with slices, cases taken safely from production, versions, leakage checks and a set size the bar needs | | Coming soon |
+| 1.1 | From the customer's words to metrics | A metric per field, normalised before it is compared, and a missing output counted as a failure | Field metrics for the booking reader and a score per criterion | Written |
+| 1.2 | A case schema with slices | A golden set is data with bugs: refuse each broken case when it is loaded, and check every criterion has cases in its slices | A JSON Lines loader with a Pydantic schema, and a coverage check | Written |
+| 1.3 | Cases from production, safely | Real requests make the best cases once people's details are out and copies are gone | Consistent redaction, a duplicate key, and candidates with their source | Written |
+| 1.4 | A versioned set, checked against every prompt | A content hash that changes with any case, and no comparing scores across sets | A canonical set hash, a leak check across prompt versions, and a guarded comparison | Written |
+| 1.5 | How many cases: an interval, not a point | Wilson's interval: met, not met, or not shown, and the cases a bar needs | An interval, a verdict and a set size | Written |
+| 1.6 | Recap | What Module 1 solved | | Written |
 | 2 | LLM judges you have checked | A judge in Python on recorded replies, checked against the customer's experts slice by slice, with its own regression set and a cost limit | | Coming soon |
 | 3 | Regression gates in CI | pytest as the gate, a paired comparison with the baseline, flaky cases, GitHub Actions, and who may move the bar | | Coming soon |
 | 4 | Tracing in production with OpenTelemetry | Spans, the GenAI naming conventions, context across a service and a worker, redaction, sampling, and export to Langfuse | | Coming soon |

@@ -1,0 +1,7 @@
+{"case_id": "BR-001", "outcome": "booked", "postcode": "cv94zx", "window_start": "2027-01-12T09:00:00+00:00", "window_end": "2027-01-12T12:00:00+00:00"}
+{"case_id": "BR-002", "outcome": "booked", "postcode": "LE19 8QQ", "window_start": "2027-01-13T08:00:00Z", "window_end": "2027-01-13T11:00:00Z"}
+{"case_id": "BR-003", "outcome": "hand-over", "postcode": null, "window_start": null, "window_end": null}
+{"case_id": "BR-004", "outcome": "booked", "postcode": "NG2 7AA", "window_start": "2027-01-14T13:00:00Z", "window_end": "2027-01-14T15:00:00Z"}
+{"case_id": "BR-005", "outcome": "booked", "postcode": "LE1 6ZZ", "window_start": "2027-01-18T08:00:00Z", "window_end": "2027-01-18T12:00:00Z"}
+{"case_id": "BR-006", "outcome": "hand-over", "postcode": null, "window_start": null, "window_end": null}
+{"case_id": "BR-008", "outcome": "booked", "postcode": "CV34", "window_start": "2027-01-21T08:00:00Z", "window_end": "2027-01-21T12:00:00Z"}

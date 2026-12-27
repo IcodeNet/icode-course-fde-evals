@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "A case schema with slices",
+  "description": "Give the golden set a schema, so a case with no expected booking, a window that ends before it starts or a misspelt tag is refused when it is loaded, line by line, with its reason; then check that every criterion has cases in every slice it needs.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement booking_problems, load_cases and coverage_gaps in main.py, then run the tests."
+}
