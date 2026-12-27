@@ -161,7 +161,7 @@ def test_convention_names_and_our_own_names_have_no_problems():
     assert naming_problems(attributes) == []
 
 
-def test_old_names_say_which_name_replaces_them():
+def test_deprecated_names_identify_the_supported_names():
     attributes = {
         **request_attributes(MODEL, MAX_TOKENS),
         "gen_ai.system": "anthropic",

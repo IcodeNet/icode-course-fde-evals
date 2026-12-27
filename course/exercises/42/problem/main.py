@@ -50,7 +50,7 @@ def deprecation_notes() -> dict[str, str | None]:
     return notes
 
 
-# Old names: each replaced name with the name that replaces it, and each removed name with None, from the package.
+# Deprecated names, from the package: each replaced name with the name that replaces it, each removed one with None.
 OLD_NAMES = deprecation_notes()
 # Every current GenAI name in the pinned release: all of the package's names but the old ones. A new release that
 # marks a name replaced or removed moves it to OLD_NAMES when the pin moves.

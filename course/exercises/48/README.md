@@ -2,7 +2,7 @@
 
 ## Concept
 
-Steps 4.1 to 4.4 trace every request, redacted, across the service and the worker. acme-logistics handles about 40,000 requests a week, and every trace costs storage in the tracing tool and, with a hosted one, money. Teams keep a **sample**: a share of the traces. The obvious way to sample drops the traces that matter. The planner's complaint in step 4.1 was about a legal delivery; errors and hand-overs are a few percent of the traffic, and a sample of one trace in ten keeps one in ten of them.
+Steps 4.1 to 4.4 trace every request, redacted, across the service and the worker. acme-logistics handles about 40,000 requests a week, and every trace costs storage in the tracing tool and, with a hosted one, money. Teams keep a **sample**: a share of the traces. The obvious way to sample drops the traces that matter. The planner's complaint in step 4.1 is about a legal delivery; errors and hand-overs are a few percent of the traffic, and a sample of one trace in ten keeps one in ten of them.
 
 This step decides at the end, when the outcome is known: every error and every hand-over the service records is kept, and a share of the rest. Then it redacts the kept spans, as step 4.4 does, and sends them to a tracing tool, over **OTLP**, OpenTelemetry's own protocol, which Langfuse and most other tools receive. Langfuse is optional here: you can run it on your own computer, and no test needs it. [Langfuse 101](https://github.com/IcodeNet/langfuse-101) teaches Langfuse itself, with its own SDK; this course sends OpenTelemetry spans only, so the code does not change with the tool.
 

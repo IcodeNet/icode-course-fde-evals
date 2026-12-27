@@ -183,7 +183,7 @@ class TailSampler(SpanProcessor):
 
         The span's group is its local root: self.roots.pop(span id), or the span itself when it is not there.
 
-        - A span whose group is already decided (it ended after its local root): passed on when the group was kept,
+        - A span whose group is already decided (it ends after its local root): passed on when the group is kept,
           and also when the span itself is an error or a hand-over (keep([span], 0.0): at a rate of 0 only those
           count), which upgrades the group to kept. A drop can become a keep; a keep never becomes a drop.
         - Any other span is added to self.held under its group. Then each other group whose first held span ended
@@ -276,7 +276,7 @@ if __name__ == "__main__":
         roots = [span for span in exporter.get_finished_spans() if span.parent is None]
         booked = sum(1 for span in roots if (span.attributes or {}).get("acme.booking.outcome") == "booked")
         print(f"Kept {booked} of the 40 booked traces (about 4 at a rate of 10%), and both hand-overs.")
-        print("Nothing was sent anywhere: set OTEL_EXPORTER_OTLP_TRACES_ENDPOINT to send to Langfuse.")
+        print("Nothing is sent anywhere: set OTEL_EXPORTER_OTLP_TRACES_ENDPOINT to send to Langfuse.")
     else:
         print(f"Sending the kept traces to {endpoint}.")
     # Shutting down exports what is still waiting (a batch processor's queue) before the process ends.
