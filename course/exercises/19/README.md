@@ -82,6 +82,6 @@ explanation: >-
 - [UK GDPR, Article 5](https://www.legislation.gov.uk/eur/2016/679/article/5), the principles, among them data minimisation
 - [Python: hashlib](https://docs.python.org/3/library/hashlib.html), SHA-256 and other secure hashes
 - [Binomial proportion confidence intervals](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval), with Wilson's score interval and why the simple interval fails near 0 and 100%
-- Robert G. Newcombe, ["Two-sided confidence intervals for the single proportion: comparison of seven methods"](https://doi.org/10.1002/(SICI)1097-0258(19980430)17:8%3C857::AID-SIM777%3E3.0.CO;2-E), *Statistics in Medicine* 17(8), 1998, pages 857 to 872
+- Robert G. Newcombe, ["Two-sided confidence intervals for the single proportion: comparison of seven methods"](https://doi.org/10.1002/%28SICI%291097-0258%2819980430%2917%3A8%3C857%3A%3AAID-SIM777%3E3.0.CO%3B2-E), *Statistics in Medicine* 17(8), 1998, pages 857 to 872
 
 **Next:** Module 2 marks what code cannot, the planner hand-over note, with an LLM judge played by recorded replies and checked against the planners slice by slice.
