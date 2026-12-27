@@ -1,0 +1,8 @@
+{
+  "golden_set": "bookings-draft@v0",
+  "prompt_version": "booking-reader@v7",
+  "commit": "3f2a1c0",
+  "cases": 12,
+  "passed": 11,
+  "judge": "judge-rubric@v2"
+}

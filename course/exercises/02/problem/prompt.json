@@ -1,0 +1,8 @@
+{
+  "prompt_version": "booking-reader@v7",
+  "examples": [
+    "Please deliver 4 pallets to Unit 7, Acme Park, CV9 4ZX on Tuesday between 9 and 12.",
+    "Collect 1 roll cage from B5 7ZZ on Monday afternoon.",
+    "Court bundle for delivery to  DE1 9XX by 4pm Friday, signature required!"
+  ]
+}
