@@ -6,7 +6,9 @@ An AI system that works in a demo still has to be shown to work before it is rel
 
 **Who it is for:** people who have finished [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python) and [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models), courses 1 and 2 of the track, or who already work the way they teach, and who know the ideas of evals from [AI Agents and Evals](https://github.com/IcodeNet/icode-course-agents-evals). This course uses those and links back to them rather than teaching them again.
 
-**What you build:** the acme-logistics AI quality gate, the capstone. acme-logistics is an invented freight company; its booking reader turns a customer's delivery request into a booking, or hands it to a planner. By the end, every change to it, and to the other AI systems of the track's capstones, runs through one gate: versioned golden sets, a checked judge, a regression gate in GitHub Actions, traces and live scores in production, drift and cost alerts, and an eval spec the customer signs.
+**What you build:** the acme-logistics AI quality gate, the capstone. acme-logistics is an invented freight company; its booking reader turns a customer's delivery request into a booking, or hands it to a planner. By the end, every change to it, and to the other AI systems of the track's capstones, runs through one gate: versioned golden sets, a checked judge, a regression gate in GitHub Actions, traces and live scores in production, drift and cost alerts, and an eval spec the customer signs. It is the first version of [Logistics 5, icode-logistics-quality-gate](https://github.com/IcodeNet/icode-logistics-quality-gate) in iCode's logistics portfolio.
+
+**Why:** a customer cannot tell whether a change made its AI system worse until complaints arrive. At the end you can show an employer or a customer a gate, with numbers they agreed to, that stops a bad change before release.
 
 **Free and offline.** There is no account, no API key and no charge. In every test the system under test and the judge are played by recorded replies, so the tests run offline, give the same answer every time and cost nothing; traces go to OpenTelemetry's in-memory exporter, and CI never calls a provider or a tracing server. Trying a real model as a judge is optional: free with Ollama on your own computer, or with your own Anthropic or OpenAI key in a step marked **paid-optional**, read from the environment and never committed. Every customer, request, consignment and postcode is made up. `npm run setup` installs the packages the lessons use into the course's own Python environment, at the versions pinned in [`pyproject.toml`](pyproject.toml) and [`requirements.lock`](requirements.lock).
 
@@ -38,7 +40,7 @@ It is course 5 of the **forward deployed AI engineer** track. A forward deployed
 2. [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models): calling hosted models safely.
 3. [MCP servers and agent skills for customer systems](https://github.com/IcodeNet/icode-course-fde-agents).
 4. [Retrieval in the enterprise](https://github.com/IcodeNet/icode-course-fde-retrieval).
-5. **This course:** proving the system works before release, and watching it after. Its capstone builds the first version of the AI quality gate, a project in iCode's logistics portfolio.
+5. **This course:** proving the system works before release, and watching it after. Its capstone builds the first version of the AI quality gate, [icode-logistics-quality-gate](https://github.com/IcodeNet/icode-logistics-quality-gate), a project in iCode's logistics portfolio.
 6. [Data pipelines for AI](https://github.com/IcodeNet/icode-course-fde-data).
 7. [Ship it in the customer's environment](https://github.com/IcodeNet/icode-course-fde-ship).
 8. [The field engagement capstone](https://github.com/IcodeNet/icode-course-fde-capstone).

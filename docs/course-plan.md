@@ -171,7 +171,7 @@ Modules 1 to 6 measure and watch. This module writes down, with the customer, wh
 
 ### Module 8 · Capstone (advanced): the acme-logistics AI quality gate
 
-The first version of **Logistics 5, the AI quality gate**, from iCode's logistics portfolio: a continuous evaluation harness that runs logistics stress cases through the systems on every change, with strict regression thresholds on schema compliance, extraction accuracy and tool-call success, and a build that fails when accuracy drops below the baseline. It is applied first to this course's booking reader, then, through the same interface, to the capstones of courses 2 to 4: the acme-hotels guest message assistant (course 2), the depot and fleet coordinator (course 3, Logistics 2) and council paper search (course 4).
+The first version of **[Logistics 5, the AI quality gate](https://github.com/IcodeNet/icode-logistics-quality-gate)**, from iCode's logistics portfolio: a continuous evaluation harness that runs logistics stress cases through the systems on every change, with strict regression thresholds on schema compliance, extraction accuracy and tool-call success, and a build that fails when accuracy drops below the baseline. It is applied first to this course's booking reader, then, through the same interface, to the capstones of courses 2 to 4: the acme-hotels guest message assistant (course 2), the depot and fleet coordinator (course 3, Logistics 2) and council paper search (course 4).
 
 | Step | ID | Title | Goal | Planted bugs |
 |---|---|---|---|---|
@@ -280,7 +280,7 @@ The acme-logistics AI quality gate: versioned golden sets of at least 50 logisti
 
 ## Next
 
-- **[Course 6, Data pipelines for AI](https://github.com/IcodeNet/icode-course-fde-data),** moves customer data into these systems; its capstone, the freight invoice auditor (Logistics 6), is gated with this course's harness.
+- **[Course 6, Data pipelines for AI](https://github.com/IcodeNet/icode-course-fde-data),** moves customer data into these systems; its capstone, the freight invoice auditor ([Logistics 6](https://github.com/IcodeNet/icode-logistics-invoice-auditor)), is gated with this course's harness.
 - **[Course 7, Ship it in the customer's environment](https://github.com/IcodeNet/icode-course-fde-ship),** deploys the gate's CI job and the tracing next to the system, and adds cost alerts to the cloud bill.
 - **[Course 8, The field engagement capstone](https://github.com/IcodeNet/icode-course-fde-capstone),** writes success criteria as evals from the first meeting, with Module 7's eval spec.
 - **The Forward Deployed newsletter:** edition 3 (success criteria as evals) can link Modules 1 and 3, and edition 8 (pilot to production) Modules 4 to 6, once each is live and reviewed by its "needed by" date.
