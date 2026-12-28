@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "What evals cannot promise",
+  "description": "Find the limits of the evidence from the spec, the golden set's coverage and live traffic: slices with too few cases to show their bar, a bar of 1 that no number of cases shows, slices where the judge is not accepted, and kinds of request never seen; write them into the spec, and add every one, with the gate's own limit, to the customer's report.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement thin_limits, judge_limits, unseen_limits and customer_report in main.py, then run the tests."
+}
