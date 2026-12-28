@@ -313,6 +313,54 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-07-evals-as-contract",
+      "title": "Module 7 · Evals as the contract with the customer",
+      "exercises": [
+        {
+          "id": "eval-spec",
+          "title": "The eval spec",
+          "steps": [
+            "70"
+          ]
+        },
+        {
+          "id": "acceptance-run",
+          "title": "The acceptance run and its report",
+          "steps": [
+            "72"
+          ]
+        },
+        {
+          "id": "change-control",
+          "title": "Change control",
+          "steps": [
+            "74"
+          ]
+        },
+        {
+          "id": "quality-after-go-live",
+          "title": "Quality after go-live",
+          "steps": [
+            "76"
+          ]
+        },
+        {
+          "id": "what-evals-cannot-promise",
+          "title": "What evals cannot promise",
+          "steps": [
+            "78"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "79"
+          ]
+        }
+      ]
     }
   ]
 }
