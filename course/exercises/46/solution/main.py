@@ -11,7 +11,7 @@ domains end in .example, which is never a real domain. Run it with `python main.
 """
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 from opentelemetry.context import Context
 from opentelemetry.sdk.resources import Resource
@@ -49,17 +49,67 @@ PERSONAL = {
     gen_ai_attributes.GEN_AI_RETRIEVAL_QUERY_TEXT: "[text]",
     gen_ai_attributes.GEN_AI_RETRIEVAL_DOCUMENTS: "[text]",
 }
-# A UK mobile or landline number, with or without +44 and spaces: 07700 900123, +44 7700 900123, 0116 496 0123.
-PHONE = re.compile(r"(?:\+44\s?|\b0)\d(?:\s?\d){8,9}\b")
+# A UK phone number, mobile or landline, in the forms people write: an international prefix (+44, 0044 or 44, with an
+# optional (0)) or a 0, an area or mobile code of 2 to 4 digits, in optional brackets, then one to three groups of 2
+# to 4 digits. Between the parts, any run of spaces, dots, slashes or dashes (- or –): 07700 900123, 07700-900123,
+# 07700  900123, 07700 – 900123, 07700/900123, 07700.900.123, (07700) 900 123, 0770 0900 123, 024 7600 1234,
+# +44 (0)7700 900123, +44 (7700) 900123, 0044 7700 900123 and 447700900123. The code is written with no separator
+# after its 0, so a date such as 05.01.2027 09 or 05-01-2027 10-12 is not a number. uk_phone then checks the length.
+PHONE = re.compile(
+    r"(?<![\w+])(?:(?:\+|00)?44[\s./\u2013-]*(?:\(0\)[\s./\u2013-]*)?(?:\(\d{2,4}\)|\d{2,4})|\(0\d{2,4}\)|0\d{2,4})"
+    r"(?:[\s./\u2013-]*\d{2,4}){1,3}(?!\w)"
+)
 # An email address. The look-behind starts a match only at the start of a run of address characters, so a long run
 # with no "@" is read once, not once from every position.
 EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
 
 
+def uk_phone(found: str) -> tuple[str, int] | None:
+    """For a match of PHONE: the number in one normal form, 0 and then its national digits, and how many characters
+    of `found` the number takes; None when it is not a UK number. Given: nothing to write.
+
+    A UK number has 9 or 10 digits after its 0, or after its 44 and any (0). Digit groups at the end that make it too
+    long, such as a count of pallets written after the number, are left out of it.
+    """
+    prefix = re.match(r"\+?(?:00)?44", found)
+    runs = list(re.finditer(r"\d+", found))
+    for keep in range(len(runs), 0, -1):
+        digits = "".join(run.group() for run in runs[:keep])
+        if prefix:
+            national = digits[len(prefix.group().lstrip("+")) :].removeprefix("0")
+        else:
+            national = digits[1:]
+        if len(national) in (9, 10):
+            return "0" + national, runs[keep - 1].end()
+    return None
+
+
+def replace_phones(text: str, label: Callable[[str], str]) -> str:
+    """`text` with every UK phone number replaced by label(its normal form). Given: nothing to write.
+
+    It scans with explicit positions, not PHONE.sub: when uk_phone leaves the end of a match out, the scan goes on
+    from where the number ends, so a number written right after it, as in "07700 900123 / 024 7600 1234", is still
+    found. A match that is not a number is skipped by one character, so a number inside it is still found too.
+    """
+    pieces, position = [], 0
+    while (match := PHONE.search(text, position)) is not None:
+        found = uk_phone(match.group())
+        if found is None:
+            pieces.append(text[position : match.start() + 1])
+            position = match.start() + 1
+            continue
+        pieces.append(text[position : match.start()])
+        pieces.append(label(found[0]))
+        position = match.start() + found[1]
+    pieces.append(text[position:])
+    return "".join(pieces)
+
+
 def redact_value(text: str) -> str:
-    """The text with every phone number replaced by "[phone]" and every email address by "[email]". Emails first, so
-    the digits in an address are never read as a phone number."""
-    return PHONE.sub("[phone]", EMAIL.sub("[email]", text))
+    """The text with every UK phone number replaced by "[phone]" and every email address by "[email]". Emails first,
+    so the digits in an address are never read as a phone number. Replace the phone numbers with
+    replace_phones, which finds each UK number and passes on its normal form."""
+    return replace_phones(EMAIL.sub("[email]", text), lambda _: "[phone]")
 
 
 def redact_attributes(attributes: Mapping[str, AttributeValue] | None) -> dict[str, AttributeValue]:

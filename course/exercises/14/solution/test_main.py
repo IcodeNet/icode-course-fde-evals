@@ -20,9 +20,60 @@ def test_an_email_address_is_replaced():
     assert redact("Write to sam.okafor@example.com today.", [], {}) == "Write to [EMAIL-1] today."
 
 
-@pytest.mark.parametrize("number", ["07700 900123", "07700900123", "07700 900 123", "+44 7700 900123", "+447700900123"])
-def test_each_way_of_writing_a_mobile_number_is_replaced(number):
+@pytest.mark.parametrize(
+    "number",
+    [
+        "07700 900123",
+        "07700900123",
+        "07700 900 123",
+        "+44 7700 900123",
+        "+447700900123",
+        "07700-900123",
+        "07700.900.123",
+        "07700/900123",
+        "07700  900123",
+        "07700 \u2013 900123",
+        "(07700) 900 123",
+        "+44 (0)7700 900123",
+        "+44 (7700) 900123",
+        "0044 7700 900123",
+        "447700900123",
+        "0770 0900 123",
+        "077 00 900 123",
+    ],
+)
+def test_each_way_of_writing_a_mobile_number_is_replaced_by_one_placeholder(number):
+    seen: dict[str, str] = {}
+    assert redact(f"Call {number} please.", [], seen) == "Call [PHONE-1] please."
+    assert redact("or 07700 900123", [], seen) == "or [PHONE-1]"
+
+
+@pytest.mark.parametrize("number", ["024 7600 1234", "020 7946 0018", "(024) 7600 1234", "+44 24 7600 1234"])
+def test_a_landline_is_replaced(number):
     assert redact(f"Call {number} please.", [], {}) == "Call [PHONE-1] please."
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Deliver on 05.01.2027 09 to 12.",
+        "on 05-01-2027 10-12",
+        "on 01/02/2027 10:00",
+        "on 2027-01-18 09:00, REQ-2101",
+        "order 0123 456",
+    ],
+)
+def test_dates_times_and_references_are_kept(text):
+    assert redact(text, NAMES, {}) == text
+
+
+def test_a_count_after_the_number_is_kept():
+    assert redact("Call 07700 900123 12 pallets", [], {}) == "Call [PHONE-1] 12 pallets"
+
+
+def test_a_number_right_after_another_is_found():
+    text = "Call 07700 900123 / 024 7600 1234 or 07700-900123"
+    assert redact(text, [], {}) == "Call [PHONE-1] / [PHONE-2] or [PHONE-1]"
 
 
 def test_a_name_is_replaced_whatever_its_case():
@@ -30,7 +81,30 @@ def test_a_name_is_replaced_whatever_its_case():
 
 
 def test_a_name_inside_another_word_is_left_alone():
-    assert redact("Sam Okaforth called.", NAMES, {}) == "Sam Okaforth called."
+    # "Sam" is a part of Sam Okafor, so it is replaced; "Okaforth" is another word, so "Okafor" is not cut out of it.
+    assert redact("Sam Okaforth called.", NAMES, {}) == "[NAME-1] Okaforth called."
+    assert redact("Okaforth called.", NAMES, {}) == "Okaforth called."
+
+
+@pytest.mark.parametrize(
+    ("names", "text", "redacted"),
+    [
+        (NAMES, "Thanks, Dana. Ms Whitfield signs.", "Thanks, [NAME-1]. Ms [NAME-1] signs."),
+        (NAMES, "Dana  Whitfield, or Dana\nWhitfield", "[NAME-1], or [NAME-1]"),
+        (["Siobhan O'Neill-Murphy"], "Ms Murphy and Siobhan O'Neill", "Ms [NAME-1] and [NAME-1] [NAME-1]"),
+        (["Mary-Jane Smith"], "Mary Jane here", "[NAME-1] [NAME-1] here"),
+        (["Jo Li"], "Thanks, Jo", "Thanks, [NAME-1]"),
+    ],
+    ids=[
+        "first name and surname alone",
+        "two spaces and a line break",
+        "hyphenated surname",
+        "hyphenated first name",
+        "two-letter parts",
+    ],
+)
+def test_each_part_of_a_name_takes_its_full_names_placeholder(names, text, redacted):
+    assert redact(text, names, {}) == redacted
 
 
 def test_the_longest_name_is_matched_first():

@@ -113,14 +113,14 @@ PLANTED = [
     (
         "14",
         "+44 and 07 numbers get two placeholders",
-        'return placeholder("PHONE", "0" + digits[2:] if digits.startswith("44") else digits)',
-        'return placeholder("PHONE", digits)',
+        '            return "0" + national, runs[keep - 1].end()\n',
+        "            return digits, runs[keep - 1].end()\n",
     ),
     (
         "14",
         "a name is matched inside another word",
-        'pattern = re.compile(rf"\\b{re.escape(name)}\\b", re.IGNORECASE)',
-        "pattern = re.compile(re.escape(name), re.IGNORECASE)",
+        'found = re.compile(rf"\\b{pattern}\\b", re.IGNORECASE)',
+        "found = re.compile(pattern, re.IGNORECASE)",
     ),
     (
         "14",
@@ -131,8 +131,8 @@ PLANTED = [
     (
         "14",
         "names are matched shortest first",
-        "    for name in sorted(names, key=len, reverse=True):\n",
-        "    for name in sorted(names, key=len):\n",
+        "for name in sorted(names, key=len, reverse=True)]",
+        "for name in sorted(names, key=len)]",
     ),
     ("14", "copies are kept", "        if key in keys:\n            continue\n", ""),
     (
@@ -678,8 +678,8 @@ PLANTED = [
     (
         "46",
         "phone numbers are matched before email addresses",
-        '    return PHONE.sub("[phone]", EMAIL.sub("[email]", text))\n',
-        '    return EMAIL.sub("[email]", PHONE.sub("[phone]", text))\n',
+        '    return replace_phones(EMAIL.sub("[email]", text), lambda _: "[phone]")\n',
+        '    return EMAIL.sub("[email]", replace_phones(text, lambda _: "[phone]"))\n',
     ),
     (
         "46",
@@ -859,6 +859,100 @@ PLANTED = [
         "the OpenAI conventions' names are called home-made",
         "        elif name not in GENERAL_NAMES | PROVIDER_NAMES and not name.startswith(OWN):\n",
         "        elif name not in GENERAL_NAMES and not name.startswith(OWN):\n",
+    ),
+    (
+        "14",
+        "only full names are replaced",
+        "    for pattern, name in whole + [(re.escape(part), name) for part, name in parts]:\n",
+        "    for pattern, name in whole:\n",
+    ),
+    (
+        "14",
+        "a name is split on spaces only",
+        'return [part for part in re.split(r"[\\s-]+", name) if part]',
+        'return [part for part in re.split(r"\\s+", name) if part]',
+    ),
+    ("14", "a two-letter part of a name is kept", "if len(part) >= 2)", "if len(part) >= 3)"),
+    (
+        "14",
+        "a part gets a placeholder of its own",
+        'placeholder("NAME", " ".join(name.lower().split()))',
+        'placeholder("NAME", pattern.lower())',
+    ),
+    ("14", "landlines are not caught", "|\\(0\\d{2,4}\\)|0\\d{2,4})", "|\\(0\\d{2,4}\\)|07\\d{3})"),
+    (
+        "14",
+        "a run of separators between the groups is not allowed",
+        "(?:[\\s./\\u2013-]*\\d{2,4}){1,3}",
+        "(?:[\\s./\\u2013-]?\\d{2,4}){1,3}",
+    ),
+    ("14", "a date is taken for a phone number", "|\\(0\\d{2,4}\\)|0\\d{2,4})", "|\\(0\\d{2,4}\\)|0[\\d.-]{2,5})"),
+    (
+        "14",
+        "the 0044 prefix is not read as +44",
+        'prefix = re.match(r"\\+?(?:00)?44", found)',
+        'prefix = re.match(r"\\+?44", found)',
+    ),
+    (
+        "14",
+        "a count after the number is taken as part of it",
+        "    for keep in range(len(runs), 0, -1):\n",
+        "    for keep in range(len(runs), len(runs) - 1, -1):\n",
+    ),
+    ("46", "landlines are not caught", "|\\(0\\d{2,4}\\)|0\\d{2,4})", "|\\(0\\d{2,4}\\)|07\\d{3})"),
+    (
+        "46",
+        "a run of separators between the groups is not allowed",
+        "(?:[\\s./\\u2013-]*\\d{2,4}){1,3}",
+        "(?:[\\s./\\u2013-]?\\d{2,4}){1,3}",
+    ),
+    ("46", "a date is taken for a phone number", "|\\(0\\d{2,4}\\)|0\\d{2,4})", "|\\(0\\d{2,4}\\)|0[\\d.-]{2,5})"),
+    (
+        "46",
+        "the 0044 prefix is not read as +44",
+        'prefix = re.match(r"\\+?(?:00)?44", found)',
+        'prefix = re.match(r"\\+?44", found)',
+    ),
+    (
+        "46",
+        "a count after the number is taken as part of it",
+        "    for keep in range(len(runs), 0, -1):\n",
+        "    for keep in range(len(runs), len(runs) - 1, -1):\n",
+    ),
+    ("48", "the given redaction keeps landlines", "|\\(0\\d{2,4}\\)|0\\d{2,4})", "|\\(0\\d{2,4}\\)|07\\d{3})"),
+    (
+        "14",
+        "the scan resumes after the whole match, not where the number ends",
+        "        pieces.append(label(found[0]))\n        position = match.start() + found[1]\n",
+        "        pieces.append(label(found[0]) + match.group()[found[1] :])\n        position = match.end()\n",
+    ),
+    (
+        "14",
+        "a match that is not a number is replaced anyway",
+        "            pieces.append(text[position : match.start() + 1])\n"
+        "            position = match.start() + 1\n"
+        "            continue\n",
+        "            found = (match.group(), len(match.group()))\n",
+    ),
+    (
+        "46",
+        "the scan resumes after the whole match, not where the number ends",
+        "        pieces.append(label(found[0]))\n        position = match.start() + found[1]\n",
+        "        pieces.append(label(found[0]) + match.group()[found[1] :])\n        position = match.end()\n",
+    ),
+    (
+        "46",
+        "a match that is not a number is replaced anyway",
+        "            pieces.append(text[position : match.start() + 1])\n"
+        "            position = match.start() + 1\n"
+        "            continue\n",
+        "            found = (match.group(), len(match.group()))\n",
+    ),
+    (
+        "48",
+        "the given redaction resumes after the whole match",
+        "        pieces.append(label(found[0]))\n        position = match.start() + found[1]\n",
+        "        pieces.append(label(found[0]) + match.group()[found[1] :])\n        position = match.end()\n",
     ),
 ]
 

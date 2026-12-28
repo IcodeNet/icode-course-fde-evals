@@ -29,9 +29,53 @@ def everything(span):
 # redact_value
 
 
-@pytest.mark.parametrize("number", ["07700 900123", "07700900123", "+44 7700 900123", "+447700900123", "0116 496 0123"])
+@pytest.mark.parametrize(
+    "number",
+    [
+        "07700 900123",
+        "07700900123",
+        "+44 7700 900123",
+        "+447700900123",
+        "0116 496 0123",
+        "07700-900123",
+        "07700.900.123",
+        "07700/900123",
+        "07700  900123",
+        "07700 \u2013 900123",
+        "(07700) 900 123",
+        "+44 (0)7700 900123",
+        "+44 (7700) 900123",
+        "0044 7700 900123",
+        "447700900123",
+        "0770 0900 123",
+        "024 7600 1234",
+        "(024) 7600 1234",
+    ],
+)
 def test_phone_numbers_are_replaced_however_they_are_written(number):
     assert redact_value(f"call {number} today") == "call [phone] today"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "deliver on 05.01.2027 09 to 12",
+        "on 05-01-2027 10-12",
+        "on 01/02/2027 10:00",
+        "at 2027-01-18 09:00, 0.001 USD",
+        "order 0123 456",
+    ],
+)
+def test_dates_times_and_amounts_are_kept(text):
+    assert redact_value(text) == text
+
+
+def test_a_count_written_after_a_number_is_kept():
+    assert redact_value("call 07700 900123 12 pallets") == "call [phone] 12 pallets"
+
+
+def test_a_number_right_after_another_is_found():
+    assert redact_value("call 07700 900123 / 024 7600 1234") == "call [phone] / [phone]"
 
 
 def test_email_addresses_are_replaced():
