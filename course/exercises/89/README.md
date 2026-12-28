@@ -68,7 +68,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 ### 8.9 · Acceptance and handover
 
 - **The problem.** The supplier leaves, and a handover note that disagrees with the spec hands the customer's team a gate that checks something nobody signed.
-- **Our approach.** Each criterion met, not met or not shown by Wilson's interval, and never while notes wait for a planner; a report with a sign-off per customer owner; and every fact the handover note repeats checked against the spec and the run.
+- **Our approach.** Each criterion met, not met or not shown by Wilson's interval, and never while notes wait for a planner; a "never" criterion met only when every case was measured and passed, with no output that failed its schema; a report with a sign-off per customer owner; and every fact the handover note repeats checked against the spec and the run.
 - **In production?** Yes, as the last deliverable of the engagement, with the open items as the customer's next decisions.
 
 ## Check questions
@@ -114,7 +114,7 @@ explanation: >-
 ## Further reading
 
 - [The acme-logistics AI quality gate, Logistics 5](https://github.com/IcodeNet/icode-logistics-quality-gate), the portfolio project this capstone is the first version of
-- [Course 2, Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models), whose capstone, the acme-hotels guest message assistant, step 8.8 gates
+- [Course 2, Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models), whose capstone, the acme-hotels guest message assistant, step 8.8 gates, and its portfolio repository, [icode-hotel-guest-assistant](https://github.com/IcodeNet/icode-hotel-guest-assistant)
 - [Course 3, MCP servers and agent skills for customer systems](https://github.com/IcodeNet/icode-course-fde-agents) and its portfolio repository, [icode-logistics-depot-coordinator](https://github.com/IcodeNet/icode-logistics-depot-coordinator)
 - [Course 4, Retrieval in the enterprise](https://github.com/IcodeNet/icode-course-fde-retrieval) and its portfolio repository, [icode-council-policy-search](https://github.com/IcodeNet/icode-council-policy-search)
 - [Google SRE workbook: alerting on SLOs](https://sre.google/workbook/alerting-on-slos/), the two-window burn rate of step 8.7

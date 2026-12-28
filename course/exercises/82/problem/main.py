@@ -154,8 +154,10 @@ class BookingReader:
         - When `schema_valid` is False, or the outcome is not one of `outcomes`, return only {"schema": False}: the
           output cannot be read, so it is a schema failure and never a wrong answer.
         - Otherwise "schema" is True, "routing" is whether the outcome is the expected one, "never_book" is whether
-          the outcome is not "booked", and "tool_calls" is whether the calls equal the expected tools, by name and
-          arguments, in order, after normalise_postcode on any "postcode" argument on both sides.
+          the outcome is not "booked" and no tool call is "create_booking" (a hand-over that still called
+          create_booking booked the request, whatever its label says), and "tool_calls" is whether the calls equal
+          the expected tools, by name and arguments, in order, after normalise_postcode on any "postcode" argument on
+          both sides.
         - "extraction" only when the expected outcome is "booked": normalise_postcode of the output's postcode is
           the expected postcode, and both window ends, read with `moment`, are the expected ones. A window written
           "2027-03-01T08:00:00+00:00" is the same time as "2027-03-01T08:00:00Z".

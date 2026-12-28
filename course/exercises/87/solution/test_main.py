@@ -69,13 +69,13 @@ def test_recall_and_reciprocal_rank_are_numbers_from_the_ranking():
         "no_leak": True,
         "fresh": True,
         "recall_at_5": 1.0,
-        "mrr": 1.0,
+        "reciprocal_rank": 1.0,
     }
     found = adapter.metrics(*pair(COUNCIL, "CS-04"))
-    assert (found["recall_at_5"], found["mrr"]) == (pytest.approx(2 / 3), 0.5)
+    assert (found["recall_at_5"], found["reciprocal_rank"]) == (pytest.approx(2 / 3), 0.5)
     case, output = pair(COUNCIL, "CS-02")
     missed = adapter.metrics(case, output.model_copy(update={"fields": {"ranked": ["doc-030"]}}))
-    assert (missed["recall_at_5"], missed["mrr"]) == (0.0, 0.0)
+    assert (missed["recall_at_5"], missed["reciprocal_rank"]) == (0.0, 0.0)
 
 
 def test_a_leak_or_a_stale_passage_fails_and_a_refusal_has_no_ranking_metrics():
@@ -127,6 +127,9 @@ def test_a_suite_with_an_output_of_another_commit_or_system_is_refused():
         ValueError, match="DC-01: an output of depot-coordinator 77aa001, not depot-coordinator 3d90b1f"
     ):
         gate_suites([DEPOT.model_copy(update={"outputs": [late, *DEPOT.outputs[1:]]})], ADAPTERS)
+    twice = DEPOT.model_copy(update={"outputs": [*DEPOT.outputs, DEPOT.outputs[0]]})
+    with pytest.raises(ValueError, match="DC-01: a second output"):
+        gate_suites([twice], ADAPTERS)
     with pytest.raises(ValueError, match="depot-coordinator is gated twice"):
         gate_suites([DEPOT, DEPOT], ADAPTERS)
 

@@ -98,6 +98,17 @@ def test_more_fixes_than_regressions_passes():
     )
 
 
+def test_as_many_fixes_as_regressions_passes():
+    even = run(**{"LS-001": "failed", "LS-012": "passed"})
+    decision = gate(MAIN, even, NEVER, [])
+    assert (decision.result, decision.reasons) == ("pass", ["1 regression and 1 fix"])
+
+
+def test_a_quarantined_case_missing_from_the_candidate_does_not_block():
+    candidate = {name: result for name, result in MAIN.items() if name != "LS-090"}
+    assert gate(MAIN, candidate, NEVER, ENTRIES[:1]).result == "pass"
+
+
 def test_a_valid_entry_sets_its_case_aside_in_both_runs_and_a_never_case_is_never_set_aside():
     candidate = run(**{"LS-090": "failed", "LS-067": "failed"})
     decision = gate(run(**{"LS-090": "passed"}), candidate, NEVER, ENTRIES)

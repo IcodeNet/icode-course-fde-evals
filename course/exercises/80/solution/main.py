@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 HERE = Path(__file__).parent
 # z for a 95% interval, as in step 1.5.
-Z95 = 1.959963984540054
+Z95 = 1.96
 # The metrics the gate measures on a recorded output (step 8.3), and the judge's mark on a hand-over note (step 8.4).
 METRICS = {
     "schema": "the system's output passes its own schema",

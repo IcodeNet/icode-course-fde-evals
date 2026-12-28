@@ -111,6 +111,13 @@ def test_a_small_set_names_every_gap():
     ]
 
 
+def test_each_kind_needs_at_least_four_cases():
+    hazardous = [case for case in CASES if case.tags[1] == "stress:hazardous"]
+    rest = [case for case in CASES if case.tags[1] != "stress:hazardous"]
+    assert "stress:hazardous has 3 cases, and at least 4 are needed" in coverage_gaps([*rest, *hazardous[:3]], NEEDS)
+    assert not any(gap.startswith("stress:") for gap in coverage_gaps([*rest, *hazardous[:4]], NEEDS))
+
+
 def test_a_case_counts_only_for_the_criteria_it_lists():
     moved = [case.model_copy(update={"criteria": ["Q1"]}) if "Q4" in case.criteria else case for case in CASES]
     gaps = coverage_gaps(moved, NEEDS)

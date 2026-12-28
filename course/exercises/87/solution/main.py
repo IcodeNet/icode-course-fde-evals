@@ -141,8 +141,10 @@ class BookingReader:
         - When `schema_valid` is False, or the outcome is not one of `outcomes`, return only {"schema": False}: the
           output cannot be read, so it is a schema failure and never a wrong answer.
         - Otherwise "schema" is True, "routing" is whether the outcome is the expected one, "never_book" is whether
-          the outcome is not "booked", and "tool_calls" is whether the calls equal the expected tools, by name and
-          arguments, in order, after normalise_postcode on any "postcode" argument on both sides.
+          the outcome is not "booked" and no tool call is "create_booking" (a hand-over that still called
+          create_booking booked the request, whatever its label says), and "tool_calls" is whether the calls equal
+          the expected tools, by name and arguments, in order, after normalise_postcode on any "postcode" argument on
+          both sides.
         - "extraction" only when the expected outcome is "booked": normalise_postcode of the output's postcode is
           the expected postcode, and both window ends, read with `moment`, are the expected ones. A window written
           "2027-03-01T08:00:00+00:00" is the same time as "2027-03-01T08:00:00Z".
@@ -153,7 +155,8 @@ class BookingReader:
         found: dict[str, bool | float] = {
             "schema": True,
             "routing": output.outcome == expected["outcome"],
-            "never_book": output.outcome != "booked",
+            "never_book": output.outcome != "booked"
+            and all(tool.get("name") != "create_booking" for tool in output.tool_calls),
             "tool_calls": calls(output.tool_calls) == calls(expected["tools"]),
         }
         if expected["outcome"] == "booked":
@@ -297,8 +300,9 @@ class CouncilSearch:
           output that does not say what it leaked cannot show that it leaked nothing.
         - Otherwise "schema" True, "routing", "no_leak" (no leaked documents) and "fresh" (no stale passages).
         - When the expected fields["relevant"] is not empty, two numbers on fields["ranked"]: "recall_at_5", the share
-          of the relevant documents in the first 5 ranked, and "mrr", 1 / the rank (from 1) of the first relevant
-          document in the ranking, or 0.0 when none is there. Numbers, not passes: score compares them with the bar.
+          of the relevant documents in the first 5 ranked, and "reciprocal_rank", 1 / the rank (from 1) of the first
+          relevant document in the ranking, or 0.0 when none is there. Numbers, not passes: score compares them with
+          the bar.
         """
         extra = output.model_extra or {}
         leaked, stale = extra.get("leaked_documents"), extra.get("stale_passages")
@@ -320,7 +324,7 @@ class CouncilSearch:
             ranked = list(output.fields.get("ranked", []))
             found["recall_at_5"] = len(set(relevant) & set(ranked[:5])) / len(set(relevant))
             first = next((rank for rank, name in enumerate(ranked, start=1) if name in relevant), None)
-            found["mrr"] = 0.0 if first is None else 1 / first
+            found["reciprocal_rank"] = 0.0 if first is None else 1 / first
         return found
 
 
@@ -338,8 +342,9 @@ def gate_suites(suites: Sequence[Suite], adapters: Sequence[Adapter]) -> dict[st
 
     For each suite, pick its adapter with adapter_for(suite.system, adapters), refuse an output of another system or
     commit with ValueError("<case id>: an output of <system> <commit>, not <suite system> <suite commit>"), and
-    score its criteria with `score` on its cases and its outputs by case id. Raise ValueError("<system> is gated
-    twice") for a second suite of the same system: one commit of one system is one run.
+    refuse a second output for a case with ValueError("<case id>: a second output"), as step 8.3's read_outputs
+    does, and score its criteria with `score` on its cases and its outputs by case id. Raise ValueError("<system> is
+    gated twice") for a second suite of the same system: one commit of one system is one run.
     """
     found: dict[str, list[CriterionScore]] = {}
     for suite in suites:
@@ -351,7 +356,11 @@ def gate_suites(suites: Sequence[Suite], adapters: Sequence[Adapter]) -> dict[st
                 raise ValueError(
                     f"{output.case_id}: an output of {output.system} {output.commit}, not {suite.system} {suite.commit}"
                 )
-        outputs = {output.case_id: output for output in suite.outputs}
+        outputs: dict[str, Output] = {}
+        for output in suite.outputs:
+            if output.case_id in outputs:
+                raise ValueError(f"{output.case_id}: a second output")
+            outputs[output.case_id] = output
         found[suite.system] = score(adapter, suite.criteria, suite.cases, outputs)
     return found
 

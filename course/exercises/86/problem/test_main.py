@@ -44,20 +44,22 @@ def test_a_slice_is_worse_only_when_its_whole_interval_is_below_its_baseline():
         ("channel:email", "normal"),
         ("channel:portal", "normal"),
         ("channel:whatsapp", "worse"),
-        ("channel:phone", "too few to tell"),
+        ("channel:phone", "no baseline"),
     ]
     assert rows[2].high < 0.93 and rows[1].low < 0.96 <= rows[1].high
 
 
 def test_no_slice_below_its_minimum_count_is_ever_called_worse():
-    assert slice_status("channel:phone", 40, 60).status == "too few to tell"
-    assert slice_status("channel:phone", 0, 99).status == "too few to tell"
-    assert slice_status("channel:phone", 66, 100).status == "worse"
+    assert slice_status("channel:whatsapp", 40, 60).status == "too few to tell"
+    assert slice_status("channel:whatsapp", 0, 99).status == "too few to tell"
+    assert slice_status("channel:whatsapp", 66, 100).status == "worse"
 
 
 def test_a_slice_with_no_baseline_is_shown_and_never_judged():
     row = slice_status("channel:fax", 1, 500)
     assert (row.status, row.baseline, row.rate) == ("no baseline", None, 0.002)
+    phone = slice_status("channel:phone", 40, 60)
+    assert (phone.status, phone.baseline) == ("no baseline", None)
 
 
 def test_a_slice_with_no_scored_requests_is_an_error():
@@ -84,6 +86,8 @@ def test_one_busy_day_alone_does_not_fire_the_cost_alert():
     assert (cost.burn_7d, cost.burn_1d, cost.alert) == (1.071, 3.0, False)
     assert cost_status(days("6", "6", "6", "6", "6", "6", "5.9")).alert is False
     assert cost_status(days("6", "6", "6", "6", "6", "6", "6")).alert is True
+    nearly = cost_status(days("6", "6", "6", "6", "6", "6", "5.9984"))
+    assert (nearly.burn_7d, nearly.burn_1d, nearly.alert) == (1.5, 1.5, False)
 
 
 def test_cost_reads_only_the_last_seven_days_and_needs_seven():

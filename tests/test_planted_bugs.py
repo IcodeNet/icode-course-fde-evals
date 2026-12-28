@@ -2484,8 +2484,8 @@ PLANTED = [
     (
         "86",
         "one busy day alone fires the cost alert",
-        "        alert=burn_7d >= BURN and burn_1d >= BURN,\n",
-        "        alert=burn_7d >= BURN or burn_1d >= BURN,\n",
+        "        alert=exact_7d >= threshold and exact_1d >= threshold,\n",
+        "        alert=exact_7d >= threshold or exact_1d >= threshold,\n",
     ),
     (
         "86",
@@ -2496,8 +2496,8 @@ PLANTED = [
     (
         "86",
         "a burn rate exactly at the threshold does not fire",
-        "        alert=burn_7d >= BURN and burn_1d >= BURN,\n",
-        "        alert=burn_7d > BURN and burn_1d > BURN,\n",
+        "        alert=exact_7d >= threshold and exact_1d >= threshold,\n",
+        "        alert=exact_7d > threshold and exact_1d > threshold,\n",
     ),
     (
         "86",
@@ -2588,7 +2588,8 @@ PLANTED = [
     (
         "88",
         "the note's judge is checked by its model only",
-        "    if (note.judge.model, note.judge.accepted_slices) != (spec.judge.model, spec.judge.accepted_slices):\n",
+        "    if note.judge.model != spec.judge.model or set(note.judge.accepted_slices)"
+        " != set(spec.judge.accepted_slices):\n",
         "    if note.judge.model != spec.judge.model:\n",
     ),
     (
@@ -2614,6 +2615,96 @@ PLANTED = [
         "a report is written for another spec version",
         "    if (run.spec, run.spec_version) != (spec.id, spec.version):\n",
         "    if run.spec != spec.id:\n",
+    ),
+    (
+        "86",
+        "the cost alert compares the rounded burn rates, so 1.4996 fires",
+        "        alert=exact_7d >= threshold and exact_1d >= threshold,\n",
+        "        alert=round(exact_7d, 3) >= threshold and round(exact_1d, 3) >= threshold,\n",
+    ),
+    (
+        "86",
+        "a new slice is given a baseline",
+        'BASELINES = {"channel:email": 0.97, "channel:portal": 0.96, "channel:whatsapp": 0.93}\n',
+        'BASELINES = {"channel:email": 0.97, "channel:portal": 0.96, "channel:whatsapp": 0.93, "channel:phone": 0.9}\n',
+    ),
+    (
+        "82",
+        "a hand-over that still calls create_booking passes the never rule",
+        '            and all(tool.get("name") != "create_booking" for tool in output.tool_calls),\n',
+        "            and True,\n",
+    ),
+    (
+        "81",
+        "a kind with 3 cases is enough",
+        "        if count < MIN_PER_KIND:\n",
+        "        if count < MIN_PER_KIND - 1:\n",
+    ),
+    (
+        "83",
+        "on an accepted slice a planner's label comes before the judge's verdict",
+        '        if name in accepted_on and verdict in ("pass", "fail"):\n',
+        '        if name in accepted_on and verdict in ("pass", "fail") and label is None:\n',
+    ),
+    (
+        "84",
+        "as many regressions as fixes is inconclusive",
+        "    if r > f:\n",
+        "    if r >= f and r > 0:\n",
+    ),
+    (
+        "84",
+        "the missing results are worked out before the quarantine",
+        "    missing = sorted(set(base) - set(head))\n",
+        "    missing = sorted(set(baseline) - set(candidate))\n",
+    ),
+    (
+        "87",
+        "a second output for a case replaces the first",
+        "            if output.case_id in outputs:\n",
+        "            if False:\n",
+    ),
+    (
+        "88",
+        "a never criterion is met with an output that failed its own schema",
+        "        if counts.schema_failures > 0:\n",
+        "        if False:\n",
+    ),
+    (
+        "88",
+        "a never criterion is met on no measured case",
+        "        if measured == 0:\n",
+        "        if False:\n",
+    ),
+    (
+        "88",
+        "a run on another spec with the same version gets a report",
+        "    if (run.spec, run.spec_version) != (spec.id, spec.version):\n",
+        "    if run.spec_version != spec.version:\n",
+    ),
+    (
+        "88",
+        "an alert to a signatory is refused",
+        "    people = {spec.signatories.customer, spec.signatories.supplier}\n",
+        "    people: set[str] = set()\n",
+    ),
+    (
+        "88",
+        "the judge's slices in another order are out of step",
+        "set(note.judge.accepted_slices) != set(spec.judge.accepted_slices):",
+        "note.judge.accepted_slices != spec.judge.accepted_slices:",
+    ),
+    (
+        "88",
+        "a note for another system is accepted",
+        "    if note.system != spec.system:\n",
+        "    if False:\n",
+    ),
+    (
+        "88",
+        "a criterion with no result in the run is skipped without a word",
+        '            problems.append(f"{criterion.id}: the run has no result to compare with the note\'s")\n',
+        "            pass\n",
     ),
 ]
 

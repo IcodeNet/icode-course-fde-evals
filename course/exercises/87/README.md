@@ -10,7 +10,7 @@
 **Why:** the portfolio entry for [the AI quality gate](https://github.com/IcodeNet/icode-logistics-quality-gate) describes one harness for the systems of the logistics portfolio and beyond. If each new system needs a copy of the gate, the copies drift. If each one needs only an adapter, the rules about missing outputs, schema failures and bars stay the same for every system.
 
 Step 8.3 split the gate into what every system shares (`score`) and what only one system knows (an adapter). This step tests that split on three systems whose outputs mean quite different things. They come from the other capstones of the forward deployed track:
-- the acme-hotels guest message assistant of [course 2, Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models);
+- the acme-hotels guest message assistant of [course 2, Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models), whose portfolio repository is [icode-hotel-guest-assistant](https://github.com/IcodeNet/icode-hotel-guest-assistant);
 - the depot and fleet coordinator of [course 3, MCP servers and agent skills for customer systems](https://github.com/IcodeNet/icode-course-fde-agents), whose portfolio repository is [icode-logistics-depot-coordinator](https://github.com/IcodeNet/icode-logistics-depot-coordinator);
 - the council paper search of [course 4, Retrieval in the enterprise](https://github.com/IcodeNet/icode-course-fde-retrieval), whose portfolio repository is [icode-council-policy-search](https://github.com/IcodeNet/icode-council-policy-search).
 
@@ -24,11 +24,11 @@ Step 8.3 split the gate into what every system shares (`score`) and what only on
 
 **The council search.** It answers from the council's papers, ranked, or refuses when the asker may not see them. Its outputs also record `leaked_documents` and `stale_passages`, as the interface allows for retrieval systems. Its adapter gives `no_leak` and `fresh`, and on a case with relevant documents it gives two numbers:
 - `recall_at_5`, the share of the relevant documents among the first five results;
-- `mrr`, the reciprocal rank of the first relevant document: 1 when it comes first, 0.5 when it comes second, 0 when it never comes.
+- `reciprocal_rank`, one over the position of the first relevant document: 1 when it comes first, 0.5 when it comes second, 0 when it never comes. This is one case's number. The mean reciprocal rank (MRR) that search teams report is the average of it over all the cases; S3 is not that average, but the share of cases whose reciprocal rank is at least 0.5.
 
-They are numbers, not passes, and `score` compares each with its criterion's bar, a pass when it is at least the bar. CS-04's first relevant document is second, so `mrr` is 0.5, exactly S3's bar, and it passes. An output that does not record what it leaked is a schema failure, because it cannot show that it leaked nothing. CS-03 answers a question about a draft budget that the public may not see, and leaks `doc-900`, so it fails S4, whose bar is 1.
+They are numbers, not passes, and `score` compares each with its criterion's bar, a pass when it is at least the bar. CS-04's first relevant document is second, so its `reciprocal_rank` is 0.5, exactly S3's bar, and it passes. An output that does not record what it leaked is a schema failure, because it cannot show that it leaked nothing. CS-03 answers a question about a draft budget that the public may not see, and leaks `doc-900`, so it fails S4, whose bar is 1. An output that fails its schema is left out of S4 and counted in `schema_failures`, as in step 8.3. This step only counts: step 8.9's rule is what keeps such a criterion from being called met, because a bar of 1 is never met while any of its outputs failed their schema.
 
-**The right adapter, or none.** `adapter_for` finds the adapter whose name is the suite's system. When there is none, it refuses. The mistake this step guards against is an adapter that reads another system's cases with the booking reader's metrics, for example a default to the first adapter in the list. The depot coordinator's outputs have outcomes and tool calls too, and the booking reader's adapter would score them without an error: an outcome such as `proposed` would count as a schema failure, every case would look broken, and the numbers would mean nothing. `gate_suites` also refuses an output of another commit or system, and a system gated twice, and `score` refuses a case of another system, as in step 8.3.
+**The right adapter, or none.** `adapter_for` finds the adapter whose name is the suite's system. When there is none, it refuses. The mistake this step guards against is an adapter that reads another system's cases with the booking reader's metrics, for example a default to the first adapter in the list. The depot coordinator's outputs have outcomes and tool calls too, and the booking reader's adapter would score them without an error: an outcome such as `proposed` would count as a schema failure, every case would look broken, and the numbers would mean nothing. `gate_suites` also refuses an output of another commit or system, a second output for a case, and a system gated twice, and `score` refuses a case of another system, as in step 8.3.
 
 ## Check questions
 
@@ -59,7 +59,7 @@ explanation: >-
 ```
 
 ```question
-id: mrr-bar
+id: rank-bar
 prompt: CS-04's first relevant document comes second, so its reciprocal rank is 0.5, and S3's bar is 0.5. Does it pass?
 options:
   - Yes, because a number meets its bar when it is at least the bar

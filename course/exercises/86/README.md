@@ -22,7 +22,7 @@ Module 6 built each check on its own: input drift ([step 6.1](https://github.com
 
 **The mix.** `mix_status` works out step 6.1's population stability index (`psi`, given) of the week's mix against last month's, and its rule of thumb: little shift below 0.10, significant shift above 0.25. A week with fewer than 1,000 requests gets no index, because its shares move by chance. A slice with requests this week and none last month is named as new, whatever the index says, because a new kind of request is something no golden case has tried. This week the index is 0.0869, a little shift, and the phone channel is new, with 60 requests.
 
-**The slices.** `slice_status` decides each slice by step 6.2's rule: "worse" only when the whole 95% Wilson interval is below the slice's agreed baseline. WhatsApp passes 760 of 900 (84.4%), and its interval reaches up only to 86.7%, below its baseline of 93%: worse. Portal passes exactly 96.0%, at its baseline, and its interval reaches above it: normal. The phone channel passes 40 of 60, and its interval ends at 77.3%, below its baseline of 90%. It is still not called worse, because it has fewer than 100 scored requests. A handful of requests is often one customer's template sent a few times, and with many slices, some small slice would cross the line by chance most weeks. The mistake this step guards against is an alert on a slice below its minimum count. The slice is shown on the dashboard as "too few to tell" and never alerts. A slice with no agreed baseline is shown as "no baseline", and nobody can call it worse until the planners agree one.
+**The slices.** `slice_status` decides each slice by step 6.2's rule: "worse" only when the whole 95% Wilson interval is below the slice's agreed baseline. WhatsApp passes 760 of 900 (84.4%), and its interval reaches up only to 86.7%, below its baseline of 93%: worse. Portal passes exactly 96.0%, at its baseline, and its interval reaches above it: normal. A slice with fewer than 100 scored requests is never called worse, however low its interval: if WhatsApp had passed 40 of 60, its interval would end at 77.3%, below its baseline of 93%, and it would still be "too few to tell". A handful of requests is often one customer's template sent a few times, and with many slices, some small slice would cross the line by chance most weeks. The mistake this step guards against is an alert on a slice below its minimum count. Such a slice is shown on the dashboard as "too few to tell" and never alerts. A slice with no agreed baseline is shown as "no baseline", and nobody can call it worse until the planners agree one. The phone channel is that case this week: it is new, so it had no weeks after go-live to give it a baseline, and its 40 of 60 (66.7%) are shown with the new-slice alert, as the handover note of step 8.9 says.
 
 **The cost.** The budget is 120 credits for 30 days, 4 a day. `cost_status` gives two burn rates: the last 7 days' average spend against 4 a day, and the last day's spend against 4. A burn rate of 1 spends the budget exactly over its period. The alert fires when both are at least 1.5. This is step 6.4's two-window idea on daily totals, from the [Google SRE workbook's chapter on alerting on SLOs](https://sre.google/workbook/alerting-on-slos/): the long window says the spending is real, and the short one says it is still going on. This week, from Wednesday, the reader retries the partner's rate-limited bookings, and each day costs about 9 credits. The 7-day burn rate is 1.885 and the last day's 2.328, so the alert fires. One busy day after a quiet week does not fire it, because the 7-day rate stays low.
 
@@ -31,13 +31,13 @@ Module 6 built each check on its own: input drift ([step 6.1](https://github.com
 ## Check questions
 
 ```question
-id: phone-small
-prompt: The phone channel passes 40 of 60 requests this week, and its whole interval is below its baseline of 90%. Why is there no quality alert for it?
+id: small-slice
+prompt: Suppose WhatsApp had passed 40 of only 60 scored requests this week, so its whole interval was below its baseline of 93%. Why would there be no quality alert for it?
 options:
-  - Because it has fewer than 100 scored requests, the minimum agreed for calling a slice worse; it is shown as too few to tell, and the new-slice alert already names it
+  - Because it would have fewer than 100 scored requests, the minimum agreed for calling a slice worse; it would be shown as too few to tell
   - Because 66.7% is good enough
-  - Because the phone channel has no owner
-answer: Because it has fewer than 100 scored requests, the minimum agreed for calling a slice worse; it is shown as too few to tell, and the new-slice alert already names it
+  - Because WhatsApp has no owner
+answer: Because it would have fewer than 100 scored requests, the minimum agreed for calling a slice worse; it would be shown as too few to tell
 explanation: >-
   Wilson's interval assumes independent requests. Sixty requests are often a few customers writing several times,
   and an alert on them would send the planning desk lead after noise most weeks.

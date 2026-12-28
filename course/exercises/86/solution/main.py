@@ -26,8 +26,8 @@ SIGNIFICANT = 0.25
 # The fewest requests a week needs before its mix is compared (step 6.1).
 MIN_REQUESTS = 1000
 # Each slice's baseline: the share of requests passing every check in the four weeks after go-live, agreed with the
-# planners (step 6.2). Invented.
-BASELINES = {"channel:email": 0.97, "channel:portal": 0.96, "channel:whatsapp": 0.93, "channel:phone": 0.90}
+# planners (step 6.2). Invented. The phone channel is new this week, so it has none until the planners agree one.
+BASELINES = {"channel:email": 0.97, "channel:portal": 0.96, "channel:whatsapp": 0.93}
 # The fewest scored requests a slice needs in the week before it can be called worse (step 6.2).
 MIN_SCORED = 100
 # The model calls' budget, in course 2's invented credits, for 30 days, agreed with the budget owner.
@@ -222,21 +222,22 @@ def cost_status(days: Sequence[Day], budget: Decimal = BUDGET, period_days: int 
     The budget per day is budget / period_days. `spent_7d` is the sum of the last 7 days. `burn_7d` is the last 7
     days' average spend per day divided by the budget per day, and `burn_1d` the last day's spend divided by it, each
     as a float rounded to 3 decimal places: a burn rate of 1 spends the budget exactly over its period. `alert` is
-    True when both are at least BURN. Raise ValueError("cost needs 7 days, and there are <n>") with fewer than 7.
+    True when both exact rates, before rounding, are at least BURN: a rate of 1.4996 is shown as 1.5 and does not
+    fire. Raise ValueError("cost needs 7 days, and there are <n>") with fewer than 7.
     """
     if len(days) < 7:
         raise ValueError(f"cost needs 7 days, and there are {len(days)}")
     per_day = budget / period_days
     last = list(days)[-7:]
     spent = sum((day.cost for day in last), Decimal(0))
-    burn_7d = round(float(spent / 7 / per_day), 3)
-    burn_1d = round(float(last[-1].cost / per_day), 3)
+    exact_7d, exact_1d = spent / 7 / per_day, last[-1].cost / per_day
+    threshold = Decimal(str(BURN))
     return Cost(
         spent_7d=spent,
         budget_per_day=per_day,
-        burn_7d=burn_7d,
-        burn_1d=burn_1d,
-        alert=burn_7d >= BURN and burn_1d >= BURN,
+        burn_7d=round(float(exact_7d), 3),
+        burn_1d=round(float(exact_1d), 3),
+        alert=exact_7d >= threshold and exact_1d >= threshold,
     )
 
 

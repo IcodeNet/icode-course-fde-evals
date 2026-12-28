@@ -7,6 +7,7 @@ from main import (
     NoteAlert,
     acceptance_report,
     criterion_result,
+    handover_markdown,
     handover_problems,
     load_handover,
     load_run,
@@ -23,8 +24,8 @@ def report():
     return acceptance_report(SPEC, RUN)
 
 
-def counts(passed, measured, waiting=0):
-    return Counts(passed=passed, measured=measured, missing=0, schema_failures=0, waiting=waiting)
+def counts(passed, measured, waiting=0, schema_failures=0):
+    return Counts(passed=passed, measured=measured, missing=0, schema_failures=schema_failures, waiting=waiting)
 
 
 def note_criterion(name, **fields):
@@ -39,7 +40,7 @@ def test_met_needs_the_whole_interval_at_or_above_the_bar():
     result = criterion_result(BY_ID["Q1"], RUN.criteria["Q1"])
     assert (result.status, result.sentence) == (
         "met",
-        "met: 94 of 96 passed (97.9%), and the whole 95% interval, 92.7% to 99.4%, is at or above the bar of 90.0%",
+        "met: 94 of 96 passed (97.9%), and the whole 95% interval, 92.7% to 99.5%, is at or above the bar of 90.0%",
     )
 
 
@@ -47,14 +48,14 @@ def test_a_high_score_on_few_cases_is_not_shown():
     result = criterion_result(BY_ID["Q3"], RUN.criteria["Q3"])
     assert (result.status, result.sentence) == (
         "not shown",
-        "not shown: 50 of 51 passed (98.0%), but the 95% interval, 89.7% to 99.7%, reaches below the bar of 90.0%",
+        "not shown: 50 of 51 passed (98.0%), but the 95% interval, 89.6% to 99.7%, reaches below the bar of 90.0%",
     )
 
 
 def test_not_met_means_the_whole_interval_is_below_the_bar():
     result = criterion_result(BY_ID["Q2"], counts(30, 40))
     assert result.sentence == (
-        "not met: 30 of 40 passed (75.0%), and the whole 95% interval, 59.8% to 85.8%, is below the bar of 90.0%"
+        "not met: 30 of 40 passed (75.0%), and the whole 95% interval, 59.8% to 85.9%, is below the bar of 90.0%"
     )
 
 
@@ -66,6 +67,30 @@ def test_a_bar_of_1_is_met_only_by_every_case_passing():
     assert (result.status, result.sentence) == (
         "not met",
         "not met: 1 of 18 cases failed, and a bar of 100.0% allows none",
+    )
+
+
+def test_a_never_criterion_with_a_schema_failure_or_no_case_measured_is_not_met():
+    result = criterion_result(BY_ID["Q4"], counts(17, 17, schema_failures=1))
+    assert (result.status, result.sentence) == (
+        "not met",
+        "not met: 1 outputs failed their own schema, so those cases were never measured, and a bar of 100.0% allows"
+        " none",
+    )
+    result = criterion_result(BY_ID["Q4"], counts(0, 0, schema_failures=1))
+    assert result.status == "not met"
+    result = criterion_result(BY_ID["Q4"], counts(0, 0))
+    assert (result.status, result.sentence) == (
+        "not met",
+        "not met: no case was measured, and a bar of 100.0% is held only by every case passing",
+    )
+
+
+def test_an_interval_is_shown_rounded_outward_so_it_never_reads_as_meeting_a_bar_it_misses():
+    result = criterion_result(BY_ID["Q1"], counts(94, 98))
+    assert (result.status, result.sentence) == (
+        "not shown",
+        "not shown: 94 of 98 passed (95.9%), but the 95% interval, 89.9% to 98.5%, reaches below the bar of 90.0%",
     )
 
 
@@ -85,7 +110,8 @@ def test_the_report_names_the_spec_its_hash_the_commit_and_the_set():
     assert report().startswith(
         "# Acceptance report: acme-logistics booking reader\n\nEval spec quality-gate-spec version 2, SHA-256"
         " 0e3d36fd7e3df5d6b6ce115550692ba0e8bfa8e577026eef49a6ab4923fb2b65, on commit 4c1d2e7 and"
-        " logistics-stress@v1 (dd44a03c0272).\n\n- Q1: met: 94 of 96"
+        " logistics-stress@v1, set hash dd44a03c0272 (step 8.2's freeze, by step 1.4's set_hash).\n\n"
+        "- Q1: met: 94 of 96"
     )
 
 
@@ -108,6 +134,8 @@ def test_each_customer_owner_signs_once_for_the_criteria_they_own():
 def test_no_report_is_written_for_another_spec_version_or_a_criterion_with_no_result():
     with pytest.raises(ValueError, match="the run measured quality-gate-spec version 1, not version 2"):
         acceptance_report(SPEC, RUN.model_copy(update={"spec_version": 1}))
+    with pytest.raises(ValueError, match="the run measured booking-reader-spec version 2, not version 2"):
+        acceptance_report(SPEC, RUN.model_copy(update={"spec": "booking-reader-spec"}))
     fewer = {name: item for name, item in RUN.criteria.items() if name != "Q5"}
     with pytest.raises(ValueError, match="Q5 has no result"):
         acceptance_report(SPEC, RUN.model_copy(update={"criteria": fewer}))
@@ -168,3 +196,24 @@ def test_the_judge_the_run_and_the_alert_owners_agree_with_the_spec():
     assert handover_problems(NOTE.model_copy(update={"alerts": alerts}), SPEC, RUN) == [
         "the cost alert goes to Finance inbox, who is not named in the spec"
     ]
+
+
+def test_a_note_for_another_system_or_with_no_result_to_compare_is_out_of_step():
+    assert handover_problems(NOTE.model_copy(update={"system": "acme-hotels guest assistant"}), SPEC, RUN) == [
+        "the note is for acme-hotels guest assistant, and the spec for acme-logistics booking reader"
+    ]
+    fewer = RUN.model_copy(update={"criteria": {name: item for name, item in RUN.criteria.items() if name != "Q5"}})
+    assert handover_problems(NOTE, SPEC, fewer) == ["Q5: the run has no result to compare with the note's"]
+
+
+def test_an_alert_may_go_to_a_signatory_and_the_judges_slices_may_be_in_any_order():
+    alerts = [*NOTE.alerts, NoteAlert(signal="cost", owner="Head of Operations, acme-logistics")]
+    assert handover_problems(NOTE.model_copy(update={"alerts": alerts}), SPEC, RUN) == []
+    judge = NOTE.judge.model_copy(update={"accepted_slices": NOTE.judge.accepted_slices[::-1]})
+    assert handover_problems(NOTE.model_copy(update={"judge": judge}), SPEC, RUN) == []
+
+
+def test_the_note_never_calls_a_run_accepted_that_the_report_does_not_accept():
+    text = handover_markdown(NOTE)
+    assert "Acceptance run: commit 4c1d2e7 on logistics-stress@v1." in text
+    assert "Accepted run" not in text

@@ -188,22 +188,32 @@ def percent(value: float) -> str:
     return f"{whole}.{digits.rstrip('0') or '0'}%"
 
 
+def interval_text(low: float, high: float) -> str:
+    """Wilson's interval as text, with its ends rounded outward to one decimal place: the low end down and the high
+    end up, so the interval shown is never narrower than the one decided on. A low end of 0.89971 is shown as 89.9%,
+    not 90.0%, so a sentence never says that an interval from 90.0% reaches below a bar of 90.0%. Given."""
+    return f"{math.floor(low * 1000) / 10:.1f}% to {math.ceil(high * 1000) / 10:.1f}%"
+
+
 def criterion_result(criterion: SpecCriterion, counts: Counts) -> Result:
     """The criterion's result, as step 7.2 decides it, with notes still waiting for a planner first.
 
     - `waiting` above 0: "not shown", "not shown: <waiting> notes wait for a planner, so the run has not measured
       every case". A score on the notes marked so far is not a score on the set.
-    - A bar of 1: "met", "met: all <measured> cases passed; a bar of <bar> is held by every case passing" when every
-      measured case passed; otherwise "not met", "not met: <failed> of <measured> cases failed, and a bar of <bar>
-      allows none".
+    - A bar of 1: "not met", "not met: <n> outputs failed their own schema, so those cases were never measured, and a
+      bar of <bar> allows none" when `schema_failures` is above 0, because an unreadable output may have broken the
+      rule; "not met", "not met: no case was measured, and a bar of <bar> is held only by every case passing" when
+      `measured` is 0; "met", "met: all <measured> cases passed; a bar of <bar> is held by every case passing" when
+      every measured case passed; otherwise "not met", "not met: <failed> of <measured> cases failed, and a bar of
+      <bar> allows none".
     - Otherwise, with low and high Wilson's interval on passed of measured, and the rate passed / measured:
       "met" when low is at least the bar, "met: <passed> of <measured> passed (<rate>), and the whole 95% interval,
       <low> to <high>, is at or above the bar of <bar>"; "not met" when high is below it, "not met: <passed> of
       <measured> passed (<rate>), and the whole 95% interval, <low> to <high>, is below the bar of <bar>"; and
       otherwise "not shown", "not shown: <passed> of <measured> passed (<rate>), but the 95% interval, <low> to
       <high>, reaches below the bar of <bar>".
-    Rates and interval ends have one decimal place, such as 97.9%; bars are written by `percent`. Missing outputs
-    are already measured and failed in the counts (step 8.3).
+    Rates have one decimal place, such as 97.9%; the interval is written by `interval_text`, and bars by `percent`.
+    Missing outputs are already measured and failed in the counts (step 8.3).
     """
     raise NotImplementedError("Not implemented: criterion_result")
 
@@ -213,7 +223,8 @@ def acceptance_report(spec: EvalSpec, run: Run) -> str:
 
         # Acceptance report: <spec.system>
         (empty line)
-        Eval spec <spec id> version <version>, SHA-256 <spec_hash>, on commit <commit> and <set> (<set_hash>).
+        Eval spec <spec id> version <version>, SHA-256 <spec_hash>, on commit <commit> and <set>, set hash
+        <set_hash> (step 8.2's freeze, by step 1.4's set_hash).
         (empty line)
         - <id>: <sentence>    (one line per criterion, in the spec's order)
         (empty line)
@@ -236,14 +247,17 @@ def handover_problems(note: Handover, spec: EvalSpec, run: Run) -> list[str]:
 
     - "the note names <spec> version <n>, and the spec is <id> version <version>" when the spec or version differs;
       otherwise "the note's SHA-256 is not the spec's" when spec_hash(spec) differs.
+    - "the note is for <system>, and the spec for <system>" when the system differs.
     - "the note names commit <c>, and the run is on <commit>", and "the note names <set>, and the run is on <set>".
     - For each criterion of the spec, in order: "<id> is not in the note" when the note does not have it; otherwise
       "<id>: the note gives a bar of <bar>, and the spec <bar>", "<id>: the note names <name> as the customer's
       owner, and the spec <name>", the same for the supplier's owner ("supplier's owner"), and "<id>: the note says
-      <result>, and the report <status>", with the report's status from criterion_result. Bars by `percent`.
+      <result>, and the report <status>", with the report's status from criterion_result, or "<id>: the run has no
+      result to compare with the note's" when the run has no counts for it. Bars by `percent`.
     - "<id> is in the note, and not in the spec" for each criterion of the note that the spec does not have.
-    - "the note's judge is <model> on <slices>, and the spec's is <model> on <slices>" when the model or the
-      accepted slices differ, the slices joined by ", ", or "none".
+    - "the note's judge is <model> on <slices>, and the spec's is <model> on <slices>" when the model differs or the
+      accepted slices are not the same set of slices (their order does not matter), the slices joined by ", ", or
+      "none".
     - "the <signal> alert goes to <owner>, who is not named in the spec" for each alert whose owner is neither a
       criterion's owner nor a signatory.
     An empty list means the note and the spec agree on everything the note repeats.
@@ -256,7 +270,7 @@ def handover_markdown(note: Handover) -> str:
     lines = [
         f"# Handover: the AI quality gate for the {note.system}",
         "",
-        f"Eval spec {note.spec} version {note.spec_version}, SHA-256 {note.spec_hash}. Accepted run: commit"
+        f"Eval spec {note.spec} version {note.spec_version}, SHA-256 {note.spec_hash}. Acceptance run: commit"
         f" {note.commit} on {note.set}.",
         "",
         "## What the gate promises",

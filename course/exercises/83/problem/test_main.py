@@ -98,6 +98,10 @@ def test_the_judge_is_never_used_on_a_slice_where_it_was_not_accepted():
     assert all(by != "judge" for name, (_, by) in found.items() if name in PLANNER and name != "LS-071")
 
 
+def test_on_an_accepted_slice_the_judges_verdict_comes_before_a_planners_label():
+    assert marks(planner={**PLANNER, "LS-052": "pass"})["LS-052"] == ("fail", "judge")
+
+
 def test_no_verdict_falls_back_to_a_planner_and_never_counts_as_a_pass():
     assert marks()["LS-071"] == ("pass", "planner")
     planner = {name: label for name, label in PLANNER.items() if name != "LS-071"}
