@@ -1,6 +1,6 @@
 # Recap: what we learned
 
-Module 5 measures quality on real requests after release: code checks on every request, each kept as a score under its trace id and never changing or stopping the booking; a judge on a sample that fits the day's budget, with every slice judged enough and the rates weighted back to the day; a review queue of failed checks, judge fails, disagreements and a random share, each with an owner and a deadline and the contact's details redacted; and a reviewed failure turned into a golden case in a new version of the set, which the baseline and the fix are both measured on before the gate. This recap goes back over each step: the problem, our approach, and what a team does at work.
+Module 5 measures quality on real requests after release: code checks on every request, each kept as a score under its trace id and never changing or stopping the booking, even when a check is broken, the store is down or tracing is turned off; a judge on a sample that fits the day's budget, with every slice judged enough and the rates weighted back to the day; a review queue of failed checks, judge fails, disagreements and a random share, each with an owner and a deadline in UTC, and the known contact's name, its parts and their contact details redacted; and a reviewed failure turned into a golden case in a new version of the set, which the baseline and the fix are both measured on before the gate. This recap goes back over each step: the problem, our approach, and what a team does at work.
 
 There is no hands-on in this step. `notes.md` is yours to fill in.
 
@@ -9,25 +9,25 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 ### 5.1 · Checks on every request
 
 - **The problem.** A wrong booking with no error and no hand-over, such as REQ-1042's lease papers, looks like any other trace, and live traffic has no expected answer to compare it with.
-- **Our approach.** Reference-free checks that the request itself can answer: the booked postcode is in the request, the window starts after the request arrived, and no booking breaks a hand-over rule, with a wider list of legal-looking words than the reader's rule. Each result is a score under the trace id, written as 32 hexadecimal digits; a check that raises becomes a score that did not run; the failed checks' names go on the request's span before it ends.
+- **Our approach.** Reference-free checks that the request itself can answer: the booked postcode is in the request, the window starts after the request arrived, and no booking breaks a hand-over rule, with a wider list of legal-looking words than the reader's rule. Each result is a score under the trace id, written as 32 hexadecimal digits; a check that raises or returns something malformed becomes a score that did not run, and a score's comment holds no customer data; tracing turned off or a store that is down loses the scores, never the booking; the failed checks' names go on the request's span before it ends.
 - **In production?** Yes, with the scores sent through a queue so a slow store never slows a request, a count of checks that did not run watched like any error, and a third rule in the tail sampler that keeps every trace with a failed check.
 
 ### 5.2 · A judge on a sample, within a budget
 
 - **The problem.** A judge call costs money, so only a sample is judged, and a sample in proportion to traffic gives a small slice like WhatsApp too few verdicts to say anything.
-- **Our approach.** A minimum of 30 verdicts per slice, the rest shared by the largest remainder method so the shares add up to the calls the budget pays for, requests chosen by the trace id's lowest 64 bits, and each slice's rate weighted by its share of the day; "no verdict" and unjudged slices kept apart.
+- **Our approach.** A minimum of 30 verdicts per slice, the rest shared by the largest remainder method so the shares add up to the calls the budget pays for, requests chosen by the trace id's lowest 64 bits, one call per request even when requests share a trace id, and each slice's rate weighted by its share of the day; "no verdict" and unjudged slices kept apart.
 - **In production?** Yes. The counts per slice come from the checks of step 5.1, which see every request, and the budget is still checked before each call, as step 2.4 does.
 
 ### 5.3 · A review queue
 
 - **The problem.** The judge's lenient passes look like good passes, so reviewing only low scores never finds them, and a review nobody owns is never done.
-- **Our approach.** Reasons for review in a fixed order (a failed check, a judge fail, a disagreement between them, and a random 2% share by trace id), the shortest service level of an item's reasons as its deadline, an owning team per slice with no default, and a view with phone numbers, email addresses and the contact's name replaced.
+- **Our approach.** Reasons for review in a fixed order (a failed check, a judge fail, a disagreement between them on a booking, and a random 2% share of all requests by trace id), the shortest service level of an item's reasons as its deadline, counted in clock hours and kept in UTC so a clock change cannot shorten it, an owning team per slice with no default and every missing owner named at once, and a view with phone numbers, email addresses, and the known contact's full name and each part of it replaced. Another person named in the text is caught only by the reviewer's care.
 - **In production?** Yes, in whichever tool holds the queue, such as Langfuse's annotation queues, with these rules as tested code in front of it and overdue reviews alerting their owner (Module 6).
 
 ### 5.4 · From a reviewed failure to a golden case
 
 - **The problem.** The gate protects only what the golden set holds, and the set has never seen the failures that production finds.
-- **Our approach.** A reviewed failure becomes a redacted case labelled by the planner, leading back to its trace; it goes into a new version of the set, never into the old one; and the fix goes to the gate only when the baseline and the fix are both measured on the new version, with the case failing on the baseline and passing with the fix.
+- **Our approach.** A reviewed failure becomes a redacted case labelled by the planner, leading back to its trace, with every part of the contact's name and every way of writing a mobile number replaced; it goes into a new version of the set, never into the old one, and a case's tags and criteria are tuples, so no version can change in place; and the fix goes to the gate only when the baseline and the fix are both measured on the new version, with the case failing on the baseline and passing with the fix.
 - **In production?** Yes, with the set's owners in `CODEOWNERS` deciding what goes in, step 1.4's leak check run on each new version, and the cases from production counted, so the team can see the set learning from live traffic.
 
 ## Check questions
@@ -75,7 +75,7 @@ explanation: >-
 - [Langfuse: custom scores](https://langfuse.com/docs/evaluation/evaluation-methods/custom-scores), a score's name, value, trace id and comment
 - [Langfuse: annotation queues](https://langfuse.com/docs/evaluation/evaluation-methods/annotation-queues), review queues for domain experts inside Langfuse
 - [Langfuse 101, lesson 12](https://github.com/IcodeNet/langfuse-101/tree/main/12-evaluations-scores), [lesson 14](https://github.com/IcodeNet/langfuse-101/tree/main/14-evaluation) and [lesson 16](https://github.com/IcodeNet/langfuse-101/tree/main/16-user-feedback-loop): scores, evaluators and the feedback loop with Langfuse's SDK
-- [W3C: Trace Context](https://www.w3.org/TR/trace-context/), the trace id every score names
+- [W3C: Trace Context](https://www.w3.org/TR/trace-context/), the trace id every score names, and [Trace Context Level 2](https://www.w3.org/TR/trace-context-2/), whose random flag says which of its bits are random
 - [AI Agents and Evals, step 5.1](https://github.com/IcodeNet/icode-course-agents-evals/blob/main/course/exercises/50/README.md), traces, observations and scores as ideas
 
 **Next:** Module 6 watches the live scores over time: the mix of requests drifting away from the golden set, scores drifting per slice, cost and latency from the spans, and burn-rate alerts with owners. Module 6 is coming soon; [the course plan](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/docs/course-plan.md) describes it.

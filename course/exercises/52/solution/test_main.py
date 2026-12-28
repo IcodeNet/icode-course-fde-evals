@@ -93,6 +93,14 @@ def test_the_choice_is_the_same_on_every_run_and_keeps_the_days_order():
     assert Counter(item.channel for item in first) == Counter(allocation)
 
 
+def test_requests_that_share_a_trace_id_are_never_chosen_beyond_the_allocation():
+    # A retry, or two requests in one trace: each extra request chosen is a judge call the budget did not pay for.
+    retry = [request(1, "email"), request(1, "email"), request(1, "email"), request(2, "email")]
+    chosen = choose(retry, {"email": 1})
+    assert len(chosen) == 1 and chosen[0] is retry[0]
+    assert len(choose(retry, {"email": 3})) == 3
+
+
 def test_a_slice_left_out_of_the_allocation_gets_none():
     requests = [request(1, "email"), request(2, "phone")]
     assert [item.channel for item in choose(requests, {"email": 1})] == ["email"]

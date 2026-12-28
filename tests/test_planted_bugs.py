@@ -931,7 +931,7 @@ PLANTED = [
     (
         "50",
         "the failed checks are not on the span",
-        '        if failed:\n            span.set_attribute("acme.checks.failed", failed)\n',
+        '            if failed:\n                span.set_attribute("acme.checks.failed", failed)\n',
         "",
     ),
     (
@@ -983,8 +983,8 @@ PLANTED = [
     (
         "52",
         "the choice reads the high bits of the trace id",
-        "            key=lambda request: int(request.trace_id, 16) & LOW_BITS,\n",
-        "            key=lambda request: int(request.trace_id, 16) >> 64,\n",
+        "            key=lambda index: (int(requests[index].trace_id, 16) & LOW_BITS, index),\n",
+        "            key=lambda index: (int(requests[index].trace_id, 16) >> 64, index),\n",
     ),
     (
         "52",
@@ -1013,8 +1013,9 @@ PLANTED = [
     (
         "54",
         "a judge pass against a failed check is not a disagreement",
-        '    if (item.judge == "pass" and failed) or (item.judge == "fail" and all_passed):\n',
-        '    if item.judge == "fail" and all_passed:\n',
+        '    if (item.judge == "pass" and failed) or (item.judge == "fail" and all_passed and item.outcome == '
+        '"booked"):\n',
+        '    if item.judge == "fail" and all_passed and item.outcome == "booked":\n',
     ),
     (
         "54",
@@ -1031,8 +1032,8 @@ PLANTED = [
     (
         "54",
         "a slice with no owner is given a default",
-        '        if item.channel not in owners:\n            raise ValueError(f"no owner for slice {item.channel}")\n',
-        '        owners = {item.channel: "planning-desk", **owners}\n',
+        "    if missing:\n        raise ValueError(f\"no owner for these slices: {', '.join(missing)}\")\n",
+        '    owners = {**{name: "planning-desk" for name in missing}, **owners}\n',
     ),
     (
         "54",
@@ -1049,14 +1050,14 @@ PLANTED = [
     (
         "54",
         "the contact's name is kept",
-        '        text = re.sub(rf"\\b{re.escape(item.contact)}\\b", "[name]", text, flags=re.IGNORECASE)\n',
-        "        pass\n",
+        '            text = re.sub(rf"\\b{pattern}\\b", "[name]", text, flags=re.IGNORECASE)\n',
+        "            pass\n",
     ),
     (
         "54",
         "the contact's name is matched inside other words",
-        'rf"\\b{re.escape(item.contact)}\\b"',
-        "re.escape(item.contact)",
+        'rf"\\b{pattern}\\b"',
+        "pattern",
     ),
     (
         "54",
@@ -1067,8 +1068,8 @@ PLANTED = [
     (
         "54",
         "a review due this moment is reported overdue",
-        "        if task.due < now:\n",
-        "        if task.due <= now:\n",
+        "        if task.due < at:\n",
+        "        if task.due <= at:\n",
     ),
     (
         "54",
@@ -1140,14 +1141,156 @@ PLANTED = [
     (
         "50",
         "the failed checks are set after the span ends",
-        "        failed = [score.name for score in scores if score.value is False]\n"
-        "        if failed:\n"
-        '            span.set_attribute("acme.checks.failed", failed)\n'
+        "            if failed:\n"
+        '                span.set_attribute("acme.checks.failed", failed)\n'
+        "        except Exception as error:\n"
+        '            logger.warning("%s not scored: %s", request.id, type(error).__name__)\n'
+        "            return booking\n"
         "    try:\n",
-        "    failed = [score.name for score in scores if score.value is False]\n"
+        "        except Exception as error:\n"
+        '            logger.warning("%s not scored: %s", request.id, type(error).__name__)\n'
+        "            return booking\n"
         "    if failed:\n"
         '        span.set_attribute("acme.checks.failed", failed)\n'
         "    try:\n",
+    ),
+    (
+        "50",
+        "tracing turned off drops the booking",
+        "        try:\n"
+        '            span.set_attribute("acme.booking.outcome", booking.outcome)\n'
+        "            scores = score_request(request, booking, trace_id_hex(span), checks)\n"
+        "            failed = [score.name for score in scores if score.value is False]\n"
+        "            if failed:\n"
+        '                span.set_attribute("acme.checks.failed", failed)\n'
+        "        except Exception as error:\n"
+        '            logger.warning("%s not scored: %s", request.id, type(error).__name__)\n'
+        "            return booking\n",
+        '        span.set_attribute("acme.booking.outcome", booking.outcome)\n'
+        "        scores = score_request(request, booking, trace_id_hex(span), checks)\n"
+        "        failed = [score.name for score in scores if score.value is False]\n"
+        "        if failed:\n"
+        '            span.set_attribute("acme.checks.failed", failed)\n',
+    ),
+    (
+        "50",
+        "a result that is not a tuple is unpacked",
+        "            isinstance(result, tuple)\n            and len(result) == 2\n",
+        "            len(result) == 2\n",
+    ),
+    ("50", "a one-item result is unpacked", "            and len(result) == 2\n", ""),
+    ("50", "a value that is not a bool is accepted", "            and isinstance(result[0], bool)\n", ""),
+    ("50", "a comment that is not text is accepted", "            and isinstance(result[1], str)\n", ""),
+    (
+        "50",
+        "the comment holds the booked postcode",
+        '        return False, "the booked postcode is not in the request"\n',
+        '        return False, f"{postcode} is not in the request"\n',
+    ),
+    (
+        "52",
+        "requests that share a trace id are all chosen",
+        "        chosen.update(in_slice[:wanted])\n"
+        "    return [request for index, request in enumerate(requests) if index in chosen]\n",
+        "        chosen.update(in_slice[:wanted])\n"
+        "    picked = {requests[index].trace_id for index in chosen}\n"
+        "    return [request for request in requests if request.trace_id in picked]\n",
+    ),
+    (
+        "54",
+        "only the contact's full name is replaced",
+        "        for pattern in [full, *each]:\n",
+        "        for pattern in [full]:\n",
+    ),
+    (
+        "54",
+        "the full name is matched with one space between its parts only",
+        'full = r"\\s+".join(',
+        'full = " ".join(',
+    ),
+    (
+        "54",
+        "dashes are not allowed in phone numbers",
+        'PHONE = re.compile(r"(?:\\+44[\\s.-]?|\\(?\\b0)\\d(?:(?:[\\s.-]|\\)\\s?)?\\d){8,9}\\b")',
+        'PHONE = re.compile(r"(?:\\+44[\\s.-]?|\\(?\\b0)\\d(?:(?:[\\s.]|\\)\\s?)?\\d){8,9}\\b")',
+    ),
+    (
+        "54",
+        "brackets are not allowed in phone numbers",
+        'PHONE = re.compile(r"(?:\\+44[\\s.-]?|\\(?\\b0)\\d(?:(?:[\\s.-]|\\)\\s?)?\\d){8,9}\\b")',
+        'PHONE = re.compile(r"(?:\\+44[\\s.-]?|\\b0)\\d(?:[\\s.-]?\\d){8,9}\\b")',
+    ),
+    (
+        "54",
+        "a judge fail on a hand-over is a disagreement",
+        ' and item.outcome == "booked"):',
+        "):",
+    ),
+    (
+        "54",
+        "the queue stops at the first slice with no owner",
+        "    missing = sorted({item.channel for item, _ in to_review if item.channel not in owners})\n",
+        "    missing = sorted({item.channel for item, _ in to_review if item.channel not in owners})[:1]\n",
+    ),
+    ("54", "the deadline is counted on the local clock", "    queued = now.astimezone(UTC)\n", "    queued = now\n"),
+    (
+        "54",
+        "a queue built with no time zone is accepted",
+        '    if now.utcoffset() is None:\n        raise ValueError("now needs a time zone")\n'
+        "    queued = now.astimezone(UTC)\n",
+        "    queued = now.astimezone(UTC)\n",
+    ),
+    (
+        "54",
+        "overdue accepts a time with no time zone",
+        '    if now.utcoffset() is None:\n        raise ValueError("now needs a time zone")\n'
+        "    at = now.astimezone(UTC)\n",
+        "    at = now\n",
+    ),
+    (
+        "56",
+        "a case's tags and criteria are lists, which can change in place",
+        "    tags: tuple[str, ...]\n    criteria: tuple[str, ...]\n",
+        "    tags: list[str]\n    criteria: list[str]\n",
+    ),
+    (
+        "56",
+        "only the full name is replaced",
+        "    for pattern, name in whole + [(re.escape(part), name) for part, name in parts]:\n",
+        "    for pattern, name in whole:\n",
+    ),
+    (
+        "56",
+        "dashes and dots are not allowed in mobile numbers",
+        ')[\\s.-]?\\d{3}[\\s.-]?\\d{3}\\b")',
+        ')\\s?\\d{3}\\s?\\d{3}\\b")',
+    ),
+    ("56", "brackets are not allowed in mobile numbers", "|\\(?\\b07\\d{3}\\)?)", "|\\b07\\d{3})"),
+    (
+        "56",
+        "no new case to check reads as ready",
+        '    if not new_ids:\n        raise ValueError("no new case ids: name the cases the reviews added")\n',
+        "",
+    ),
+    (
+        "56",
+        "an old case is checked as if it were new",
+        '        elif not sources[case_id].startswith("trace:"):\n'
+        '            problems.append(f"{case_id} is not from a reviewed trace")\n',
+        "",
+    ),
+    (
+        "56",
+        "an id that is not in the set is accepted",
+        '            problems.append(f"{case_id} is not in {new_set.tag}")\n',
+        "            pass\n",
+    ),
+    (
+        "56",
+        "the same run as baseline and candidate is accepted",
+        "    if baseline.run == candidate.run:\n"
+        '        problems.append(f"the baseline and the candidate are the same run, {baseline.run}")\n',
+        "",
     ),
 ]
 

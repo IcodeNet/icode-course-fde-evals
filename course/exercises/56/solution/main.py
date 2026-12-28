@@ -19,8 +19,9 @@ from pydantic import BaseModel, ConfigDict
 
 HERE = Path(__file__).parent
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-# A UK mobile number, written 07700 900123, 07700900123, 07700 900 123 or +44 7700 900123, as in step 1.3.
-PHONE = re.compile(r"(?:\+44\s?7\d{3}|\b07\d{3})\s?\d{3}\s?\d{3}\b")
+# A UK mobile number, written 07700 900123, 07700900123, 07700 900 123 or +44 7700 900123, as in step 1.3, and also
+# with a dash, a dot or brackets between the digit groups: 07700-900123, 07700.900.123 or (07700) 900 123.
+PHONE = re.compile(r"(?:\+44[\s.-]?7\d{3}|\(?\b07\d{3}\)?)[\s.-]?\d{3}[\s.-]?\d{3}\b")
 SET_NAME = "bookings-golden"
 
 
@@ -52,21 +53,26 @@ class Review(BaseModel):
 
 
 class Case(BaseModel):
-    """A golden case, as in step 1.2, with where it came from: "written", or "trace:<trace id>". Given."""
+    """A golden case, as in step 1.2, with where it came from: "written", or "trace:<trace id>". Given.
+
+    `tags` and `criteria` are tuples, not lists: `frozen=True` stops a field from being replaced, but a list in it can
+    still be changed in place, and two versions of the set share their cases. A tuple cannot be changed at all.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     id: str
     text: str
     expected: Booking
-    tags: list[str]
-    criteria: list[str]
+    tags: tuple[str, ...]
+    criteria: tuple[str, ...]
     labelled_by: str
     source: str
 
 
 class GoldenSet(BaseModel):
-    """One version of the golden set. A version never changes: a new case makes a new version. Given."""
+    """One version of the golden set. A version never changes: a new case makes a new version, and every field of
+    every case is frozen or a tuple, so nothing can change it in place. Given."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -109,7 +115,12 @@ def normalise(text: str) -> str:
 
 
 def redact(text: str, names: list[str], seen: dict[str, str]) -> str:
-    """Step 1.3's redact: emails, UK mobiles and contact names replaced by numbered placeholders. Given."""
+    """Step 1.3's redact: emails, UK mobiles and contact names replaced by numbered placeholders. Given.
+
+    Each name is matched as whole words, ignoring case: first every full name, longest first, with any spaces or line
+    breaks between its parts, then every part two letters or longer, longest first. A part takes the placeholder of
+    its full name, so "Priya Shah" and a later "Priya" are both [NAME-1].
+    """
 
     def placeholder(kind: str, value: str) -> str:
         key = f"{kind}:{value}"
@@ -124,9 +135,14 @@ def redact(text: str, names: list[str], seen: dict[str, str]) -> str:
 
     text = EMAIL.sub(lambda match: placeholder("EMAIL", match.group().lower()), text)
     text = PHONE.sub(phone, text)
-    for name in sorted(names, key=len, reverse=True):
-        pattern = re.compile(rf"\b{re.escape(name)}\b", re.IGNORECASE)
-        text = pattern.sub(lambda match: placeholder("NAME", match.group().lower()), text)
+    whole = [(r"\s+".join(map(re.escape, name.split())), name) for name in sorted(names, key=len, reverse=True)]
+    parts = sorted(
+        ((part, name) for name in names for part in name.split() if len(part) >= 2), key=lambda pair: -len(pair[0])
+    )
+    for pattern, name in whole + [(re.escape(part), name) for part, name in parts]:
+        found = re.compile(rf"\b{pattern}\b", re.IGNORECASE)
+        if pattern and found.search(text):
+            text = found.sub(placeholder("NAME", " ".join(name.lower().split())), text)
     return text
 
 
@@ -169,8 +185,8 @@ def to_case(review: Review, case_id: str, names: list[str]) -> Case:
       but `label` is None.
     - Raise ValueError("<trace id> names no criterion") when `criteria` is empty: a case serves a criterion.
     - Otherwise: `text` is redact(review.text, names, {}), `expected` the planner's label, `tags`
-      ["channel:<channel>"], `criteria` the review's, `labelled_by` the reviewer, and `source` "trace:<trace id>", so
-      the case leads back to the request it came from.
+      ("channel:<channel>",), `criteria` the review's as a tuple, `labelled_by` the reviewer, and `source`
+      "trace:<trace id>", so the case leads back to the request it came from.
     """
     if review.verdict == "right":
         raise ValueError(f"{review.trace_id} was reviewed as right: it is not a failure")
@@ -182,8 +198,8 @@ def to_case(review: Review, case_id: str, names: list[str]) -> Case:
         id=case_id,
         text=redact(review.text, names, {}),
         expected=review.label,
-        tags=[f"channel:{review.channel}"],
-        criteria=list(review.criteria),
+        tags=(f"channel:{review.channel}",),
+        criteria=tuple(review.criteria),
         labelled_by=review.reviewer,
         source=f"trace:{review.trace_id}",
     )
@@ -214,7 +230,14 @@ def next_version(current: GoldenSet, new_cases: list[Case]) -> GoldenSet:
 def ship_problems(new_set: GoldenSet, baseline: Run, candidate: Run, new_ids: list[str]) -> list[str]:
     """What stops the fix from going to the gate of step 3.2; [] when nothing does.
 
-    For the baseline (the main branch) and then the candidate (the fix), labelled "baseline" and "candidate":
+    `new_ids` are the ids of the cases the reviews added. Raise ValueError("no new case ids: name the cases the
+    reviews added") when it is empty: with nothing new to check, "ready" would mean nothing. Then, in this order:
+    - "the baseline and the candidate are the same run, <run>" when baseline.run is candidate.run's name: one run
+      cannot both show the failure and show the fix.
+    - For each new id, in order: "<id> is not in <tag>" when new_set has no case with that id, or "<id> is not from a
+      reviewed trace" when its case's source does not start with "trace:", such as a written case of an older
+      version.
+    Then for the baseline (the main branch) and then the candidate (the fix), labelled "baseline" and "candidate":
     - When the run's set_version is not new_set.tag, or its set_hash is not new_set.hash:
       "the <label> <run> was measured on <its set_version> (<its set_hash>): run it on <tag> (<hash>)", and no more
       problems for that run, because its results are for another set.
@@ -222,7 +245,17 @@ def ship_problems(new_set: GoldenSet, baseline: Run, candidate: Run, new_ids: li
       for the baseline, "<id> passes on the baseline, so it does not show the reviewed failure" when it passed;
       for the candidate, "<id> still fails with the fix" when it failed.
     """
+    if not new_ids:
+        raise ValueError("no new case ids: name the cases the reviews added")
     problems = []
+    if baseline.run == candidate.run:
+        problems.append(f"the baseline and the candidate are the same run, {baseline.run}")
+    sources = {case.id: case.source for case in new_set.cases}
+    for case_id in new_ids:
+        if case_id not in sources:
+            problems.append(f"{case_id} is not in {new_set.tag}")
+        elif not sources[case_id].startswith("trace:"):
+            problems.append(f"{case_id} is not from a reviewed trace")
     for label, run in (("baseline", baseline), ("candidate", candidate)):
         if run.set_version != new_set.tag or run.set_hash != new_set.hash:
             problems.append(

@@ -43,9 +43,23 @@ def test_a_wrong_booking_becomes_a_redacted_case_labelled_by_the_planner():
         "Signed lease papers for our conveyancer at CV1 2GT, Monday 18 January, any time before 5. [NAME-1], [PHONE-1]."
     )
     assert case.expected == Booking(outcome="hand-over")
-    assert case.tags == ["channel:whatsapp"]
-    assert case.criteria == ["C3"]
+    assert case.tags == ("channel:whatsapp",)
+    assert case.criteria == ("C3",)
     assert case.labelled_by == "planner"
+
+
+@pytest.mark.parametrize(
+    ("words", "redacted"),
+    [
+        ("Thanks, Priya. 07700-900123", "Thanks, [NAME-1]. [PHONE-1]"),
+        ("Ms Shah, (07700) 900 123", "Ms [NAME-1], [PHONE-1]"),
+        ("PRIYA\nSHAH, 07700.900.123", "[NAME-1], [PHONE-1]"),
+    ],
+    ids=["first name and a dash", "surname and brackets", "a line break and dots"],
+)
+def test_every_part_of_a_name_and_every_way_of_writing_a_mobile_is_redacted(words, redacted):
+    review = reviews()["ee88ef37"].model_copy(update={"text": f"Lease papers to CV1 2GT. {words}."})
+    assert to_case(review, "BR-010", NAMES).text == f"Lease papers to CV1 2GT. {redacted}."
 
 
 def test_the_case_leads_back_to_its_trace():
@@ -120,6 +134,19 @@ def test_a_version_is_frozen():
         load_set().version = 4  # type: ignore[misc]
 
 
+def test_a_cases_tags_and_criteria_cannot_be_changed_in_place_so_v3_never_changes():
+    current = load_set()
+    before = current.hash
+    new_set = next_version(current, new_cases())
+    with pytest.raises(AttributeError):
+        new_set.cases[0].tags.append("edited-in-v4")  # type: ignore[attr-defined]
+    with pytest.raises(AttributeError):
+        new_set.cases[0].criteria.append("C9")  # type: ignore[attr-defined]
+    with pytest.raises(AttributeError):
+        new_cases()[0].tags.append("edited")  # type: ignore[attr-defined]
+    assert current.hash == before == "208df8214c34"
+
+
 # ship_problems
 
 
@@ -167,6 +194,27 @@ def test_a_new_case_that_passes_on_the_baseline_does_not_show_the_failure():
     assert ship_problems(new_set, baseline, candidate, ["BR-010", "BR-011"]) == [
         "BR-010 passes on the baseline, so it does not show the reviewed failure"
     ]
+
+
+def test_no_new_case_to_check_is_refused():
+    new_set = next_version(load_set(), new_cases())
+    runs = load_runs()
+    with pytest.raises(ValueError, match="no new case ids: name the cases the reviews added"):
+        ship_problems(new_set, runs["main-0118-v4"], runs["pr-112"], [])
+
+
+def test_an_id_that_is_not_new_or_not_in_the_set_is_reported():
+    new_set = next_version(load_set(), new_cases())
+    runs = load_runs()
+    problems = ship_problems(new_set, runs["main-0118-v4"], runs["pr-112"], ["BR-001", "BR-099", "BR-010"])
+    assert problems[:2] == ["BR-001 is not from a reviewed trace", "BR-099 is not in bookings-golden@v4"]
+
+
+def test_the_same_run_as_baseline_and_candidate_is_reported():
+    new_set = next_version(load_set(), new_cases())
+    same = run("pr-112", new_set, {"BR-010": "failed"})
+    problems = ship_problems(new_set, same, same, ["BR-010"])
+    assert problems[0] == "the baseline and the candidate are the same run, pr-112"
 
 
 def test_a_new_case_that_still_fails_or_has_no_result_is_reported():

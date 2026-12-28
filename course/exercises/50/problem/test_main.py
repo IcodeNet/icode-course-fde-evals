@@ -81,7 +81,7 @@ def test_the_postcode_passes_when_the_booked_one_is_in_the_request_however_eithe
 
 def test_the_postcode_fails_when_the_model_misread_it():
     text = "Ten boxes to Unit 9, Ansty Park, CV7 9JU, Tuesday 19 January."
-    assert check_postcode(request(text), booked("CV7 9UJ")) == (False, "CV7 9UJ is not in the request")
+    assert check_postcode(request(text), booked("CV7 9UJ")) == (False, "the booked postcode is not in the request")
 
 
 def test_the_postcode_fails_when_the_booking_has_no_full_postcode():
@@ -184,6 +184,21 @@ def test_a_check_that_raised_is_described_by_its_type_only_never_the_customers_w
     assert scores["broken"].comment == "the check raised KeyError"
 
 
+MALFORMED = "the check returned something other than (passed, comment)"
+
+
+@pytest.mark.parametrize(
+    "result",
+    [True, (True,), ("maybe", "x"), (False, None), ("yes", ""), (1, ""), [True, ""]],
+    ids=["a bool", "a one-item tuple", "a value that is not a bool", "no comment", "yes", "one", "a list"],
+)
+def test_a_check_that_returns_something_malformed_gives_a_score_that_did_not_run(result):
+    checks = {"odd": lambda request, booking: result, "window": check_window}
+    scores = by_name(score_request(request(PLAIN), booked(), TRACE, checks))
+    assert (scores["odd"].value, scores["odd"].comment) == (None, MALFORMED)
+    assert scores["window"].value is True
+
+
 def test_a_score_names_a_real_trace():
     with pytest.raises(ValidationError):
         Score(trace_id="0" * 32, name="window", value=True, comment="")
@@ -275,6 +290,24 @@ def test_a_store_that_fails_does_not_drop_the_booking_and_says_so_in_the_log(cap
     assert booking == booked()
     assert [span.name for span in exporter.get_finished_spans()] == ["booking request"]
     assert "REQ-9001" in caplog.text and "ConnectionError" in caplog.text
+
+
+def test_tracing_turned_off_still_returns_the_booking_and_says_so_in_the_log(caplog):
+    # OTEL_SDK_DISABLED=true, or an app that never sets a tracer provider, gives a NoOpTracer: its spans have no trace.
+    store = ScoreStore()
+    with caplog.at_level(logging.WARNING, logger="booking-reader.scores"):
+        booking = handle_and_score(request(PLAIN), trace.NoOpTracer(), lambda _: booked(), store)
+    assert booking == booked()
+    assert store.scores == []
+    assert "REQ-9001" in caplog.text and "ValueError" in caplog.text
+
+
+def test_a_malformed_check_on_live_traffic_does_not_drop_the_booking():
+    tracer, _ = tracing()
+    store = ScoreStore()
+    checks = {**CHECKS, "odd": lambda request, booking: True}
+    assert handle_and_score(request(PLAIN), tracer, lambda _: booked(), store, checks) == booked()
+    assert by_name(store.scores)["odd"].comment == MALFORMED
 
 
 def test_the_failed_checks_are_on_the_span_before_it_ends():

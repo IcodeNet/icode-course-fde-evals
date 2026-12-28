@@ -121,6 +121,9 @@ def choose(requests: list[LiveRequest], allocation: dict[str, int]) -> list[Live
 
     The choice depends only on the trace ids, so it is the same on every run and in every process, and a request
     that step 4.5's sampler keeps by rate is among the first chosen. A slice missing from `allocation` gets none.
+    Two requests can share a trace id (a retry, or two requests in one trace), so choose requests by their position
+    in `requests`, not by trace id: a slice never gets more than allocation[slice], and of two requests with the same
+    bits the one that comes first is chosen first.
     """
     raise NotImplementedError("Not implemented: choose")
 
@@ -152,7 +155,9 @@ if __name__ == "__main__":
         share = round(calls * count / len(requests))
         rate = result.by_slice[name]
         passes = sum(1 for slice_, verdict in verdicts if slice_ == name and verdict == "pass")
-        low, high = wilson(passes, allocation[name])
+        # Out of the passes and fails only: a "no verdict" is neither, as in estimate.
+        judged = sum(1 for slice_, verdict in verdicts if slice_ == name and verdict != "no verdict")
+        low, high = wilson(passes, judged)
         print(
             f"  {name:<9} {count:>5} requests: {allocation[name]:>3} judged (in proportion: {share:>3}),"
             f" pass rate {rate:.0%} (95% interval {low:.0%} to {high:.0%})"

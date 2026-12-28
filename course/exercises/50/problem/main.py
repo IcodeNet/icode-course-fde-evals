@@ -3,7 +3,8 @@
 On live traffic there is no expected booking to compare with, so each check asks something the request itself can
 answer: is the booked postcode in the request, does the window start after the request arrived, and does a booking
 break a hand-over rule. Each result is a score that names its trace by the trace id, so it can be read next to the
-trace in a tracing tool. A check that fails, or one that raises, never changes the booking or stops it. Nothing calls
+trace in a tracing tool. A check that fails, one that raises, a check that returns something malformed, a store that
+is down or tracing that is turned off never changes the booking or stops it. Nothing calls
 a model: the booking reader's answers are recorded in replies.json, and spans stay in memory. Every request is
 invented. Run it with `python main.py`.
 """
@@ -66,7 +67,8 @@ class Score(BaseModel):
 
     `trace_id` is the trace id as 32 lower-case hexadecimal digits, the way the W3C `traceparent` header of step 4.3
     writes it; all zeros is not a trace. `value` is True for a pass, False for a fail, and None when the check raised
-    and so did not run. `comment` says why, in words, with no customer data in it.
+    and so did not run, or gave something other than (passed, comment). `comment` says why, in words, with no customer
+    data in it: not even the booked postcode, which a planner reads in the trace when they need it.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -132,7 +134,8 @@ def check_postcode(request: Request, booking: Booking) -> tuple[bool, str] | Non
 
     - Only for a booking: None for a hand-over.
     - Fail with "the booking has no full postcode" when normalise_postcode(booking.postcode) is None.
-    - Fail with "<postcode> is not in the request" when the normalised postcode is not in postcodes_in(request.text).
+    - Fail with "the booked postcode is not in the request" when the normalised postcode is not in
+      postcodes_in(request.text). The comment does not hold the postcode: a score's comment holds no customer data.
     - Otherwise pass, with the comment "".
     """
     raise NotImplementedError("Not implemented: check_postcode")
@@ -175,7 +178,11 @@ def score_request(
     - A check that returns None does not apply, and gives no score.
     - A check that raises any Exception gives Score(value=None) with the comment "the check raised <type name>",
       such as "the check raised KeyError", and the checks after it still run. Only the type: an exception's message
-      can hold the customer's words. Nothing is raised to the caller.
+      can hold the customer's words.
+    - A check that returns anything but None or a pair of a bool and a str, such as True, (True,), ("yes", "") or
+      (False, None), gives Score(value=None) with the comment "the check returned something other than (passed,
+      comment)", and the checks after it still run. Test with isinstance: Pydantic would turn "yes" or 1 into True.
+    Nothing a check does is raised to the caller.
     """
     raise NotImplementedError("Not implemented: score_request")
 
@@ -198,8 +205,12 @@ def handle_and_score(
       then score the booking with score_request and the span's trace id (trace_id_hex).
     - Still inside the span, when any score's value is False, set "acme.checks.failed" to the list of their names,
       in score order. A check that did not run (value None) is not a failure, so it is not listed.
-    - After the span ends, store.add(scores). When the store raises any Exception, log a warning with
-      logger.warning naming the request id and the error's type, and still return the booking.
+    - When anything after the reader raises any Exception inside the span, such as trace_id_hex when tracing is
+      turned off (OTEL_SDK_DISABLED=true, or no tracer provider set, gives a span with no trace), log a warning with
+      logger.warning naming the request id and the error's type, and return the booking with no scores stored.
+    - After the span ends, store.add(scores). When the store raises any Exception, log a warning the same way, and
+      still return the booking.
+    An error in `reader` itself is not caught: with no booking there is nothing to return.
     """
     raise NotImplementedError("Not implemented: handle_and_score")
 

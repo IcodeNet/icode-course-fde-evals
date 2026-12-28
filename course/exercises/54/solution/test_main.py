@@ -1,6 +1,6 @@
 """Tests for step 5.3. The day's scored requests are in items.jsonl, and every time is fixed: no clock, no network."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
 
 import pytest
 
@@ -13,13 +13,21 @@ RANDOM = "7a3c90d1e5b84f2a0312a4f6c9d0b7e1"
 CLEAN = {"postcode": True, "window": True, "hand-over-rules": True}
 
 
-def item(trace_id=NOT_RANDOM, channel="email", checks=None, judge=None, text="2 pallets to LE10 3JA.", contact=None):
+def item(
+    trace_id=NOT_RANDOM,
+    channel="email",
+    checks=None,
+    judge=None,
+    text="2 pallets to LE10 3JA.",
+    contact=None,
+    outcome="booked",
+):
     return Item(
         trace_id=trace_id,
         channel=channel,
         text=text,
         contact=contact,
-        outcome="booked",
+        outcome=outcome,
         checks=CLEAN if checks is None else checks,
         judge=judge,
     )
@@ -52,6 +60,12 @@ def test_a_judge_pass_against_a_failed_check_is_a_disagreement():
 
 def test_a_judge_fail_against_clean_checks_is_a_disagreement():
     assert reasons(item(judge="fail")) == ["judge failed", "disagreement"]
+
+
+def test_a_judge_fail_on_a_hand_over_is_not_a_disagreement():
+    # A hand-over always passes hand-over-rules, and the judge marks the note: the two measure different things.
+    hand_over = item(checks={"hand-over-rules": True}, judge="fail", outcome="hand-over")
+    assert reasons(hand_over) == ["judge failed"]
 
 
 def test_a_judge_fail_with_a_check_that_did_not_run_is_not_a_disagreement():
@@ -93,6 +107,23 @@ def test_the_reviewer_sees_no_phone_number_email_address_or_contact_name():
     assert view.text == "Lease papers to CV1 2GT. [name], [phone], [email]. [name] signs."
 
 
+@pytest.mark.parametrize(
+    ("text", "seen"),
+    [
+        ("Thanks, Priya.", "Thanks, [name]."),
+        ("Ms Shah will sign", "Ms [name] will sign"),
+        ("Priya  Shah", "[name]"),
+        ("Priya\nShah", "[name]"),
+        ("Call 07700-900123", "Call [phone]"),
+        ("Call (07700) 900 123", "Call [phone]"),
+        ("Call 07700.900.123", "Call [phone]"),
+    ],
+    ids=["first name", "surname", "two spaces", "line break", "dash", "brackets", "dots"],
+)
+def test_each_part_of_the_name_and_each_way_of_writing_a_phone_number_is_replaced(text, seen):
+    assert reviewer_view(item(text=text, contact="Priya Shah")).text == seen
+
+
 def test_a_name_inside_another_word_is_left_alone():
     view = reviewer_view(item(text="Ask Priyanka, or Priya.", contact="Priya"))
     assert view.text == "Ask Priyanka, or [name]."
@@ -131,22 +162,66 @@ def test_requests_with_no_reason_stay_out_of_the_queue():
 
 
 def test_a_slice_with_no_owner_is_refused():
-    with pytest.raises(ValueError, match="no owner for slice phone"):
+    with pytest.raises(ValueError, match="no owner for these slices: phone"):
         review_queue([item(channel="phone", checks=FAILED_WINDOW)], NOW)
 
 
+def test_every_slice_with_no_owner_is_named_at_once():
+    # A nightly job that stops at the first gap would need one failed run per missing owner.
+    queue = [
+        item(channel="sms", checks=FAILED_WINDOW),
+        item(trace_id=RANDOM, channel="phone"),
+        item(channel="fax", judge="pass"),
+    ]
+    with pytest.raises(ValueError, match="no owner for these slices: phone, sms$"):
+        review_queue(queue, NOW)
+
+
+class London(tzinfo):
+    """Europe/London around Sunday 28 March 2027, when the clocks go forward from 01:00 GMT to 02:00 BST. Written
+    here so the test needs no time-zone database. Like a named zone, Python adds hours to its clock on the wall."""
+
+    def utcoffset(self, moment):
+        return timedelta(hours=1) if moment.replace(tzinfo=None) >= datetime(2027, 3, 28, 1, 0) else timedelta(0)
+
+    def dst(self, moment):
+        return self.utcoffset(moment)
+
+    def tzname(self, moment):
+        return "BST" if self.utcoffset(moment) else "GMT"
+
+
+def test_a_deadline_is_counted_in_real_hours_across_a_clock_change():
+    saturday_night = datetime(2027, 3, 27, 23, 0, tzinfo=London())
+    queue = review_queue([item(checks=FAILED_WINDOW, judge="pass")], saturday_night)
+    assert queue[0].due.utcoffset() == timedelta(0)
+    assert queue[0].due == saturday_night.astimezone(UTC) + timedelta(hours=4)
+    three_and_a_half_hours_later = (saturday_night.astimezone(UTC) + timedelta(hours=3, minutes=30)).astimezone(
+        London()
+    )
+    assert overdue(queue, three_and_a_half_hours_later) == {}
+
+
+def test_a_time_with_no_time_zone_is_refused():
+    naive = datetime(2027, 1, 18, 9, 0)
+    with pytest.raises(ValueError, match="now needs a time zone"):
+        review_queue([item(checks=FAILED_WINDOW)], naive)
+    with pytest.raises(ValueError, match="now needs a time zone"):
+        overdue(review_queue([item(checks=FAILED_WINDOW)], NOW), naive)
+
+
 def test_the_queue_is_sorted_by_due_time_then_trace_id_and_redacted():
-    queue = review_queue(load_items(), NOW)
+    queue = review_queue(list(reversed(load_items())), NOW)
     assert [(task.trace_id[:8], task.due - NOW) for task in queue] == [
         ("ee88ef37", timedelta(hours=4)),
-        ("fae1245a", timedelta(hours=4)),
         ("55c09836", timedelta(hours=8)),
         ("e0025e6a", timedelta(hours=8)),
+        ("fae1245a", timedelta(hours=24)),
         ("7a3c90d1", timedelta(hours=72)),
     ]
     lease = queue[0].view.text
     assert "Priya" not in lease and "07700" not in lease
-    assert "sam.okafor" not in queue[1].view.text
+    assert "sam.okafor" not in queue[3].view.text
 
 
 # overdue
@@ -157,7 +232,6 @@ def test_overdue_lists_the_late_reviews_by_owner_and_not_one_due_this_moment():
     assert overdue(queue, NOW + timedelta(hours=4)) == {}
     assert overdue(queue, NOW + timedelta(hours=8, minutes=1)) == {
         "planning-desk": [
-            "fae1245aceb4a6f7b48d880ee4fd8a85",
             "55c09836ca135e4645d3e1b11847440d",
             "e0025e6a4d161a54ff152dcb39fa732e",
         ],

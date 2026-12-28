@@ -3,14 +3,15 @@ reviewer sees, redacted.
 
 Checks and the judge both make mistakes, and only people catch the judge's lenient passes. The queue takes every
 request a check failed, every judge fail, every request where the judge and the checks disagree, and a small share
-of the rest chosen by trace id, so a pass that looks clean is reviewed too. Each review has an owning team and a
-deadline from the service level agreed with the planners, and shows the request with its phone numbers, email
-addresses and contact name replaced. Every request and team is invented. Run it with `python main.py`.
+of all requests chosen by trace id, whatever their scores, so a pass that looks clean is reviewed too. Each review
+has an owning team and a deadline from the service level agreed with the planners, kept in UTC, and shows the
+request with its phone numbers, email addresses and the contact's name, and each part of it, replaced. Every request
+and team is invented. Run it with `python main.py`.
 """
 
 import re
 from collections.abc import Mapping
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -24,12 +25,14 @@ LOW_BITS = (1 << 64) - 1
 # The reasons a request is reviewed, in the order they are listed.
 REASONS = ("check failed", "judge failed", "disagreement", "random")
 # How many hours each reason gives the owner to review, agreed with the planners. A request with several reasons
-# takes the shortest. A disagreement is first: it is where the judge's lenient passes are found.
+# takes the shortest. A disagreement is first: it is where the judge's lenient passes are found. Clock hours, around
+# the clock, weekends included: counting working hours only would be a different agreement.
 SERVICE_LEVEL_HOURS = {"disagreement": 4, "check failed": 8, "judge failed": 24, "random": 72}
 # The team that owns the reviews of each slice.
 OWNERS = {"email": "planning-desk", "portal": "planning-desk", "whatsapp": "whatsapp-pilot"}
-# Step 4.4's patterns for phone numbers and email addresses.
-PHONE = re.compile(r"(?:\+44\s?|\b0)\d(?:\s?\d){8,9}\b")
+# Step 4.4's patterns for phone numbers and email addresses, with the phone pattern widened to allow a dash, a dot
+# or brackets between the digit groups: 07700-900123, 07700.900123 and (07700) 900 123.
+PHONE = re.compile(r"(?:\+44[\s.-]?|\(?\b0)\d(?:(?:[\s.-]|\)\s?)?\d){8,9}\b")
 EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
 
 Verdict = Literal["pass", "fail", "no verdict"]
@@ -91,8 +94,10 @@ def reasons(item: Item, share: float = RANDOM_SHARE) -> list[str]:
 
     - "check failed": any check's value is False. A check that did not run (None) is not a failure.
     - "judge failed": the judge's verdict is "fail".
-    - "disagreement": the judge passed it while a check failed, or the judge failed it while at least one check ran
-      and every check passed. A check that did not run means the checks cannot be said to agree.
+    - "disagreement": the judge passed it while a check failed, or the judge failed a booking while at least one
+      check ran and every check passed. A check that did not run means the checks cannot be said to agree. A judge
+      fail on a hand-over is not a disagreement: its only check, "hand-over-rules", passes every hand-over, while the
+      judge marks the note, so the two measure different things.
     - "random": the lowest 64 bits of the trace id (int(trace_id, 16) & LOW_BITS) are below share * 2**64, whatever
       the scores say, so passes that look clean are reviewed too.
     """
@@ -104,7 +109,7 @@ def reasons(item: Item, share: float = RANDOM_SHARE) -> list[str]:
         found.append("check failed")
     if item.judge == "fail":
         found.append("judge failed")
-    if (item.judge == "pass" and failed) or (item.judge == "fail" and all_passed):
+    if (item.judge == "pass" and failed) or (item.judge == "fail" and all_passed and item.outcome == "booked"):
         found.append("disagreement")
     if int(item.trace_id, 16) & LOW_BITS < share * (1 << 64):
         found.append("random")
@@ -114,14 +119,20 @@ def reasons(item: Item, share: float = RANDOM_SHARE) -> list[str]:
 def reviewer_view(item: Item) -> View:
     """What the reviewer sees: the request's text redacted, and its scores.
 
-    - The text goes through redact_value, then the contact's name, when there is one, is replaced by "[name]" as a
-      whole word, ignoring case, so "Priya Shah" and "PRIYA SHAH" are replaced and "Priyanka" is not.
+    - The text goes through redact_value. Then, when there is a contact, their name is replaced by "[name]", as
+      whole words and ignoring case: first the full name, with any spaces or line breaks between its parts (\\s+),
+      then each part of it two letters or longer, longest first. So "Priya Shah", "PRIYA  SHAH", "Priya" and the
+      "Shah" of "Ms Shah" are all replaced, and "Priyanka" is not.
     - `failed_checks` lists the checks whose value is False, in the order of item.checks.
     - The trace id, channel, outcome and judge's verdict are copied as they are.
     """
     text = redact_value(item.text)
-    if item.contact:
-        text = re.sub(rf"\b{re.escape(item.contact)}\b", "[name]", text, flags=re.IGNORECASE)
+    parts = (item.contact or "").split()
+    if parts:
+        full = r"\s+".join(re.escape(part) for part in parts)
+        each = [re.escape(part) for part in sorted(parts, key=len, reverse=True) if len(part) >= 2]
+        for pattern in [full, *each]:
+            text = re.sub(rf"\b{pattern}\b", "[name]", text, flags=re.IGNORECASE)
     failed = [name for name, value in item.checks.items() if value is False]
     return View(
         trace_id=item.trace_id,
@@ -138,25 +149,32 @@ def review_queue(
 ) -> list[Task]:
     """A Task for every item with at least one reason, sorted by due time, then by trace id.
 
-    - `owner` is owners[item.channel]. Raise ValueError("no owner for slice <channel>") when the slice has none: a
-      review that nobody owns is never done.
-    - `due` is `now` plus the shortest SERVICE_LEVEL_HOURS of the item's reasons.
+    - Raise ValueError("now needs a time zone") when `now` has none (now.utcoffset() is None), as datetime.now()
+      gives: it cannot be compared with a time that has one.
+    - `owner` is owners[item.channel]. Before building any task, find every slice with a reason to review and no
+      owner, and raise ValueError("no owner for these slices: <slices>"), the slices sorted by name and joined by
+      ", ": a review that nobody owns is never done, and one error that names every gap gets them all fixed at once.
+    - `due` is `now` converted to UTC (now.astimezone(UTC)) plus the shortest SERVICE_LEVEL_HOURS of the item's
+      reasons. In UTC, adding hours adds real hours; in a named zone such as Europe/London, Python adds them to the
+      clock on the wall, which is wrong across a clock change.
     - `view` is reviewer_view(item).
     """
+    if now.utcoffset() is None:
+        raise ValueError("now needs a time zone")
+    queued = now.astimezone(UTC)
+    to_review = [(item, found) for item in items if (found := reasons(item, share))]
+    missing = sorted({item.channel for item, _ in to_review if item.channel not in owners})
+    if missing:
+        raise ValueError(f"no owner for these slices: {', '.join(missing)}")
     tasks = []
-    for item in items:
-        found = reasons(item, share)
-        if not found:
-            continue
-        if item.channel not in owners:
-            raise ValueError(f"no owner for slice {item.channel}")
+    for item, found in to_review:
         hours = min(SERVICE_LEVEL_HOURS[reason] for reason in found)
         tasks.append(
             Task(
                 trace_id=item.trace_id,
                 reasons=found,
                 owner=owners[item.channel],
-                due=now + timedelta(hours=hours),
+                due=queued + timedelta(hours=hours),
                 view=reviewer_view(item),
             )
         )
@@ -165,10 +183,16 @@ def review_queue(
 
 def overdue(tasks: list[Task], now: datetime) -> dict[str, list[str]]:
     """The trace ids of the tasks past their due time at `now` (due strictly before now), by owner. Owners sorted by
-    name; each owner's trace ids in the order of `tasks`. A task due exactly now is not yet overdue."""
+    name; each owner's trace ids in the order of `tasks`. A task due exactly now is not yet overdue.
+
+    Raise ValueError("now needs a time zone") when `now` has none, as review_queue does, and compare in UTC.
+    """
+    if now.utcoffset() is None:
+        raise ValueError("now needs a time zone")
+    at = now.astimezone(UTC)
     late: dict[str, list[str]] = {}
     for task in tasks:
-        if task.due < now:
+        if task.due < at:
             late.setdefault(task.owner, []).append(task.trace_id)
     return {owner: late[owner] for owner in sorted(late)}
 
