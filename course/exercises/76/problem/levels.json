@@ -1,0 +1,11 @@
+{
+  "_about": "The service levels for quality in eval spec booking-reader-spec version 1, agreed for after go-live. A pass is a request that passes every check of step 5.1. Each target sits below the slice's baseline of step 6.2, so a normal week meets it. Invented.",
+  "spec": "booking-reader-spec",
+  "spec_version": 1,
+  "levels": [
+    {"id": "SL-1", "slice": "channel:email", "source": "live", "target": 0.96, "minimum": 500, "owner": "Bookings team lead, acme-logistics"},
+    {"id": "SL-2", "slice": "channel:portal", "source": "live", "target": 0.95, "minimum": 500, "owner": "Bookings team lead, acme-logistics"},
+    {"id": "SL-3", "slice": "channel:whatsapp", "source": "live", "target": 0.9, "minimum": 200, "owner": "WhatsApp pilot lead, acme-logistics"},
+    {"id": "SL-4", "slice": "channel:phone", "source": "live", "target": 0.9, "minimum": 200, "owner": "Bookings team lead, acme-logistics"}
+  ]
+}
