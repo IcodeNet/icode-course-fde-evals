@@ -12,7 +12,7 @@ from requests.adapters import BaseAdapter
 from requests.models import Response
 
 import main
-from main import MAX_HOLD_NS, keep, langfuse_exporter, request_trace, tracer_provider
+from main import MAX_HOLD_NS, keep, langfuse_exporter, redact_value, request_trace, tracer_provider
 
 LANGFUSE = "http://localhost:3000/api/public/otel/v1/traces"
 HEADERS = (
@@ -416,3 +416,13 @@ def test_dropped_traces_are_never_sent(monkeypatch):
     tracer = tracer_provider(langfuse_exporter(session), rate=0).get_tracer("test")
     request_trace(tracer, "booked")
     assert adapter.sent == []
+
+
+def test_the_given_redaction_matches_step_4_4():
+    # The same UK phone pattern as step 4.4: dashes, brackets and landlines are replaced, and dates are kept.
+    text = "call 07700-900123 or 024 7600 1234 on 05.01.2027 09"
+    assert redact_value(text) == "call [phone] or [phone] on 05.01.2027 09"
+
+
+def test_the_given_redaction_finds_a_number_right_after_another():
+    assert redact_value("call 07700 900123 / 024 7600 1234") == "call [phone] / [phone]"
