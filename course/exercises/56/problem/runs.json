@@ -1,0 +1,45 @@
+[
+  {
+    "run": "main-0118",
+    "set_version": "bookings-golden@v3",
+    "set_hash": "208df8214c34",
+    "results": {
+      "BR-001": "passed",
+      "BR-002": "passed",
+      "BR-003": "passed",
+      "BR-005": "passed",
+      "BR-006": "passed",
+      "BR-009": "passed"
+    }
+  },
+  {
+    "run": "main-0118-v4",
+    "set_version": "bookings-golden@v4",
+    "set_hash": "c039cfc660f4",
+    "results": {
+      "BR-001": "passed",
+      "BR-002": "passed",
+      "BR-003": "passed",
+      "BR-005": "passed",
+      "BR-006": "passed",
+      "BR-009": "passed",
+      "BR-010": "failed",
+      "BR-011": "failed"
+    }
+  },
+  {
+    "run": "pr-112",
+    "set_version": "bookings-golden@v4",
+    "set_hash": "c039cfc660f4",
+    "results": {
+      "BR-001": "passed",
+      "BR-002": "passed",
+      "BR-003": "passed",
+      "BR-005": "passed",
+      "BR-006": "passed",
+      "BR-009": "passed",
+      "BR-010": "passed",
+      "BR-011": "passed"
+    }
+  }
+]

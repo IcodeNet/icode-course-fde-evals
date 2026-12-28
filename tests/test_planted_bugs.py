@@ -860,6 +860,497 @@ PLANTED = [
         "        elif name not in GENERAL_NAMES | PROVIDER_NAMES and not name.startswith(OWN):\n",
         "        elif name not in GENERAL_NAMES and not name.startswith(OWN):\n",
     ),
+    (
+        "50",
+        "the trace id is written in decimal",
+        "    return format_trace_id(context.trace_id)\n",
+        "    return str(context.trace_id)\n",
+    ),
+    (
+        "50",
+        "the trace id loses its leading zeros",
+        "    return format_trace_id(context.trace_id)\n",
+        '    return f"{context.trace_id:x}"\n',
+    ),
+    (
+        "50",
+        "a span with no trace is accepted",
+        '    if not context.is_valid:\n        raise ValueError("the span has no trace")\n',
+        "",
+    ),
+    (
+        "50",
+        "a check that raises drops the booking",
+        "        try:\n"
+        "            result = check(request, booking)\n"
+        "        except Exception as error:\n"
+        "            scores.append(\n"
+        '                Score(trace_id=trace_id, name=name, value=None, comment=f"the check raised {'
+        'type(error).__name__}")\n'
+        "            )\n"
+        "            continue\n",
+        "        result = check(request, booking)\n",
+    ),
+    (
+        "50",
+        "an exception's message goes into the comment",
+        'comment=f"the check raised {type(error).__name__}")',
+        'comment=f"the check raised {type(error).__name__}: {error}")',
+    ),
+    (
+        "50",
+        "postcodes are compared without normalising",
+        "    if postcode not in postcodes_in(request.text):\n",
+        "    if booking.postcode not in postcodes_in(request.text):\n",
+    ),
+    (
+        "50",
+        "the window is checked by its end",
+        "    if start < request.received:\n",
+        "    if end < request.received:\n",
+    ),
+    (
+        "50",
+        "the reader's narrow legal rule is used",
+        "    legal = LEGAL_LOOKING.search(request.text)\n",
+        "    legal = LEGAL.search(request.text)\n",
+    ),
+    (
+        "50",
+        "a booking with no postcode in the request passes",
+        "    if not postcodes_in(request.text):\n"
+        '        return False, "booked, but the request has no full postcode"\n',
+        "",
+    ),
+    (
+        "50",
+        "a hand-over is failed by the rules",
+        '    if booking.outcome == "hand-over":\n        return True, "handed over"\n',
+        "",
+    ),
+    (
+        "50",
+        "the failed checks are not on the span",
+        '            if failed:\n                span.set_attribute("acme.checks.failed", failed)\n',
+        "",
+    ),
+    (
+        "50",
+        "a check that did not run is listed as failed",
+        "        failed = [score.name for score in scores if score.value is False]\n",
+        "        failed = [score.name for score in scores if not score.value]\n",
+    ),
+    (
+        "50",
+        "a failing store drops the booking",
+        "    try:\n"
+        "        store.add(scores)\n"
+        "    except Exception as error:\n"
+        '        logger.warning("scores for %s not stored: %s", request.id, type(error).__name__)\n',
+        "    store.add(scores)\n",
+    ),
+    (
+        "52",
+        "the calls are shared in proportion only, with no minimum",
+        "    first = {name: min(count, minimum) for name, count in counts.items()}\n",
+        "    first = {name: 0 for name in counts}\n",
+    ),
+    (
+        "52",
+        "the calls left over go to the biggest slice",
+        "    by_remainder = sorted(counts, key=lambda name: (-(exact[name] - shares[name]), name))\n",
+        "    by_remainder = sorted(counts, key=lambda name: -counts[name])\n",
+    ),
+    (
+        "52",
+        "the calls left over are not spent",
+        "    for name in by_remainder[: left - sum(shares.values())]:\n        shares[name] += 1\n",
+        "",
+    ),
+    (
+        "52",
+        "a budget too small for the minimums is accepted",
+        "    if sum(first.values()) > calls:\n"
+        '        raise ValueError(f"{calls} calls cannot judge {minimum} requests in every slice")\n',
+        "",
+    ),
+    (
+        "52",
+        "ties go to the larger slice",
+        "(-(exact[name] - shares[name]), name))",
+        "(-(exact[name] - shares[name]), -counts[name]))",
+    ),
+    (
+        "52",
+        "the choice reads the high bits of the trace id",
+        "            key=lambda index: (int(requests[index].trace_id, 16) & LOW_BITS, index),\n",
+        "            key=lambda index: (int(requests[index].trace_id, 16) >> 64, index),\n",
+    ),
+    (
+        "52",
+        "the sample is pooled, unweighted",
+        "    rate = sum(counts[name] * by_slice[name] for name in by_slice) / weight if weight else None\n",
+        "    rate = sum(passed.values()) / sum(judged.values()) if weight else None\n",
+    ),
+    (
+        "52",
+        "no verdict is counted as a fail",
+        '        if verdict == "no verdict":\n            continue\n',
+        "",
+    ),
+    (
+        "52",
+        "an unjudged slice is weighted as 0%",
+        "    weight = sum(counts[name] for name in by_slice)\n",
+        "    weight = sum(counts.values())\n",
+    ),
+    (
+        "54",
+        "only low scores are reviewed, so clean lenient passes are never seen",
+        '    if int(item.trace_id, 16) & LOW_BITS < share * (1 << 64):\n        found.append("random")\n',
+        "",
+    ),
+    (
+        "54",
+        "a judge pass against a failed check is not a disagreement",
+        '    if (item.judge == "pass" and failed) or (item.judge == "fail" and all_passed and item.outcome == '
+        '"booked"):\n',
+        '    if item.judge == "fail" and all_passed and item.outcome == "booked":\n',
+    ),
+    (
+        "54",
+        "a check that did not run counts as agreeing",
+        "    all_passed = bool(values) and all(value is True for value in values)\n",
+        "    all_passed = bool(values) and not failed\n",
+    ),
+    (
+        "54",
+        "the random share reads the high bits",
+        "    if int(item.trace_id, 16) & LOW_BITS < share * (1 << 64):\n",
+        "    if int(item.trace_id, 16) >> 64 < share * (1 << 64):\n",
+    ),
+    (
+        "54",
+        "a slice with no owner is given a default",
+        "    if missing:\n        raise ValueError(f\"no owner for these slices: {', '.join(missing)}\")\n",
+        '    owners = {**{name: "planning-desk" for name in missing}, **owners}\n',
+    ),
+    (
+        "54",
+        "the longest service level is used",
+        "        hours = min(SERVICE_LEVEL_HOURS[reason] for reason in found)\n",
+        "        hours = max(SERVICE_LEVEL_HOURS[reason] for reason in found)\n",
+    ),
+    (
+        "54",
+        "the text is not redacted",
+        "    text = redact_value(item.text)\n",
+        "    text = item.text\n",
+    ),
+    (
+        "54",
+        "the contact's name is kept",
+        '            text = re.sub(rf"\\b{pattern}\\b", "[name]", text, flags=re.IGNORECASE)\n',
+        "            pass\n",
+    ),
+    (
+        "54",
+        "the contact's name is matched inside other words",
+        'rf"\\b{pattern}\\b"',
+        "pattern",
+    ),
+    (
+        "54",
+        "the contact's name is matched in one case only",
+        ", text, flags=re.IGNORECASE)",
+        ", text)",
+    ),
+    (
+        "54",
+        "a review due this moment is reported overdue",
+        "        if task.due < at:\n",
+        "        if task.due <= at:\n",
+    ),
+    (
+        "54",
+        "the queue is left unsorted",
+        "    return sorted(tasks, key=lambda task: (task.due, task.trace_id))\n",
+        "    return tasks\n",
+    ),
+    (
+        "56",
+        "the new case is added to the set the current baseline was measured on",
+        "    return GoldenSet(name=current.name, version=current.version + 1, cases=tuple(cases))\n",
+        "    return GoldenSet(name=current.name, version=current.version, cases=tuple(cases))\n",
+    ),
+    (
+        "56",
+        "a review marked right becomes a case",
+        '    if review.verdict == "right":\n'
+        '        raise ValueError(f"{review.trace_id} was reviewed as right: it is not a failure")\n',
+        "",
+    ),
+    (
+        "56",
+        "the reader's booking is used as the label",
+        "        expected=review.label,\n",
+        "        expected=review.booked,\n",
+    ),
+    (
+        "56",
+        "the case's text is not redacted",
+        "        text=redact(review.text, names, {}),\n",
+        "        text=review.text,\n",
+    ),
+    (
+        "56",
+        "the case does not lead back to its trace",
+        '        source=f"trace:{review.trace_id}",\n',
+        '        source="live",\n',
+    ),
+    (
+        "56",
+        "a repeated text is accepted",
+        "        for earlier in cases:\n"
+        "            if normalise(case.text) == normalise(earlier.text):\n"
+        '                raise ValueError(f"{case.id} repeats {earlier.id}")\n',
+        "",
+    ),
+    (
+        "56",
+        "a run is checked by its tag only",
+        "        if run.set_version != new_set.tag or run.set_hash != new_set.hash:\n",
+        "        if run.set_version != new_set.tag:\n",
+    ),
+    (
+        "56",
+        "the baseline's own result is not checked",
+        '            elif label == "baseline" and result == "passed":\n'
+        '                problems.append(f"{case_id} passes on the baseline, so it does not show the '
+        'reviewed failure")\n',
+        "",
+    ),
+    (
+        "56",
+        "a missing result passes",
+        "            if result is None:\n"
+        '                problems.append(f"{case_id} has no result in the {label}")\n'
+        "            elif",
+        "            if result is None:\n                pass\n            elif",
+    ),
+    (
+        "50",
+        "the failed checks are set after the span ends",
+        "            if failed:\n"
+        '                span.set_attribute("acme.checks.failed", failed)\n'
+        "        except Exception as error:\n"
+        '            logger.warning("%s not scored: %s", request.id, type(error).__name__)\n'
+        "            return booking\n"
+        "    try:\n",
+        "        except Exception as error:\n"
+        '            logger.warning("%s not scored: %s", request.id, type(error).__name__)\n'
+        "            return booking\n"
+        "    if failed:\n"
+        '        span.set_attribute("acme.checks.failed", failed)\n'
+        "    try:\n",
+    ),
+    (
+        "50",
+        "tracing turned off drops the booking",
+        "        try:\n"
+        '            span.set_attribute("acme.booking.outcome", booking.outcome)\n'
+        "            scores = score_request(request, booking, trace_id_hex(span), checks)\n"
+        "            failed = [score.name for score in scores if score.value is False]\n"
+        "            if failed:\n"
+        '                span.set_attribute("acme.checks.failed", failed)\n'
+        "        except Exception as error:\n"
+        '            logger.warning("%s not scored: %s", request.id, type(error).__name__)\n'
+        "            return booking\n",
+        '        span.set_attribute("acme.booking.outcome", booking.outcome)\n'
+        "        scores = score_request(request, booking, trace_id_hex(span), checks)\n"
+        "        failed = [score.name for score in scores if score.value is False]\n"
+        "        if failed:\n"
+        '            span.set_attribute("acme.checks.failed", failed)\n',
+    ),
+    (
+        "50",
+        "a result that is not a tuple is unpacked",
+        "            isinstance(result, tuple)\n            and len(result) == 2\n",
+        "            len(result) == 2\n",
+    ),
+    ("50", "a one-item result is unpacked", "            and len(result) == 2\n", ""),
+    ("50", "a value that is not a bool is accepted", "            and isinstance(result[0], bool)\n", ""),
+    ("50", "a comment that is not text is accepted", "            and isinstance(result[1], str)\n", ""),
+    (
+        "50",
+        "the comment holds the booked postcode",
+        '        return False, "the booked postcode is not in the request"\n',
+        '        return False, f"{postcode} is not in the request"\n',
+    ),
+    (
+        "52",
+        "requests that share a trace id are all chosen",
+        "        chosen.update(in_slice[:wanted])\n"
+        "    return [request for index, request in enumerate(requests) if index in chosen]\n",
+        "        chosen.update(in_slice[:wanted])\n"
+        "    picked = {requests[index].trace_id for index in chosen}\n"
+        "    return [request for request in requests if request.trace_id in picked]\n",
+    ),
+    (
+        "54",
+        "only the contact's full name is replaced",
+        "        for pattern in [full, *each]:\n",
+        "        for pattern in [full]:\n",
+    ),
+    (
+        "54",
+        "a judge fail on a hand-over is a disagreement",
+        ' and item.outcome == "booked"):',
+        "):",
+    ),
+    (
+        "54",
+        "the queue stops at the first slice with no owner",
+        "    missing = sorted({item.channel for item, _ in to_review if item.channel not in owners})\n",
+        "    missing = sorted({item.channel for item, _ in to_review if item.channel not in owners})[:1]\n",
+    ),
+    ("54", "the deadline is counted on the local clock", "    queued = now.astimezone(UTC)\n", "    queued = now\n"),
+    (
+        "54",
+        "a queue built with no time zone is accepted",
+        '    if now.utcoffset() is None:\n        raise ValueError("now needs a time zone")\n'
+        "    queued = now.astimezone(UTC)\n",
+        "    queued = now.astimezone(UTC)\n",
+    ),
+    (
+        "54",
+        "overdue accepts a time with no time zone",
+        '    if now.utcoffset() is None:\n        raise ValueError("now needs a time zone")\n'
+        "    at = now.astimezone(UTC)\n",
+        "    at = now\n",
+    ),
+    (
+        "56",
+        "a case's tags and criteria are lists, which can change in place",
+        "    tags: tuple[str, ...]\n    criteria: tuple[str, ...]\n",
+        "    tags: list[str]\n    criteria: list[str]\n",
+    ),
+    (
+        "56",
+        "an old case is checked as if it were new",
+        '        elif not sources[case_id].startswith("trace:"):\n'
+        '            problems.append(f"{case_id} is not from a reviewed trace")\n',
+        "",
+    ),
+    (
+        "56",
+        "an id that is not in the set is accepted",
+        '            problems.append(f"{case_id} is not in {new_set.tag}")\n',
+        "            pass\n",
+    ),
+    (
+        "56",
+        "the same run as baseline and candidate is accepted",
+        "    if baseline.run == candidate.run:\n"
+        '        problems.append(f"the baseline and the candidate are the same run, {baseline.run}")\n',
+        "",
+    ),
+    (
+        "50",
+        "a postcode written with several spaces is not found",
+        "[A-Z0-9]?\\s*[0-9][A-Z]{2}\\b",
+        "[A-Z0-9]?\\s?[0-9][A-Z]{2}\\b",
+    ),
+    ("54", "landlines are not caught", "|\\(0\\d{2,4}\\)|0\\d{2,4})", "|\\(0\\d{2,4}\\)|07\\d{3})"),
+    (
+        "54",
+        "a run of separators between the groups is not allowed",
+        "(?:[\\s./\\u2013-]*\\d{2,4}){1,3}",
+        "(?:[\\s./\\u2013-]?\\d{2,4}){1,3}",
+    ),
+    ("54", "a date is taken for a phone number", "|\\(0\\d{2,4}\\)|0\\d{2,4})", "|\\(0\\d{2,4}\\)|0[\\d.-]{2,5})"),
+    ("56", "landlines are not caught", "|\\(0\\d{2,4}\\)|0\\d{2,4})", "|\\(0\\d{2,4}\\)|07\\d{3})"),
+    (
+        "56",
+        "a run of separators between the groups is not allowed",
+        "(?:[\\s./\\u2013-]*\\d{2,4}){1,3}",
+        "(?:[\\s./\\u2013-]?\\d{2,4}){1,3}",
+    ),
+    ("56", "a date is taken for a phone number", "|\\(0\\d{2,4}\\)|0\\d{2,4})", "|\\(0\\d{2,4}\\)|0[\\d.-]{2,5})"),
+    (
+        "54",
+        "a count after the number is taken as part of it",
+        "    for keep in range(len(runs), 0, -1):\n",
+        "    for keep in range(len(runs), len(runs) - 1, -1):\n",
+    ),
+    (
+        "56",
+        "every form of one number gets its own placeholder",
+        '            return "0" + national, runs[keep - 1].end()\n',
+        "            return digits, runs[keep - 1].end()\n",
+    ),
+    (
+        "54",
+        "a name is split on spaces only",
+        're.split(r"[\\s-]+", item.contact or "")',
+        're.split(r"\\s+", item.contact or "")',
+    ),
+    (
+        "56",
+        "a name is split on spaces only",
+        'return [part for part in re.split(r"[\\s-]+", name) if part]',
+        'return [part for part in re.split(r"\\s+", name) if part]',
+    ),
+    (
+        "54",
+        "the full name is matched with one space between its parts only",
+        'full = r"[\\s-]+".join(',
+        'full = " ".join(',
+    ),
+    ("54", "a two-letter part of a name is kept", "if len(part) >= 2]", "if len(part) >= 3]"),
+    ("56", "a two-letter part of a name is kept", "if len(part) >= 2)", "if len(part) >= 3)"),
+    (
+        "50",
+        "only a span with no trace is caught after the reader",
+        '        except Exception as error:\n            logger.warning("%s not scored',
+        '        except ValueError as error:\n            logger.warning("%s not scored',
+    ),
+    (
+        "52",
+        "negative calls are reported as a missing minimum",
+        '    if calls < 0:\n        raise ValueError("calls cannot be negative")\n',
+        "",
+    ),
+    (
+        "56",
+        "an id not in the set is reported again for each run",
+        "            if case_id not in sources:\n                continue\n",
+        "",
+    ),
+    (
+        "54",
+        "the 0044 prefix is not read as +44",
+        'prefix = re.match(r"\\+?(?:00)?44", found)',
+        'prefix = re.match(r"\\+?44", found)',
+    ),
+    (
+        "56",
+        "the 0044 prefix is not read as +44",
+        'prefix = re.match(r"\\+?(?:00)?44", found)',
+        'prefix = re.match(r"\\+?44", found)',
+    ),
+    (
+        "54",
+        "the scan resumes after the whole match, not where the number ends",
+        "        pieces.append(label(found[0]))\n        position = match.start() + found[1]\n",
+        "        pieces.append(label(found[0]) + match.group()[found[1] :])\n        position = match.end()\n",
+    ),
+    (
+        "56",
+        "the scan resumes after the whole match, not where the number ends",
+        "        pieces.append(label(found[0]))\n        position = match.start() + found[1]\n",
+        "        pieces.append(label(found[0]) + match.group()[found[1] :])\n        position = match.end()\n",
+    ),
 ]
 
 
