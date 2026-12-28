@@ -10,6 +10,7 @@ with every failure listed by slice. Every case, result and name is invented. Run
 import json
 import math
 from collections.abc import Sequence
+from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
@@ -194,6 +195,14 @@ def wilson(passed: int, cases: int, z: float = Z95) -> tuple[float, float]:
     return low, high
 
 
+def percent(value: float) -> str:
+    """A bar as a percentage with as many decimal places as it needs to be the bar the spec states, and at least
+    one: 0.98 is 98.0%, 0.975 is 97.5% and 0.99999 is 99.999%, where one decimal place would print 100.0%. Given."""
+    text = format(Decimal(repr(value)) * 100, "f")
+    whole, _, digits = text.partition(".")
+    return f"{whole}.{digits.rstrip('0') or '0'}%"
+
+
 def run_problems(run: Run, spec: EvalSpec, agreement: Agreement, sets: dict[str, GoldenSet]) -> list[str]:
     """Everything that stops the run from being the acceptance run, one line per problem, in this order.
 
@@ -219,8 +228,8 @@ def run_problems(run: Run, spec: EvalSpec, agreement: Agreement, sets: dict[str,
 def criterion_result(criterion: SpecCriterion, results: Sequence[Result]) -> CriterionResult:
     """The criterion's result, from the results for its id, with a sentence that says what the run shows.
 
-    Count the passes and the cases, put Wilson's interval around them, and decide, with percentages written with
-    one decimal place, such as 98.9%:
+    Count the passes and the cases, put Wilson's interval around them, and decide, with rates and intervals written
+    with one decimal place, such as 98.9%, and the bar written by `percent`, such as 98.0% or 99.999%:
     - A bar of 1 ("never"): "met" when every case passed, with the sentence "met: all <cases> cases passed; a bar
       of 100.0% is held by every case passing, not by an interval"; otherwise "not met", with "not met: <failed> of
       <cases> cases failed, and a bar of 100.0% allows none".
@@ -267,9 +276,9 @@ def acceptance_report(run: Run, spec: EvalSpec, agreement: Agreement, sets: dict
         - <customer owner> (<ids>): signed ________ date ________    (each customer owner once, in order of first
           appearance, with the criteria they own: acceptance is the customer's to give)
 
-    Sets are listed as "<set> (<hash>)" joined by ", ", in the run's order. Percentages have one decimal place. Raise
-    ValueError with every line of run_problems joined by "; " when there are any: a report on another commit or
-    set version is not the acceptance report. The report ends with a newline.
+    Sets are listed as "<set> (<hash>)" joined by ", ", in the run's order. Percentages have one decimal place, and
+    bars are written by `percent`. Raise ValueError with every line of run_problems joined by "; " when there are
+    any: a report on another commit or set version is not the acceptance report. The report ends with a newline.
     """
     raise NotImplementedError("Not implemented: acceptance_report")
 

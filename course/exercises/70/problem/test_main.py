@@ -221,10 +221,19 @@ def test_a_spec_edited_without_a_new_version_is_caught_by_its_hash():
     ]
 
 
-def test_a_hash_with_a_digit_too_many_is_not_this_specs_hash():
+def test_a_hash_not_64_lower_case_hex_digits_is_not_this_specs_hash_and_says_why():
     reference = f"eval spec booking-reader-spec version 1, SHA-256 {spec_hash(SPEC)}"
-    assert sow_problems(reference + "0", SPEC) == ["the statement of work does not name eval spec booking-reader-spec"]
-    assert sow_problems(reference + "A", SPEC) == ["the statement of work does not name eval spec booking-reader-spec"]
+    malformed = [
+        "the statement of work names eval spec booking-reader-spec with a SHA-256 that is not 64 lower-case hex digits"
+    ]
+    assert sow_problems(reference + "0", SPEC) == malformed
+    assert sow_problems(reference + "A", SPEC) == malformed
+    assert sow_problems(reference[:-1], SPEC) == malformed
+    upper = f"eval spec booking-reader-spec version 1, SHA-256 {spec_hash(SPEC).upper()}"
+    assert sow_problems(upper, SPEC) == malformed
+    assert sow_problems("eval spec booking-reader-spec version 1", SPEC) == [
+        "the statement of work does not name eval spec booking-reader-spec"
+    ]
     assert sow_problems(reference + ", signed on 1 February 2027.", SPEC) == []
 
 

@@ -35,9 +35,11 @@ Each target sits below the slice's baseline of step 6.2 (email 97%, portal 96%, 
 | met | none; it ends any run of missed weeks |
 | first missed week | **review**: the supplier writes a review within 5 working days, with a fix the owner accepts |
 | a second missed week in a row, and every one after | **fallback**: every request on the slice goes to a planner until a week meets the level |
-| not measured | none; it neither ends nor adds to a run, because it says nothing |
+| not measured | it neither ends nor adds to a run, because it says nothing: **fallback** while a fallback is in force, since the slice stays with the planners until a week meets the level, and none otherwise |
 
 The fallback is the booking reader's own hand-over, used for a whole slice: the system stops booking where it is not good enough, and the planners do the work they did before go-live. A money penalty is another kind of consequence; for an AI system the customer usually wants the service kept safe first, and the SRE chapter notes that consequences are chosen by business and legal teams, so the engineer's part is to make the measurement objective. On the recorded weeks, portal misses once in the week of 18 January (94.6%) and gets a review; WhatsApp misses from 25 January, gets a review, and is handed to planners from 1 February.
+
+**Measuring a slice on fallback.** While a slice is on fallback, every request on it goes to a planner, and step 5.1's hand-over check passes every hand-over, so the slice's own live scores would pass every request and say nothing about the reader. A week on fallback can be measured fairly only if the reader keeps running in shadow on that slice: it reads every request and step 5.1's checks score its booking, but the planner's booking is the one sent, and those shadow scores are the rows the week is measured on. This step does not build shadow scoring: the recorded weeks hold none, and `week_status` does not tell a shadow row from any other. That is a limit of this step, and a spec that uses the fallback writes shadow scoring into its service levels, so both sides know how the slice comes back.
 
 **The weekly report.** `weekly_report` writes the page for the last week given: which spec version's levels it measures, that it measures live traffic, and one row per level with its counts, rate, target, result and action. It refuses to write anything while a level has a problem, because a report on a level measured on the golden set would be wrong in the customer's favourite way: green.
 

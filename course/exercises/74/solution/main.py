@@ -203,8 +203,9 @@ def change_problems(change: ChangeRequest, spec: EvalSpec, sets: dict[str, Golde
     - "set": "<id> gives no set version and number of cases" when either is None; otherwise "<id>: <set> is not in
       the registry", or "<id>: <set> holds <n> cases for <criterion>, not <cases>" (n is 0 when it holds none).
     - "model": "<id> gives no model" when `model` is None, empty or only spaces.
-    - "judge": "<id> gives no judge model or rubric" when both are None; and "<id> gives no accepted slices for the
-      new judge" when `accepted_slices` is None: a new judge is accepted slice by slice again, by step 2.3's
+    - "judge": "<id> gives no judge model or rubric" when both are None; "<id> gives no model" when `model` is given
+      but empty or only spaces, and "<id> gives no rubric" when `rubric` is; and "<id> gives no accepted slices for
+      the new judge" when `accepted_slices` is None: a new judge is accepted slice by slice again, by step 2.3's
       regression set, and never inherits the old judge's slices.
     - Then, for the customer's approver and then the supplier's (approvers): "<id> is not approved by <name>" when
       no approval is by that person (same_person).
@@ -234,6 +235,10 @@ def change_problems(change: ChangeRequest, spec: EvalSpec, sets: dict[str, Golde
     if change.kind == "judge":
         if change.model is None and change.rubric is None:
             problems.append(f"{change.id} gives no judge model or rubric")
+        if change.model is not None and not change.model.strip():
+            problems.append(f"{change.id} gives no model")
+        if change.rubric is not None and not change.rubric.strip():
+            problems.append(f"{change.id} gives no rubric")
         if change.accepted_slices is None:
             problems.append(f"{change.id} gives no accepted slices for the new judge")
     owners = approvers(change, spec)

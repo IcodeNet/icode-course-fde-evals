@@ -83,7 +83,7 @@ explanation: >-
 
 `main.py` holds step 7.1's `EvalSpec`, with `limits` added, `JUDGED`, `GATE_LIMIT`, the `Limit` model, `load_coverage`, `load_live`, step 1.5's `wilson` and `cases_needed`, and `with_limits`. Beside it are `spec.json`, `slice-cases.json` and `live.json`. Write four functions, and read `test_main.py` first:
 
-- `thin_limits(spec, coverage)` names the criteria and slices with too few cases, and every bar of 1.
+- `thin_limits(spec, coverage)` names the criteria and slices with too few cases, and every bar of 1. Its bars are printed by the given `percent`, so a bar of 99.999% reads 99.999%, never 100.0%.
 - `judge_limits(spec, coverage)` names the slices where the judge is not accepted.
 - `unseen_limits(coverage, live)` names the live slices with no golden case.
 - `customer_report(report, spec)` adds every limit in the spec, and the gate's, to the report.

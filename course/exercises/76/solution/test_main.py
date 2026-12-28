@@ -110,6 +110,19 @@ def test_a_week_not_measured_neither_ends_nor_adds_to_a_run_of_misses():
     assert actions([result(item) for item in ["not measured", "missed"]]) == ["none", "review"]
 
 
+def test_a_week_not_measured_during_a_fallback_stays_on_the_fallback():
+    weeks = ["missed", "missed", "not measured", "missed", "not measured", "met", "not measured"]
+    assert actions([result(item) for item in weeks]) == [
+        "review",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "none",
+        "none",
+    ]
+
+
 def test_the_recorded_weeks_give_each_level_its_actions():
     assert actions([week_status(WHATSAPP, ROWS, monday) for monday in MONDAYS]) == [
         "none",
