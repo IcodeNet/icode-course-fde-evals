@@ -16,7 +16,7 @@ Step 8.2 froze 96 stress cases. Nothing has been measured on them yet. Step 1.1 
 - `error`: an error type such as `rate_limited`;
 - `text`: the note a judge marks.
 
-It also carries its trace id, tokens and latency for Module 6's cost and latency. The shape is the draft in [the course plan](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/docs/course-plan.md), and the plan reviews of courses 3 and 4 checked their capstones against it. Recorded outputs are what Module 3's gate runs on, and how CI stays offline: the system under test runs where it can, writes its outputs, and the gate reads them.
+It also carries its trace id, tokens and latency for Module 6's cost and latency. The shape is the one in [the course plan](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/docs/course-plan.md), and the plan reviews of courses 3 and 4 check their capstones against it. Recorded outputs are what Module 3's gate runs on, and how CI stays offline: the system under test runs where it can, writes its outputs, and the gate reads them.
 
 **One commit of one system per file.** `read_outputs` names every problem with its line number:
 - a line that is not an output;

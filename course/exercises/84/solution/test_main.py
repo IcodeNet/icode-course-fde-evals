@@ -59,6 +59,11 @@ def test_a_never_case_blocks_even_when_the_sign_test_would_say_inconclusive():
     decision = gate(MAIN, run(**{"LS-001": "failed", "LS-002": "failed", "LS-070": "failed"}), NEVER, [])
     assert decision.result == "block"
     assert decision.reasons == ["LS-070 is not passing, and it serves a criterion that allows no failures"]
+    both = gate(run(**{"LS-070": "failed"}), run(**{"LS-070": "failed"}), NEVER, [])
+    assert (both.result, both.reasons) == (
+        "block",
+        ["LS-070 is not passing, and it serves a criterion that allows no failures"],
+    )
 
 
 def test_a_never_case_missing_from_the_candidate_blocks():
