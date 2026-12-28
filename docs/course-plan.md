@@ -1,6 +1,6 @@
 # Course plan: Eval gates and production monitoring
 
-Course 5 of the forward deployed AI engineer track, in [Icode Workshop](https://github.com/IcodeNet/Icode-workshop). It follows the shape of the worked examples in [AGENTS.md](../AGENTS.md#plan-a-course-from-these-examples) and the plans of course 1, [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python/blob/main/docs/course-plan.md), and course 2, [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models/blob/main/docs/course-plan.md). Modules 0 to 5 are written; Modules 6 to 8 follow, one PR each.
+Course 5 of the forward deployed AI engineer track, in [Icode Workshop](https://github.com/IcodeNet/Icode-workshop). It follows the shape of the worked examples in [AGENTS.md](../AGENTS.md#plan-a-course-from-these-examples) and the plans of course 1, [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python/blob/main/docs/course-plan.md), and course 2, [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models/blob/main/docs/course-plan.md). Modules 0 to 6 are written; Modules 7 and 8 follow, one PR each.
 
 Every example follows acme-logistics, an invented freight company with depots in the English Midlands, and its AI systems. Every customer, request, consignment, postcode, price and person is made up.
 
@@ -56,7 +56,7 @@ Courses 1 and 2 of the track, or the same skills, and the ideas of evals from [A
 - **Langfuse is optional and self-hosted.** Step 4.5 shows the OTLP exporter pointed at a Langfuse running on the learner's own computer, by [its self-hosting guide](https://langfuse.com/self-hosting) and Langfuse 101's lesson 00b; the step's tests use a fake endpoint. No step needs a Langfuse Cloud account.
 - **A real judge is optional.** Free with Ollama (`npm run local-model`, llama3.2). With a paid key only in a step marked `paid-optional`, whose tests still pass without it.
 - **CI never calls a provider, Ollama or Langfuse.**
-- **No new statistics library.** The intervals and tests that the course uses (Wilson's interval, the exact sign test on paired results, the population stability index) are short, and the learner writes them in plain Python with `math` and `fractions`, checked against published worked examples. Module 1 adds no SciPy: step 1.5's tests check Newcombe's published values.
+- **No new statistics library.** The intervals and tests that the course uses (Wilson's interval, the exact sign test on paired results, the population stability index) are short, and the learner writes them in plain Python with `math` and `fractions`. Wilson's interval and the sign test are checked against published values; the population stability index (step 6.1) is checked against values worked out from its definition. Module 1 adds no SciPy: step 1.5's tests check Newcombe's published values.
 
 ## Lessons
 
@@ -138,20 +138,20 @@ Module 4 records what happened; nobody yet says whether it was good. This module
 
 Langfuse 101 lessons 12, 14 and 16 show scores, evaluators and the feedback loop inside Langfuse; this module builds the same loop as tested code, and links them, with [Langfuse's custom scores](https://langfuse.com/docs/evaluation/evaluation-methods/custom-scores) and [annotation queues](https://langfuse.com/docs/evaluation/evaluation-methods/annotation-queues).
 
-### Module 6 · Drift and cost alerts
+### Module 6 · Drift and cost alerts (written)
 
-Module 5 produces live scores every day. This module says when they, the inputs or the bill have moved enough to tell someone.
+Module 5 produces live scores every day. This module says when they, the inputs or the bill have moved enough to tell someone. Its drift and burn-rate alerts are what step 8.7 adds to the capstone, the [acme-logistics AI quality gate](https://github.com/IcodeNet/icode-logistics-quality-gate).
 
-| Step | ID | Title | Goal | Libraries | Planted bugs |
+| Step | ID | Title | The learner builds | Libraries | Planted bugs the tests catch |
 |---|---|---|---|---|---|
-| 6.1 | `60` | Input drift: the mix of requests | The share of each slice this week against the golden set and last month, with the population stability index and a minimum count (step 0.2's WhatsApp slice, measured) | (none: `math`) | An empty slice divides by zero; a slice new this week is ignored |
-| 6.2 | `62` | Score drift | A rolling pass rate per slice with Wilson's lower bound against the baseline, and no alert on a day with too few requests | (none: `math`) | An alert on five requests; slices pooled |
-| 6.3 | `64` | Cost and latency from spans | Cost per request from the spans' token attributes and course 2's price file, the 95th percentile of latency, per customer and per day | opentelemetry-sdk | The mean reported as the 95th percentile; cached tokens at the full price |
-| 6.4 | `66` | Burn-rate alerts | A monthly budget for cost and an error budget for quality, with alerts on how fast each is used, over a short and a long window together | (none) | One window only, so a short spike pages someone at night |
-| 6.5 | `68` | Alert rules as tested code | Rules with a threshold, a minimum count, a quiet period and an owner, tested on recorded days; every alert links its runbook | pydantic | An alert that fires every hour for one incident; an alert with no owner |
+| 6.1 | `60` | Input drift: the mix of requests | `psi` (the population stability index over every slice of either mix, each share below a floor of 1 in 10,000 raised to it on both sides), `level` (below 0.10 little shift, above 0.25 significant shift, as [Yurdakul (2018)](https://scholarworks.wmich.edu/dissertations/3208/) records the rules of thumb) and `drift` (this week against the golden set and against last month: rows, the index and its level, and every new or gone slice named, with no index below 1,000 requests); step 0.2's WhatsApp slice, measured, and a new phone channel | (none: `math`) | An empty slice divides by zero; only the reference's shares floored; a slice new this week left out of the index, or not reported; a slice listed with 0 in the reference not called new; a quiet week measured anyway; a week of exactly the minimum not measured; a quiet week's new slices dropped; a week with no requests raising an error; an index of exactly 0.10 called little shift; the rows showing floored shares |
+| 6.2 | `62` | Score drift | `window_totals` (one slice's passes over the seven days that end on a day, both ends included), `slice_status` ("worse" only when the high end of Wilson's interval is below the slice's own baseline, "too few" below 100 scored requests, "no baseline" for a slice without one) and `score_drift` (every slice, never pooled, a new slice reported with no baseline), on 28 recorded days in which WhatsApp falls from 25 January | (none: `math`) | An alert on five requests; a window of exactly the minimum refused; slices pooled; worse on the point rate; worse when the interval only reaches below the baseline; an interval ending at the baseline called worse; a window one day too long; rows after the end counted; a slice with no baseline left out, or judged on a default |
+| 6.3 | `64` | Cost and latency from spans | `token_counts` (fresh input as `gen_ai.usage.input_tokens` minus both cache counts; cache writes under the pinned name or the GenAI repository's newer `gen_ai.usage.cache_write.input_tokens`), `call_cost` (course 2's price file, by `gen_ai.response.model`, exact `Decimal`, an unknown model refused), `percentile` (nearest rank) and `summarise` (per customer and UTC day: requests from `SERVER` spans, cost from `chat` spans in the same trace, the 95th percentile of latency beside the mean; a model call whose trace has no request span raised as `UnmatchedCalls`, naming the traces), on recorded spans in an in-memory exporter | opentelemetry-sdk, opentelemetry-semantic-conventions | The mean reported as the 95th percentile; cached tokens at the full price; cache writes at the input price; cached tokens counted twice; the newer cache-write name not read; a call priced by the model asked for; an unknown model priced at zero; the percentile's rank rounded down; the values not sorted; every span with the customer counted as a request; the start divided as a float, so a request just before midnight moves to the next day; every span with tokens counted as a model call; a call with no request in its trace dropped; the unmatched trace ids not sorted |
+| 6.4 | `66` | Burn-rate alerts | `threshold` (the burn rate at which a rule's share of the budget, 2%, 5% or 10%, is used within its long window: burn-rate thresholds of 14.4, 6 and 1), `totals` (five-minute buckets that start within the window), `quality_burn` (the failed share over the 2% allowed), `cost_burn` (a window's cost over its share of the 30-day budget) and `alerts` (the Google SRE workbook's three rules, each firing only when its long window and its short window, a twelfth as long, are both above the threshold) | (none) | One window only, so a short spike pages someone at night; the long window only, so the page goes on after the outage ends; either window enough; the burn rate divided by the target; the cost compared with the whole month's budget; one threshold for every rule; a bucket that starts at now counted; no requests dividing by zero; the short window not used for cost; the burn rate in floating point, so a rate exactly at the threshold fires |
+| 6.5 | `68` | Alert rules as tested code | `rule_problems` (no owner, no https runbook, no minimum, no quiet period, a name used twice: every problem of every rule at once), `fires` (the rule's signal, at least its minimum count, strictly past its threshold) and `evaluate` (no rule run until all pass; at most one message per quiet period, counted from the rule's last message, reminders included, and within one hour the rules' order whatever the order of the observations; each message with its runbook and an example redacted by step 5.3's `redact_value`, the course's one UK phone pattern), on the team's `rules.json` and 48 recorded hours; the fast-burn rule reads step 6.4's two-window result, the smaller of the one-hour and five-minute burn rates, and the WhatsApp rule is a fast 24-hour point rate that accepts more noise than step 6.2's weekly check; an observation time with no time zone refused | pydantic | An alert that fires every hour for one incident; the quiet period restarting at every hour that fires; an alert with no owner accepted, or with an owner of only spaces; a rule with no runbook accepted; a rule firing below its minimum count; a value at the threshold firing; the example sent without redaction; rules with problems still run; the hours read in the order given; one hour's observations read in their own order, not the rules'; only the first problem named; the given redaction keeping landlines or not reading the 0044 prefix; the two-window burn signal reading the long window only; an observation with no time zone accepted |
 | 6.6 | `69` | Recap: what we learned | | | |
 
-Langfuse 101 lesson 15 shows cost monitoring and alerting in Langfuse; AI Agents and Evals 5.2 aggregates cost and latency. Both are linked. Burn-rate alerting follows the [Google SRE workbook's chapter on alerting on SLOs](https://sre.google/workbook/alerting-on-slos/).
+Langfuse 101 lesson 15 shows cost monitoring and alerting in Langfuse; AI Agents and Evals 5.2 aggregates cost and latency. Both are linked. Burn-rate alerting follows the [Google SRE workbook's chapter on alerting on SLOs](https://sre.google/workbook/alerting-on-slos/). Step 6.2 compares the high end of each slice's interval with its baseline, so a slice is worse only when even the best rate its window allows is below normal; the low end is reported beside it. Step 6.1's index is checked in its tests against values worked out from its definition; no published worked example is used.
 
 ### Module 7 · Evals as the contract with the customer
 
@@ -280,7 +280,7 @@ The acme-logistics AI quality gate: versioned golden sets of at least 50 logisti
 - **[Course 6, Data pipelines for AI](https://github.com/IcodeNet/icode-course-fde-data),** moves customer data into these systems; its capstone, the freight invoice auditor ([Logistics 6](https://github.com/IcodeNet/icode-logistics-invoice-auditor)), is gated with this course's harness.
 - **[Course 7, Ship it in the customer's environment](https://github.com/IcodeNet/icode-course-fde-ship),** deploys the gate's CI job and the tracing next to the system, and adds cost alerts to the cloud bill.
 - **[Course 8, The field engagement capstone](https://github.com/IcodeNet/icode-course-fde-capstone),** writes success criteria as evals from the first meeting, with Module 7's eval spec.
-- **The Forward Deployed newsletter:** edition 3 (success criteria as evals) can link Modules 1 and 3, and edition 8 (pilot to production, Tue 26 Jan) the production-monitoring modules, 4 to 6 (tracing, live scores, drift and cost alerts), once each is live and reviewed by its "needed by" date. Module 4, tracing, and Module 5, live scores, are written.
+- **The Forward Deployed newsletter:** edition 3 (success criteria as evals) can link Modules 1 and 3, and edition 8 (pilot to production, Tue 26 Jan) the production-monitoring modules, 4 to 6 (tracing, live scores, drift and cost alerts), once each is live and reviewed by its "needed by" date. Module 4, tracing, Module 5, live scores, and Module 6, drift and cost alerts, are written.
 
 ## Libraries
 
@@ -294,14 +294,14 @@ Pinned exactly in `pyproject.toml` when the module that uses them is written; ea
 | 3 | none |
 | 4 | opentelemetry-api 1.46.2, opentelemetry-sdk 1.46.2, opentelemetry-semantic-conventions 0.67b2, opentelemetry-exporter-otlp-proto-http 1.46.2; fastapi 0.168.5 and httpx 0.29.0, course 2's pins |
 | 5 | none |
-| 6 to 8 | none expected |
+| 6 | none |
+| 7 and 8 | none expected |
 
 The Langfuse Python SDK is not used: Langfuse receives OpenTelemetry spans over OTLP, so the course stays on one tracing API, and step 4.5 links Langfuse 101 for the SDK.
 
 ## To check before the module that needs it is written
 
 - Ollama's compatible endpoint: which structured-output features the free judge can use (step 2.1).
-- That the worked examples used to check the population stability index come from citable sources (step 6.1).
 
 ## Departures from plans/fde-track.md
 

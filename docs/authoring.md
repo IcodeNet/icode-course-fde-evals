@@ -60,8 +60,14 @@ Every folder ID this course uses, with its learner number. Add a line when a ste
 | `54` | 5.3 | A review queue |
 | `56` | 5.4 | From a reviewed failure to a golden case |
 | `59` | 5.5 | Recap: what we learned (Module 5) |
+| `60` | 6.1 | Input drift: the mix of requests |
+| `62` | 6.2 | Score drift |
+| `64` | 6.3 | Cost and latency from spans |
+| `66` | 6.4 | Burn-rate alerts |
+| `68` | 6.5 | Alert rules as tested code |
+| `69` | 6.6 | Recap: what we learned (Module 6) |
 
-The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `21`, `23`, `25`, `27`, `28`, `31`, `33`, `35`, `37`, `38`, `41`, `43`, `45`, `47`, `51`, `53`, `55`, `57` and `58` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 6 to 8, which are coming soon; they are reserved here as each module is written.
+The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `21`, `23`, `25`, `27`, `28`, `31`, `33`, `35`, `37`, `38`, `41`, `43`, `45`, `47`, `51`, `53`, `55`, `57`, `58`, `61`, `63`, `65` and `67` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 7 and 8, which are coming soon; they are reserved here as each module is written.
 
 ## Plan the course
 

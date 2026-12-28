@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Cost and latency from spans",
+  "description": "Read each model call's tokens from its span under the GenAI convention names, price them from course 2's price file by the model that answered, with cached tokens at their own price, and report each customer's day: its requests, their cost and the 95th percentile of their latency beside the mean.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement token_counts, call_cost, percentile and summarise in main.py, then run the tests."
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Input drift: the mix of requests",
+  "description": "Compare this week's share of each slice with the golden set's and last month's as one number, the population stability index, name every slice that is new or gone, and measure nothing in a week with too few requests.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement psi, level and drift in main.py, then run the tests."
+}

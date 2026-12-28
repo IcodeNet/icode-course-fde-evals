@@ -48,7 +48,12 @@ Every lesson connects a concept, the theory with links to official sources, chec
 | 5.3 | A review queue | Failed checks, judge fails, disagreements and a random share, each with an owner, a deadline and a redacted view | Review reasons, a queue with owners and deadlines in UTC, and an overdue list | Written |
 | 5.4 | From a reviewed failure to a golden case | A reviewed failure becomes a case in a new set version, and the fix is measured against it before the gate | A case from a review, the next set version and the checks before the gate | Written |
 | 5.5 | Recap | What Module 5 solved | | Written |
-| 6 | Drift and cost alerts | Inputs and scores that move, cost and latency from spans, burn-rate alerts, and alert rules tested as code | | Coming soon |
+| 6.1 | Input drift: the mix of requests | This week's share of each slice against the golden set and last month, as the population stability index, with every new or gone slice named and no index in a quiet week | An index, its level and a weekly drift report | Written |
+| 6.2 | Score drift | Each slice's pass rate over a rolling week, worse only when the whole of Wilson's interval is below its own baseline, on enough requests | A rolling window, a status per slice and a report that never pools slices | Written |
+| 6.3 | Cost and latency from spans | Tokens from the GenAI convention names, priced by the model that answered with cached tokens at their own price, and the 95th percentile beside the mean | Token counts, a call's cost, a nearest-rank percentile and a report per customer and day | Written |
+| 6.4 | Burn-rate alerts | An error budget and a cost budget, and the Google SRE workbook's rules on how fast each is used, over a long and a short window together | Thresholds, windows, two burn rates and the rules that fire | Written |
+| 6.5 | Alert rules as tested code | Rules with a threshold, a minimum count, a quiet period, an owner and a runbook, checked when loaded and run on recorded hours, with examples redacted | A rule check, a firing test and an evaluator that sends at most one message per quiet period, counted from the last message, reminders included | Written |
+| 6.6 | Recap | What Module 6 solved | | Written |
 | 7 | Evals as the contract | The eval spec, the acceptance run and its report, change control, quality after go-live, and what evals cannot promise | | Coming soon |
 | 8 | Capstone (advanced) | The acme-logistics AI quality gate | | Coming soon |
 

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Burn-rate alerts",
+  "description": "Give quality an error budget and cost a monthly budget, and alert on how fast each is being used, with the Google SRE workbook's three rules, each checked over a long and a short window together, so a short spike in failures at steady traffic wakes nobody and an alert resets soon after the fix, with the rates worked out exactly.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement threshold, totals, quality_burn, cost_burn and alerts in main.py, then run the tests."
+}

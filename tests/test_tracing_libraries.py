@@ -1,4 +1,4 @@
-"""What Module 4's lessons say about the pinned OpenTelemetry packages, checked against them."""
+"""What the lessons of Modules 4 and 6 say about the pinned OpenTelemetry packages, checked against them."""
 
 import inspect
 import re
@@ -163,3 +163,11 @@ def test_the_sdks_processors_drop_a_span_that_reaches_them_after_shutdown(batch)
     processor.on_end(span)  # type: ignore[arg-type]
     processor.force_flush()
     assert [item.name for item in exporter.spans] == ["early"]
+
+
+def test_the_pinned_release_names_cache_writes_cache_creation_and_not_yet_cache_write():
+    # Step 6.3 reads both names: the pinned package's, which step 4.2 writes, and version 0.1.0 of the GenAI
+    # conventions repository's, which renames it to gen_ai.usage.cache_write.input_tokens.
+    names = {value for key, value in vars(gen_ai_attributes).items() if key.startswith("GEN_AI_")}
+    assert gen_ai_attributes.GEN_AI_USAGE_CACHE_CREATION_INPUT_TOKENS == "gen_ai.usage.cache_creation.input_tokens"
+    assert "gen_ai.usage.cache_write.input_tokens" not in names
