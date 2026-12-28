@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "The gate in CI",
+  "description": "Put Module 3's gate together for the capstone: the cases that allow no failure read from the spec's bars, flaky cases set aside only by a valid entry, the exact sign test against the baseline from main, a block whenever a never case is not passing, and the job's step summary and exit status for GitHub Actions.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement never_cases, gate, job_summary and exit_code in main.py, then run the tests."
+}

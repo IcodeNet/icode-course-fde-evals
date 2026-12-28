@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "One gate, several systems",
+  "description": "Write the interface between the gate and any system under test: the booking reader's adapter, with schema compliance, extraction accuracy, tool-call success, routing and the never rule as metrics; a reader for one commit's recorded outputs; and a score per criterion that counts a system's own schema errors as schema failures, never as wrong answers.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement BookingReader.metrics, read_outputs and score in main.py, then run the tests."
+}

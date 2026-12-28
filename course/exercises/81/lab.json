@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Stress cases",
+  "description": "Check 96 logistics stress cases: unclear and conflicting windows, malformed and partial postcodes, legal and hazardous deliveries, and rate-limited partner replies, each expecting what its kind demands; check the set against step 8.1's needs and every prompt version; and freeze it by its hash.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement case_problems, coverage_gaps and freeze in main.py, then run the tests."
+}
