@@ -136,14 +136,30 @@ def test_the_ratio_sampler_reads_the_low_64_bits_of_the_trace_id():
 @pytest.mark.parametrize("batch", [False, True])
 def test_the_sdks_processors_drop_a_span_that_reaches_them_after_shutdown(batch):
     # Step 4.5: a span that ends while the provider shuts down can be lost, by any OpenTelemetry processor.
-    from opentelemetry.sdk.trace.export import BatchSpanProcessor
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor, SpanExporter, SpanExportResult
 
-    exporter = InMemorySpanExporter()
+    class Recording(SpanExporter):
+        """Keeps every span it is given, even after shutdown, so only the processor can drop the late span."""
+
+        def __init__(self):
+            self.spans = []
+
+        def export(self, spans):
+            self.spans.extend(spans)
+            return SpanExportResult.SUCCESS
+
+        def shutdown(self):
+            pass
+
+    exporter = Recording()
     processor = BatchSpanProcessor(exporter) if batch else SimpleSpanProcessor(exporter)
     provider = TracerProvider(shutdown_on_exit=False)
+    early = provider.get_tracer("test").start_span("early")
+    early.end()
+    processor.on_end(early)  # type: ignore[arg-type]
     span = provider.get_tracer("test").start_span("late")
     processor.shutdown()
     span.end()
     processor.on_end(span)  # type: ignore[arg-type]
     processor.force_flush()
-    assert exporter.get_finished_spans() == ()
+    assert [item.name for item in exporter.spans] == ["early"]
