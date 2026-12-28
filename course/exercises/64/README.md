@@ -23,7 +23,7 @@ The [GenAI conventions' attribute registry](https://github.com/open-telemetry/se
 
 **The price of the model that answered.** `call_cost` looks up `<provider>/<model>` in `prices.json`, course 2's invented price file in credits, with the model from `gen_ai.response.model`: the snapshot that answered, not the alias asked for (step 4.2), and sometimes another model altogether: the recorded day has a few calls answered by claude-sonnet-5-6, as when the system falls back to a second model ([course 2's step 5.5](https://github.com/IcodeNet/icode-course-fde-models/blob/main/course/exercises/56/README.md)), and it costs three times as much. The file lists the snapshot under its own name for that reason. A model the file does not name raises `UnknownPrice`: priced at zero, it would hide a model nobody meant to use. A call that failed, such as a rate-limited first try before a retry, has no response model and no tokens, and costs nothing. The money is a `Decimal`, so millions of tiny costs add up exactly.
 
-**Which spans.** A request is the `SERVER` span that the service starts for it (step 4.1), carrying the customer under `acme.customer.id`; its latency is its end time minus its start time, which includes every retry. A model call is a span whose `gen_ai.operation.name` is `chat`, and it belongs to the request in the same trace. Other spans can carry the customer, such as the booking's own span, or tokens, such as an embedding call: counting them as requests or as chat calls would change the numbers, so `summarise` reads only these two kinds.
+**Which spans.** A request is the `SERVER` span that the service starts for it (step 4.1), carrying the customer under `acme.customer.id`; its latency is its end time minus its start time, which includes every retry. A model call is a span whose `gen_ai.operation.name` is `chat`, and it belongs to the request in the same trace. Other spans can carry the customer, such as the booking's own span, or tokens, such as an embedding call: counting them as requests or as chat calls would change the numbers, so `summarise` reads only these two kinds. A model call whose trace has no request span, such as step 5.2's judge in a trace of its own, a batch job, or a request whose span arrived in another export batch, belongs to no customer in this report. Dropping its cost would make the day look cheaper than it was, so `summarise` raises `UnmatchedCalls`, naming every such trace id, for whoever runs the report to route those calls to a total of their own.
 
 **The 95th percentile, not the mean.** The **95th percentile** of a day's latencies is the time that 95 requests in 100 stay under: the experience of the slowest one in twenty. `percentile` uses the **nearest-rank** method: sort the values and take the one at rank ⌈95 × n ÷ 100⌉, counting from 1, so the answer is always a latency that really happened. On 26 January, hinckley-fields-retail's 20 requests average 2,113 ms, and the 95th percentile is 8,896 ms: one slow request in twenty, which the mean hides. With 8 requests, the rank is ⌈7.6⌉ = 8, the slowest one: on a small day, the 95th percentile is the maximum.
 
@@ -84,12 +84,12 @@ explanation: >-
 
 ## Hands-on
 
-`main.py` holds `CACHE_WRITE_NEW`, `CUSTOMER`, `PERCENTILE`, `UnknownPrice`, the `Price`, `Prices`, `Tokens` and `Row` models, `load_prices`, and `record`, which makes the recorded day's spans from `calls.jsonl` into an in-memory exporter. Write four functions, and read `test_main.py` first:
+`main.py` holds `CACHE_WRITE_NEW`, `CUSTOMER`, `PERCENTILE`, `UnknownPrice`, `UnmatchedCalls`, the `Price`, `Prices`, `Tokens` and `Row` models, `load_prices`, and `record`, which makes the recorded day's spans from `calls.jsonl` into an in-memory exporter. Write four functions, and read `test_main.py` first:
 
 - `token_counts(attributes)` reads one model call's fresh input, cache writes, cache reads and output.
 - `call_cost(attributes, prices)` prices the call by the model that answered.
 - `percentile(values, share)` gives the nearest-rank percentile.
-- `summarise(spans, prices)` gives each customer's day: requests, cost, the 95th percentile of latency and the mean.
+- `summarise(spans, prices)` gives each customer's day: requests, cost, the 95th percentile of latency and the mean, and names any model call with no request in its trace.
 
 Press **Run tests**. Red at the start is normal.
 

@@ -1758,6 +1758,24 @@ PLANTED = [
         "        for rule, observation in [(rule, item) for rule in rules for item in by_time[moment]]:\n",
         "        for rule, observation in [(rule, item) for item in by_time[moment] for rule in rules]:\n",
     ),
+    (
+        "64",
+        "a call with no request in its trace is dropped",
+        "                unmatched.add(span.context.trace_id)\n",
+        "",
+    ),
+    (
+        "68",
+        "the two-window burn signal reads the long window only, so the page goes on after the outage ends",
+        "            value=min(long[moment].value, short[moment].value),\n",
+        "            value=long[moment].value,\n",
+    ),
+    (
+        "68",
+        "an observation with no time zone is accepted",
+        "        if item.time.tzinfo is None or item.time.utcoffset() is None:\n",
+        "        if item.time.tzinfo is not None and item.time.utcoffset() is None:\n",
+    ),
 ]
 
 

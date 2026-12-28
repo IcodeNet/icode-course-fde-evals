@@ -7,12 +7,13 @@ from decimal import Decimal
 import pytest
 from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.semconv._incubating.attributes import gen_ai_attributes as gen_ai
-from opentelemetry.trace import SpanKind
+from opentelemetry.trace import SpanContext, SpanKind
 
 from main import (
     CACHE_WRITE_NEW,
     CUSTOMER,
     UnknownPrice,
+    UnmatchedCalls,
     call_cost,
     load_prices,
     percentile,
@@ -223,3 +224,23 @@ def test_a_request_just_before_midnight_stays_on_its_own_day():
     )
     rows = summarise([late], PRICES)
     assert [(row.customer, row.day, row.p95_ms) for row in rows] == [("nene-tyres", date(2027, 1, 26), 1500)]
+
+
+def test_a_model_call_with_no_request_in_its_trace_is_named_not_dropped():
+    # A judge call in a trace of its own, twice, and another lone call: two traces with no request span.
+    def lone(trace_id):
+        return ReadableSpan(
+            name="chat claude-haiku-5-5",
+            context=SpanContext(trace_id=trace_id, span_id=1, is_remote=False),
+            kind=SpanKind.CLIENT,
+            attributes=answered(fresh=100, output=10),
+            start_time=1,
+            end_time=2,
+        )
+
+    with pytest.raises(UnmatchedCalls) as caught:
+        summarise([*SPANS, lone(0xBEEF), lone(0x2748), lone(0xBEEF)], PRICES)
+    assert str(caught.value) == (
+        "model calls with no request span, in traces: "
+        "00000000000000000000000000002748, 0000000000000000000000000000beef"
+    )

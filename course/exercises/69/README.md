@@ -14,7 +14,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 
 ### 6.2 · Score drift
 
-- **The problem.** A pass rate moves by chance every day, and a small slice moves a lot, so an alert on the point rate is wrong half the time and an average over all slices hides the one that fell.
+- **The problem.** A pass rate moves by chance every day, and a small slice moves a lot, so an alert on the point rate is often wrong and an average over all slices hides the one that fell.
 - **Our approach.** Each slice on its own over a rolling seven-day window, Wilson's interval around its rate, "worse" only when the whole interval is below the slice's own baseline, "too few" below 100 scored requests, and a slice with no baseline reported as such, never given one by the code.
 - **In production?** Yes, for the check scores and for the judged sample's rates, with the baselines agreed with the planners and reviewed when the system changes on purpose; Module 7 turns them into service levels.
 

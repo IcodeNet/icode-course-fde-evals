@@ -32,6 +32,12 @@ PHONE = re.compile(
 # Step 4.4's pattern for email addresses.
 EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
 
+# Step 6.4's quality burn rates over its first rule's two windows, one hour and five minutes, and the signal that
+# says both are high: the smaller of the two.
+BURN_LONG = "quality.burn.1h"
+BURN_SHORT = "quality.burn.5m"
+BURN_BOTH = "quality.burn.1h_5m"
+
 Comparison = Literal["above", "below"]
 
 
@@ -89,8 +95,28 @@ def load_rules(path: Path = HERE / "rules.json") -> list[AlertRule]:
 
 
 def load_hours(path: Path = HERE / "hours.jsonl") -> list[Observation]:
-    """The recorded hours, one signal and hour per line. Given."""
-    return [Observation.model_validate_json(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    """The recorded observations, one signal and time per line, with step 6.4's two-window result added. Given.
+
+    For every time that has both a one-hour burn rate (BURN_LONG) and a five-minute one (BURN_SHORT), it adds an
+    observation of BURN_BOTH whose value is the smaller of the two, on the one-hour window's count: "above 14.4"
+    then means both windows are above, as step 6.4's rules require, so the page stops as soon as the last five
+    minutes are clean, even while the hour still remembers the outage.
+    """
+    lines = path.read_text(encoding="utf-8").splitlines()
+    observations = [Observation.model_validate_json(line) for line in lines if line]
+    long = {item.time: item for item in observations if item.signal == BURN_LONG}
+    short = {item.time: item for item in observations if item.signal == BURN_SHORT}
+    both = [
+        Observation(
+            time=moment,
+            signal=BURN_BOTH,
+            value=min(long[moment].value, short[moment].value),
+            count=long[moment].count,
+        )
+        for moment in sorted(long)
+        if moment in short
+    ]
+    return observations + both
 
 
 def uk_phone(found: str) -> tuple[str, int] | None:
@@ -185,6 +211,9 @@ def evaluate(rules: Sequence[AlertRule], hours: Sequence[Observation]) -> list[N
 
     - Raise ValueError with every line of rule_problems, joined by "; ", when there are any: no rule runs until
       every rule can.
+    - Raise ValueError("an observation at <time> has no time zone") for the first observation, in the order given,
+      whose time has no time zone: a time with no zone cannot be ordered against UTC times, as step 5.3 says of
+      `now`.
     - Go through the hours in time order, and within one hour through the rules in their order, whatever order
       the observations arrive in. When an observation of that hour fires a rule, the rule notifies unless it sent a
       message less than `quiet_minutes` before: a rule sends at most one message per quiet period, counted from its
@@ -196,6 +225,9 @@ def evaluate(rules: Sequence[AlertRule], hours: Sequence[Observation]) -> list[N
     problems = rule_problems(rules)
     if problems:
         raise ValueError("; ".join(problems))
+    for item in hours:
+        if item.time.tzinfo is None or item.time.utcoffset() is None:
+            raise ValueError(f"an observation at {item.time} has no time zone")
     last: dict[str, datetime] = {}
     sent = []
     by_time: dict[datetime, list[Observation]] = {}

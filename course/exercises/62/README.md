@@ -16,7 +16,7 @@ Step 6.1 says when the mix of requests moves. It does not say whether the answer
 
 **Too few requests.** Five WhatsApp requests that all failed give an interval that ends at about 43%, far below 93%, and Wilson's interval would call it worse. `slice_status` reports "too few" instead, below `MIN_SCORED`, 100 scored requests in the window, a number agreed with the planners, for two reasons. The interval assumes that every request is an independent try, and five failed requests on a quiet day are often one customer sending one odd template five times: one piece of evidence, not five. And with many slices watched every day, small ones cross the line by chance every month; an alert that is often wrong is soon ignored. At 100 requests or more, a slice is judged; below it, the report says so.
 
-**On the recorded month.** `days.jsonl` holds 28 invented days, from 4 to 31 January 2027. On 25 January a change to the reader's prompt makes it worse at short WhatsApp messages, and the slice's rate falls to about 78%. The window that ends on the 25th holds one bad day out of seven, and the interval still reaches 93%. By the 27th, three bad days are in the window: 241 of 275, an interval of 83.2% to 91.0%, "worse". The rolling week trades two days of delay for not raising the alarm on noise; step 6.4 adds a fast path for a sudden collapse.
+**On the recorded month.** `days.jsonl` holds 28 invented days, from 4 to 31 January 2027. On 25 January a change to the reader's prompt makes it worse at short WhatsApp messages, and the slice's rate falls to about 80%. The window that ends on the 25th holds one bad day out of seven, and the interval still reaches 93%. By the 27th, three bad days are in the window: 241 of 275, an interval of 83.2% to 91.0%, "worse". The rolling week trades two days of delay for not raising the alarm on noise; step 6.4 adds a fast path for a sudden collapse.
 
 **What it does not say.** "Within" is not "fine": it means the window cannot tell the rate from the baseline. A slice that is slowly getting worse, by a point a month, stays within for a long time; Module 7 turns the baselines into service levels that the customer reviews every week.
 
@@ -50,7 +50,7 @@ explanation: >-
 
 ```question
 id: five-requests
-prompt: On a Saturday, 0 of 5 portal requests pass. What does slice_status report, and why?
+prompt: A window holds only 5 scored portal requests, and none of them passed. What does slice_status report, and why?
 options:
   - Worse, because the interval ends at about 43%
   - Too few, because 5 is below the 100 scored requests a window needs, and five requests may be one customer's odd template sent five times

@@ -13,7 +13,7 @@
     },
     {
       "name": "quality-fast-burn",
-      "signal": "quality.burn.1h",
+      "signal": "quality.burn.1h_5m",
       "comparison": "above",
       "threshold": 14.4,
       "minimum": 100,

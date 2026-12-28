@@ -42,6 +42,15 @@ class UnknownPrice(Exception):
     """A model the price file does not name. Priced at zero, it would hide a model nobody meant to use."""
 
 
+class UnmatchedCalls(Exception):
+    """Model calls whose trace has no request span. Given.
+
+    A batch job or a judge in a trace of its own makes calls outside any customer's request, and a request's span can
+    arrive in another export batch. Their cost belongs to nobody in this report, and dropping it would make the day
+    look cheaper than it was, so summarise stops and names the traces, for whoever runs it to route them.
+    """
+
+
 class Price(BaseModel):
     """What one model charges per million tokens of each kind, in credits. Given."""
 
@@ -193,6 +202,9 @@ def summarise(spans: Sequence[ReadableSpan], prices: Prices) -> list[Row]:
       its latency the span's end minus its start, in whole milliseconds.
     - A model call is a span whose gen_ai.operation.name is "chat"; it belongs to the request in the same trace (the
       same trace id), and its call_cost is added to that request's customer and day.
+    - A model call whose trace has no request span is never dropped or guessed at: after reading every span, raise
+      UnmatchedCalls("model calls with no request span, in traces: <ids>"), the trace ids as 32 lower-case hex
+      digits (format(trace_id, "032x")), sorted, each once, joined by ", ".
     - `requests` counts the requests, `p95_ms` is percentile() of their latencies, and `mean_ms` their mean.
     """
     raise NotImplementedError("Not implemented: summarise")

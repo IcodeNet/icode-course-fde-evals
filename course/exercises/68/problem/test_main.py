@@ -117,21 +117,21 @@ def test_the_quiet_period_counts_from_the_last_message_even_when_the_rule_stoppe
 def test_the_recorded_days_send_six_messages_to_three_teams():
     sent = evaluate(RULES, HOURS)
     assert [(message.time.strftime("%d %H:%M"), message.rule, message.owner) for message in sent] == [
-        ("26 02:00", "quality-fast-burn", "planning-desk"),
+        ("26 02:20", "quality-fast-burn", "planning-desk"),
         ("26 10:00", "whatsapp-quality", "whatsapp-pilot"),
         ("26 22:00", "whatsapp-quality", "whatsapp-pilot"),
         ("27 10:00", "whatsapp-quality", "whatsapp-pilot"),
         ("27 14:00", "slow-requests", "platform-team"),
         ("27 22:00", "whatsapp-quality", "whatsapp-pilot"),
     ]
-    firing_hours = sum(1 for observation in HOURS for item in RULES if fires(item, observation))
-    # 38 hours of WhatsApp below its line, one fast burn and two slow hours: 41 hours that fire, six messages.
-    assert firing_hours == 41
+    firings = sum(1 for observation in HOURS for item in RULES if fires(item, observation))
+    # 38 hours of WhatsApp below its line, one fast burn and two slow hours: 41 firings, six messages.
+    assert firings == 41
 
 
 def test_every_message_carries_its_rule_its_value_and_its_runbook():
     first = evaluate(RULES, HOURS)[0]
-    assert first.text == "quality-fast-burn: quality.burn.1h is 16.7 (above 14.4) on 288 requests"
+    assert first.text == "quality-fast-burn: quality.burn.1h_5m is 16.67 (above 14.4) on 288 requests"
     assert first.runbook == "https://runbooks.example.org/acme/quality-fast-burn"
     assert first.example is None
 
@@ -177,3 +177,25 @@ def test_messages_at_one_hour_follow_the_rules_order_whatever_the_order_of_the_o
             "slow-requests",
             "quality-fast-burn",
         ]
+
+
+def test_the_fast_burn_page_stops_once_the_last_five_minutes_are_clean():
+    # Step 6.4's outage: every request fails from 02:00 to 02:20. The hour still burns at about 16.7 until 03:00,
+    # but the five-minute window is clean from 02:25, so the two-window signal is 0 and nobody is paged again.
+    burns = [item for item in HOURS if item.signal == "quality.burn.1h_5m"]
+    fast = next(item for item in RULES if item.name == "quality-fast-burn")
+    assert fast.signal == "quality.burn.1h_5m"
+    after = [item for item in burns if datetime(2027, 1, 26, 2, 25, tzinfo=UTC) <= item.time]
+    assert after and all(item.value < 14.4 for item in after)
+    hour = next(
+        item for item in HOURS if item.signal == "quality.burn.1h" and item.time.hour == 3 and item.time.day == 26
+    )
+    assert hour.value > 14.4
+    sent = [message for message in evaluate([fast], HOURS)]
+    assert [message.time for message in sent] == [datetime(2027, 1, 26, 2, 20, tzinfo=UTC)]
+
+
+def test_an_observation_with_no_time_zone_is_refused():
+    naive = Observation(time=datetime(2027, 1, 27, 9), signal="latency.p95_ms.1h", value=9400, count=300)
+    with pytest.raises(ValueError, match="an observation at 2027-01-27 09:00:00 has no time zone"):
+        evaluate([rule()], [seen(0, 2000), naive])

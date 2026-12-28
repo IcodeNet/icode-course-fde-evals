@@ -189,3 +189,15 @@ def test_the_burn_rates_and_thresholds_are_exact():
     assert threshold(RULES[1]) == 6
     # 120 credits over 720 hours is half a credit every three hours.
     assert cost_burn(Decimal("0.5"), timedelta(hours=3)) == 1
+
+
+def test_a_dearer_prompt_after_normal_days_opens_a_ticket_within_about_six_hours():
+    # Normal traffic, then every request costs three times as much from midnight. After five hours the three days as
+    # a whole are still within their share; after six they are just past it, at about 1.01.
+    def dearer_for(hours):
+        return normal_until(at(0)) + steady(at(0), hours, cost=Decimal("0.036"))
+
+    assert kinds(alerts(dearer_for(5), at(5))) == []
+    assert kinds(alerts(dearer_for(6), at(6))) == [("cost", "ticket", timedelta(days=3))]
+    three_days = totals(dearer_for(6), at(6), timedelta(days=3))
+    assert cost_burn(three_days[2], timedelta(days=3)) == pytest.approx(1.008, abs=0.001)
