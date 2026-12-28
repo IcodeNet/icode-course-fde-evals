@@ -79,7 +79,7 @@ explanation: >-
 ## Further reading
 
 - [Google SRE book: service level objectives](https://sre.google/sre-book/service-level-objectives/), SLIs, SLOs and SLAs, and why an agreement includes the consequences of missing a target
-- [Pydantic: JSON Schema](https://pydantic.dev/docs/validation/latest/concepts/json_schema/index.md), how step 7.1's schema file is written from its model
+- [Pydantic: JSON Schema](https://pydantic.dev/docs/validation/latest/concepts/json_schema/), how step 7.1's schema file is written from its model
 - [Google SRE workbook: alerting on SLOs](https://sre.google/workbook/alerting-on-slos/), the error budgets of step 6.4 that step 7.4's service levels sit beside
 - [AI Agents and Evals, step 5.3](https://github.com/IcodeNet/icode-course-agents-evals/blob/main/course/exercises/52/README.md), an eval report for the team, which step 7.2 writes for the customer
 - [Langfuse 101](https://github.com/IcodeNet/langfuse-101), for teams that keep their scores and datasets in Langfuse: lesson 13 gates on experiments and lesson 16 closes the feedback loop, the same evidence a spec can point at
