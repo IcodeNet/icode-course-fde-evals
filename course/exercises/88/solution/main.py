@@ -332,7 +332,8 @@ def handover_problems(note: Handover, spec: EvalSpec, run: Run) -> list[str]:
       otherwise "the note's SHA-256 is not the spec's" when spec_hash(spec) differs.
     - "the note is for <system>, and the spec for <system>" when the system differs.
     - "the note names commit <c>, and the run is on <commit>", and "the note names <set>, and the run is on <set>".
-    - "<id> is in the note twice" for each repeat of a criterion, so a contradictory entry is never skipped.
+    - "<id> is in the note twice", or "three times", or "<n> times", once for each criterion the note repeats, so a
+      contradictory entry is never skipped.
     - For each criterion of the spec, in order: "<id> is not in the note" when the note does not have it; otherwise
       "<id>: the note gives a bar of <bar>, and the spec <bar>", "<id>: the note names <name> as the customer's
       owner, and the spec <name>", the same for the supplier's owner ("supplier's owner"), and "<id>: the note says
@@ -360,7 +361,9 @@ def handover_problems(note: Handover, spec: EvalSpec, run: Run) -> list[str]:
     if note.set != run.set:
         problems.append(f"the note names {note.set}, and the run is on {run.set}")
     ids = [item.id for item in note.criteria]
-    problems += [f"{name} is in the note twice" for index, name in enumerate(ids) if name in ids[:index]]
+    times = {name: ids.count(name) for name in dict.fromkeys(ids) if ids.count(name) > 1}
+    words = {2: "twice", 3: "three times"}
+    problems += [f"{name} is in the note {words.get(count, f'{count} times')}" for name, count in times.items()]
     in_note = {item.id: item for item in note.criteria}
     for criterion in spec.criteria:
         repeated = in_note.get(criterion.id)

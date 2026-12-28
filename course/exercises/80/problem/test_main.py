@@ -129,5 +129,5 @@ def test_a_bar_of_1_has_no_number_of_cases_that_shows_it():
 
 def test_a_bar_too_close_to_1_to_show_is_refused_never_read_as_a_bar_of_1():
     spec = SPEC.model_copy(update={"criteria": [SPEC.criteria[0].model_copy(update={"bar": 0.99999})]})
-    with pytest.raises(ValueError, match="Q1: a bar of 0.99999 needs more than 100,000 passing cases to show"):
+    with pytest.raises(ValueError, match="Q1: a bar of 99.999% needs more than 100,000 passing cases to show"):
         cases_required(spec, 3)

@@ -181,7 +181,9 @@ def case_problems(case: Case) -> list[str]:
     - A kind in BOOKED_KINDS: "<id>: a <kind> request is booked" when the outcome is not "booked"; "<id>: the
       expected postcode is not written as normalise_postcode writes it" when the postcode is None or differs from
       normalise_postcode(postcode); "<id>: the expected window does not give its time zone" when an end has none (it
-      is then treated as missing, because a time with no zone is no moment); "<id>: the expected window does not end
+      is then treated as missing, because a time with no zone is no moment); "<id>: the expected window cannot be
+      written in UTC" when converting an end to UTC overflows the calendar, such as 23:30-01:00 on 31 December 9999
+      (it is then treated as missing too); "<id>: the expected window does not end
       after it starts" when either end is None or the end is not after the start; and "<id>: a booking expects one
       create_booking with its fields" unless the expected tools are exactly one "create_booking" whose arguments are
       the postcode and both window ends, each in UTC and written as in the file (2027-03-01T08:00:00Z), so an end
@@ -215,12 +217,17 @@ def case_problems(case: Case) -> list[str]:
         if any(moment is not None and moment.utcoffset() is None for moment in (start, end)):
             problems.append(f"{case.id}: the expected window does not give its time zone")
             start = end = None
+        try:
+            start, end = (None if moment is None else moment.astimezone(UTC) for moment in (start, end))
+        except OverflowError:
+            problems.append(f"{case.id}: the expected window cannot be written in UTC")
+            start = end = None
         if start is None or end is None or end <= start:
             problems.append(f"{case.id}: the expected window does not end after it starts")
         wanted = {
             "postcode": fields.postcode,
-            "window_start": None if start is None else f"{start.astimezone(UTC):%Y-%m-%dT%H:%M:%SZ}",
-            "window_end": None if end is None else f"{end.astimezone(UTC):%Y-%m-%dT%H:%M:%SZ}",
+            "window_start": None if start is None else f"{start:%Y-%m-%dT%H:%M:%SZ}",
+            "window_end": None if end is None else f"{end:%Y-%m-%dT%H:%M:%SZ}",
         }
         tools = expected.tools
         if len(tools) != 1 or tools[0].name != "create_booking" or tools[0].arguments != wanted:
