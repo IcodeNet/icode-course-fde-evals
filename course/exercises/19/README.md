@@ -78,7 +78,7 @@ explanation: >-
 ## Further reading
 
 - [JSON Lines](https://jsonlines.org/), the one-object-per-line format
-- [Pydantic: validators](https://docs.pydantic.dev/latest/concepts/validators/), including model validators that check several fields
+- [Pydantic: validators](https://pydantic.dev/docs/validation/latest/concepts/validators/), including model validators that check several fields
 - [UK GDPR, Article 5](https://www.legislation.gov.uk/eur/2016/679/article/5), the principles, among them data minimisation
 - [Python: hashlib](https://docs.python.org/3/library/hashlib.html), SHA-256 and other secure hashes
 - [Binomial proportion confidence intervals](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval), with Wilson's score interval and why the simple interval fails near 0 and 100%
