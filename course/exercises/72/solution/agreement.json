@@ -1,0 +1,8 @@
+{
+  "_about": "What both signatories agreed in writing before the acceptance run: the commit and the golden set versions. Invented.",
+  "commit": "9b7e4d2",
+  "sets": [
+    "bookings-golden@v3"
+  ],
+  "agreed_on": "2027-02-01"
+}

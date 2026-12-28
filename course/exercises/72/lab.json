@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "The acceptance run and its report",
+  "description": "Check that the acceptance run is on the agreed commit, spec version and golden set version, give each criterion its passes, Wilson's interval, its bar and met, not met or not shown, in words that say when a point score above the bar is not enough, list every failure by slice, and write the report the customer signs.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement run_problems, criterion_result, failures_by_slice and acceptance_report in main.py, then run the tests."
+}
