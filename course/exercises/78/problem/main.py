@@ -151,7 +151,8 @@ def wilson(passed: int, cases: int, z: float = Z95) -> tuple[float, float]:
 
 def cases_needed(bar: float, z: float = Z95, limit: int = 100_000) -> int | None:
     """Step 1.5's cases_needed: the fewest cases for which a perfect run is "met" against `bar`, or None when no
-    number up to `limit` is enough. Given: nothing to write."""
+    number up to `limit` is enough. The search stops at `limit`, 100,000 cases, so a bar that needs more is always
+    reported as thin, even where a larger set would meet it. Given: nothing to write."""
     for cases in range(1, limit + 1):
         if wilson(cases, cases, z)[0] >= bar:
             return cases

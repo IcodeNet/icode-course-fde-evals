@@ -126,8 +126,9 @@ def load_sets(path: Path = HERE / "sets.json") -> dict[str, GoldenSet]:
 def schema_text() -> str:
     """The JSON Schema of EvalSpec, as eval-spec.schema.json holds it. Given.
 
-    Pydantic writes the schema from the model, so the file and the code cannot disagree: a test compares them. The
-    customer's team can check a spec with any JSON Schema tool, without Python.
+    Pydantic writes the schema from the model, and a test compares them, so the file describes the model the code
+    uses. schema_problems validates in strict mode, which also refuses 1.0 for a whole number, though JSON Schema
+    accepts it. The customer's team can check a spec with any JSON Schema tool, without Python.
     """
     return json.dumps(EvalSpec.model_json_schema(), indent=2, ensure_ascii=False) + "\n"
 
