@@ -171,3 +171,21 @@ def test_a_cost_page_stops_once_the_runaway_stops():
     hour = totals(buckets, at(3, 10), timedelta(hours=1))
     assert cost_burn(hour[2], timedelta(hours=1)) > 14.4
     assert kinds(alerts(buckets, at(3, 10))) == [("cost", "ticket", timedelta(days=3))]
+
+
+def test_a_burn_rate_exactly_at_the_threshold_does_not_fire_and_just_above_does():
+    # 1 failure in 10,000 against 99.99% uses the budget exactly on time: a burn rate of exactly 1, not a hair above.
+    assert quality_burn(10_000, 1, target=0.9999) == 1
+    exact = steady(at(-72), 72, requests=10_000, failed=1, cost=Decimal(0))
+    assert alerts(exact, at(0), target=0.9999) == []
+    # One more failure in the last five minutes takes both of the ticket's windows just above 1.
+    above = steady(at(-72), 72 - 1 / 12, requests=10_000, failed=1, cost=Decimal(0)) + steady(
+        at(0) - BUCKET, 1 / 12, requests=10_000, failed=2, cost=Decimal(0)
+    )
+    assert kinds(alerts(above, at(0), target=0.9999)) == [("quality", "ticket", timedelta(days=3))]
+
+
+def test_the_burn_rates_and_thresholds_are_exact():
+    assert threshold(RULES[1]) == 6
+    # 120 credits over 720 hours is half a credit every three hours.
+    assert cost_burn(Decimal("0.5"), timedelta(hours=3)) == 1

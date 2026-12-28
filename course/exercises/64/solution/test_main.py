@@ -207,3 +207,19 @@ def test_spans_that_are_neither_requests_nor_model_calls_are_ignored():
         end_time=request.end_time,
     )
     assert summarise([*SPANS, booking, embedding], PRICES) == summarise(SPANS, PRICES)
+
+
+def test_a_request_just_before_midnight_stays_on_its_own_day():
+    # 100 nanoseconds before midnight on 26 January, UTC. Divided as a float, it rounds up into the 27th.
+    midnight = 1_801_008_000_000_000_000
+    request = next(span for span in SPANS if span.kind is SpanKind.SERVER)
+    late = ReadableSpan(
+        name="booking request",
+        context=request.context,
+        kind=SpanKind.SERVER,
+        attributes={CUSTOMER: "nene-tyres"},
+        start_time=midnight - 100,
+        end_time=midnight + 1_500_000_000,
+    )
+    rows = summarise([late], PRICES)
+    assert [(row.customer, row.day, row.p95_ms) for row in rows] == [("nene-tyres", date(2027, 1, 26), 1500)]

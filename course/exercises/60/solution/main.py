@@ -119,16 +119,18 @@ def drift(reference: Mapping[str, int], week: Mapping[str, int], minimum: int = 
       reference and none in the week, sorted.
     - When the week has fewer than `minimum` requests, `psi` and `level` are None: its shares move by chance. The
       rows, `new` and `gone` are still reported.
+    - A week with no requests at all has no shares: every row's week share is 0, every slice of the reference is
+      gone, and `psi` and `level` are None, whatever the minimum. It is reported, not raised as an error.
     - Otherwise `psi` is psi(reference, week) and `level` is level(psi).
     """
     names = list(reference) + [name for name in week if name not in reference]
     expected = shares({name: reference.get(name, 0) for name in names})
-    actual = shares({name: week.get(name, 0) for name in names})
+    requests = sum(week.values())
+    actual = shares({name: week.get(name, 0) for name in names}) if requests > 0 else dict.fromkeys(names, 0.0)
     rows = [Row(slice=name, reference=expected[name], week=actual[name]) for name in names]
     new = sorted(name for name in names if week.get(name, 0) > 0 and reference.get(name, 0) == 0)
     gone = sorted(name for name in names if reference.get(name, 0) > 0 and week.get(name, 0) == 0)
-    requests = sum(week.values())
-    if requests < minimum:
+    if requests < minimum or requests == 0:
         return Drift(requests=requests, psi=None, level=None, rows=rows, new=new, gone=gone)
     index = psi(reference, week)
     return Drift(requests=requests, psi=index, level=level(index), rows=rows, new=new, gone=gone)

@@ -16,10 +16,12 @@ Step 6.2 watches each slice's pass rate over a rolling week, which is sure and s
 
 **Two windows, both above the line.** Each rule is checked over a **long window** (1 hour, 6 hours, 3 days) and a **short window**, a twelfth of it (5 minutes, 30 minutes, 6 hours), as the workbook recommends, and fires only when the burn rate is above the threshold in both:
 
-- The long window stops a short blip from paging. Every request fails from 02:00 to 02:10: the last five minutes burn at 50, but the last hour at about 8.3. Ten minutes of total failure use about 1.2% of the month's budget, below the 2% that pages; nobody is woken. With the short window alone, this pages someone for an outage that is over before they open their laptop.
+- The long window stops a short blip from paging. With traffic steady at 24 requests every five minutes, every request fails from 02:00 to 02:10: the last five minutes burn at 50, but the last hour at about 8.3. Ten minutes of total failure use about 1.2% of the month's budget, below the 2% that pages; nobody is woken. With the short window alone, this pages someone for an outage that is over before they open their laptop. The example assumes steady traffic: the burn rate is a share of the window's requests, so if the volume surges during the ten minutes, the failed requests are a larger share of the hour and the same ten minutes can page.
 - The short window stops an alert from ringing after the problem has gone. Every request fails from 02:00 to 02:20, which pages at 02:20, after four bad buckets of the hour's twelve (more than 28.8% of the hour failing burns above 14.4). At 02:30, the hour still burns at about 16.7, but the last five minutes are clean, so the alert resets. With the long window alone, it would page for another half hour about a problem already fixed.
 
 A slow burn, 3% failing for three days, burns at 1.5 and opens only a ticket: the budget would be gone in 20 days, which is a problem for Monday, not for 3 a.m. The same rules watch cost: a retry loop that calls the model twenty times a request for an hour burns at about 17 and pages; a longer prompt that triples every request's cost burns at about 2.6 and opens a ticket after three days.
+
+**Exact numbers.** A rule fires only when a burn rate is strictly above its threshold, so a rate exactly at it must come out exactly at it. In floating point, 1 failure in 10,000 against a target of 99.99% comes out at 1.0000000000001, and a ticket would open for a service using its budget exactly on time. `threshold`, `quality_burn` and `cost_burn` therefore work in Python's `Fraction`, exact ratios of whole numbers, with each decimal read through its text, so 0.9999 is exactly 9,999/10,000; the `Alert` shows the results as ordinary numbers.
 
 **Buckets.** The traffic is kept as five-minute **buckets**, each with its requests, failed requests and cost, as a metrics system keeps it. A window holds the buckets that start within it, and a bucket that starts at `now` has not happened yet. A window with no requests has no quality burn rate, so its rule does not fire: no data is not an outage, and traffic that stops needs a rule of its own.
 
@@ -42,7 +44,7 @@ explanation: >-
 
 ```question
 id: short-spike
-prompt: Every request fails for ten minutes at 02:00 and then recovers. Why does no rule page anyone?
+prompt: Traffic is steady, and every request fails for ten minutes at 02:00, then recovers. Why does no rule page anyone?
 options:
   - Because the five-minute burn rate is low
   - Because the hour's burn rate, about 8.3, is below 14.4, so the outage has not used enough of the month's budget to wake someone, even though the five-minute rate was 50

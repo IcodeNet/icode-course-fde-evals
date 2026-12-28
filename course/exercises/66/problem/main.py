@@ -11,6 +11,7 @@ invented. Run it with `python main.py`.
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from fractions import Fraction
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -83,9 +84,15 @@ def steady(
     return [Bucket(start=start + n * BUCKET, requests=requests, failed=failed, cost=cost) for n in range(count)]
 
 
-def threshold(rule: Rule, period: timedelta = PERIOD) -> float:
+def ratio(part: timedelta, whole: timedelta) -> Fraction:
+    """One length of time divided by another, exactly, counted in microseconds. Given."""
+    return Fraction(part // timedelta(microseconds=1), whole // timedelta(microseconds=1))
+
+
+def threshold(rule: Rule, period: timedelta = PERIOD) -> Fraction:
     """The burn rate at which `rule.budget_share` of the budget is used within `rule.long`: the share times the
-    period divided by the long window. 2% of 30 days in an hour is 0.02 * 720 = 14.4."""
+    period divided by the long window, exactly, as a Fraction. 2% of 30 days in an hour is 0.02 * 720 = 14.4. Read
+    the share through its text, Fraction(str(share)), so 0.02 is exactly 2/100 and not the float nearest it."""
     raise NotImplementedError("Not implemented: threshold")
 
 
@@ -95,16 +102,17 @@ def totals(buckets: Sequence[Bucket], now: datetime, length: timedelta) -> tuple
     raise NotImplementedError("Not implemented: totals")
 
 
-def quality_burn(requests: int, failed: int, target: float = TARGET) -> float | None:
+def quality_burn(requests: int, failed: int, target: float = TARGET) -> Fraction | None:
     """How fast the error budget is used: the share of requests that failed, divided by the share allowed to fail
-    (1 - target). A burn rate of 1 uses exactly the whole budget over the period. None when there were no requests:
-    nothing was measured."""
+    (1 - target), exactly, as a Fraction, with the target read through its text, Fraction(str(target)). A burn rate
+    of 1 uses exactly the whole budget over the period; in floating point, 1 failure in 10,000 against a target of
+    0.9999 comes out a hair above 1. None when there were no requests: nothing was measured."""
     raise NotImplementedError("Not implemented: quality_burn")
 
 
-def cost_burn(cost: Decimal, length: timedelta, budget: Decimal = COST_BUDGET, period: timedelta = PERIOD) -> float:
+def cost_burn(cost: Decimal, length: timedelta, budget: Decimal = COST_BUDGET, period: timedelta = PERIOD) -> Fraction:
     """How fast the cost budget is used: what the window cost, divided by the budget's share for a window that long
-    (budget * length / period). A burn rate of 1 spends exactly the budget over the period."""
+    (budget * length / period), exactly, as a Fraction. A burn rate of 1 spends exactly the budget over the period."""
     raise NotImplementedError("Not implemented: cost_burn")
 
 
@@ -115,8 +123,9 @@ def alerts(
 
     For each signal and rule, work out the burn rate over the rule's long window and over its short window, with
     totals(). The rule fires only when both are above threshold(rule): the long window says enough budget has gone
-    to matter, and the short window says it is still going now. A window with no requests has no quality burn
-    rate, and its rule does not fire.
+    to matter, and the short window says it is still going now. A rate exactly at the threshold does not fire. A
+    window with no requests has no quality burn rate, and its rule does not fire. The comparison is made on the
+    exact Fractions; the Alert holds them as floats.
     """
     raise NotImplementedError("Not implemented: alerts")
 

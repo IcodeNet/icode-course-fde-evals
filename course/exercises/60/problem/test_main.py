@@ -122,3 +122,13 @@ def test_a_week_of_exactly_the_minimum_is_measured():
     result = drift({"email": 1}, {"email": MIN_REQUESTS})
     assert result.psi == 0 and result.level == "little shift"
     assert drift({"email": 1}, {"email": 10}, minimum=10).psi == 0
+
+
+def test_a_week_with_no_requests_is_reported_with_every_slice_gone():
+    for week in ({}, {"email": 0, "portal": 0}):
+        result = drift({"email": 10, "portal": 5}, week)
+        assert result.requests == 0
+        assert result.psi is None and result.level is None
+        assert result.gone == ["email", "portal"] and result.new == []
+        assert [(row.slice, row.week) for row in result.rows] == [("email", 0.0), ("portal", 0.0)]
+    assert drift({"email": 10}, {}, minimum=0).psi is None

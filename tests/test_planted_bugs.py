@@ -1475,12 +1475,17 @@ PLANTED = [
         "if week.get(name, 0) > 0 and reference.get(name, 0) == 0)",
         "if week.get(name, 0) > 0 and name not in reference)",
     ),
-    ("60", "a quiet week is measured anyway", "    if requests < minimum:\n", "    if requests < 0:\n"),
+    (
+        "60",
+        "a quiet week is measured anyway",
+        "    if requests < minimum or requests == 0:\n",
+        "    if requests == 0:\n",
+    ),
     (
         "60",
         "a week of exactly the minimum is not measured",
-        "    if requests < minimum:\n",
-        "    if requests <= minimum:\n",
+        "    if requests < minimum or requests == 0:\n",
+        "    if requests <= minimum or requests == 0:\n",
     ),
     (
         "60",
@@ -1631,20 +1636,20 @@ PLANTED = [
     (
         "66",
         "the burn rate divides by the target instead of the budget",
-        "    return (failed / requests) / (1 - target)\n",
-        "    return (failed / requests) / target\n",
+        "    return Fraction(failed, requests) / (1 - Fraction(str(target)))\n",
+        "    return Fraction(failed, requests) / Fraction(str(target))\n",
     ),
     (
         "66",
         "the cost is compared with the whole month's budget",
-        "    allowed = budget * Decimal(length / period)\n",
-        "    allowed = budget\n",
+        "    allowed = Fraction(budget) * ratio(length, period)\n",
+        "    allowed = Fraction(budget)\n",
     ),
     (
         "66",
         "one threshold for every rule",
-        "    return rule.budget_share * (period / rule.long)\n",
-        "    return 14.4\n",
+        "    return Fraction(str(rule.budget_share)) * ratio(period, rule.long)\n",
+        "    return Fraction(72, 5)\n",
     ),
     (
         "66",
@@ -1712,8 +1717,8 @@ PLANTED = [
     (
         "68",
         "the hours are read in the order given",
-        "    for observation in sorted(hours, key=lambda item: item.time):\n",
-        "    for observation in hours:\n",
+        "    for moment in sorted(by_time):\n",
+        "    for moment in by_time:\n",
     ),
     (
         "68",
@@ -1727,6 +1732,31 @@ PLANTED = [
         "the given redaction does not read the 0044 prefix",
         'prefix = re.match(r"\\+?(?:00)?44", found)',
         'prefix = re.match(r"\\+?44", found)',
+    ),
+    (
+        "60",
+        "a week with no requests raises an error",
+        "    actual = shares({name: week.get(name, 0) for name in names}) if requests > 0"
+        " else dict.fromkeys(names, 0.0)\n",
+        "    actual = shares({name: week.get(name, 0) for name in names})\n",
+    ),
+    (
+        "64",
+        "the start is divided as a float, so a request just before midnight moves to the next day",
+        "            day = datetime.fromtimestamp(start // 1_000_000_000, UTC).date()\n",
+        "            day = datetime.fromtimestamp(start / 1_000_000_000, UTC).date()\n",
+    ),
+    (
+        "66",
+        "the burn rate is worked out in floating point, so a rate exactly at the threshold fires",
+        "    return Fraction(failed, requests) / (1 - Fraction(str(target)))\n",
+        "    return Fraction((failed / requests) / (1 - target))\n",
+    ),
+    (
+        "68",
+        "one hour's observations are read in their own order, not the rules'",
+        "        for rule, observation in [(rule, item) for rule in rules for item in by_time[moment]]:\n",
+        "        for rule, observation in [(rule, item) for item in by_time[moment] for rule in rules]:\n",
     ),
 ]
 

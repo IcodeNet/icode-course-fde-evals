@@ -60,8 +60,9 @@ options:
   - Neither does
 answer: Step 6.2 needs the whole Wilson interval below the baseline on at least 100 requests over a week; step 6.4 needs the burn rate above the threshold over a long and a short window together
 explanation: >-
-  The week is sure and slow; the burn-rate rules are fast for a collapse and still ignore a ten-minute blip. Step
-  6.5 adds the minimum count and the quiet period to every rule.
+  The week is sure and slow; the burn-rate rules are fast for a collapse and, at steady traffic, still ignore a
+  ten-minute blip (a surge in volume during the blip can still page). Step 6.5 adds the minimum count and the
+  quiet period to every rule.
 ```
 
 ```question
@@ -69,8 +70,8 @@ id: recap-owner-runbook
 prompt: In your own words, why does every alert in this module need an owner, a runbook and a quiet period?
 answer: >-
   The owner is the team that is told and answers for the rule, so the message reaches someone who can act; the
-  runbook gives the first steps to whoever is woken, at 3 a.m., without a search; and the quiet period makes one
-  incident send one message and a reminder, not one an hour, so the rule is never muted. Without any of the three,
+  runbook gives the first steps to whoever is woken, at 3 a.m., without a search; and the quiet period lets a rule
+  send at most one message per quiet period, counted from its last, reminders included, not one an hour, so the rule is never muted. Without any of the three,
   an alert that fires correctly still does not get the problem fixed.
 explanation: >-
   An alert is a promise that a person will look. Module 7 writes the same owners into the contract with the

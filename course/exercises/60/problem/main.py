@@ -108,6 +108,8 @@ def drift(reference: Mapping[str, int], week: Mapping[str, int], minimum: int = 
       reference and none in the week, sorted.
     - When the week has fewer than `minimum` requests, `psi` and `level` are None: its shares move by chance. The
       rows, `new` and `gone` are still reported.
+    - A week with no requests at all has no shares: every row's week share is 0, every slice of the reference is
+      gone, and `psi` and `level` are None, whatever the minimum. It is reported, not raised as an error.
     - Otherwise `psi` is psi(reference, week) and `level` is level(psi).
     """
     raise NotImplementedError("Not implemented: drift")

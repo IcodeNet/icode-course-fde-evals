@@ -2,7 +2,7 @@
 
 ## Concept
 
-**The goal:** every alert is a rule that someone reviewed and a test has run, which tells a named team once per incident, links the page that says what to do, and never carries a customer's phone number into a chat channel. **What you build:** `rule_problems`, which names everything wrong with a set of rules at once, `fires`, which says whether one observation breaks a rule, and `evaluate`, which runs the rules over recorded hours and returns the messages they would send. **Why:** an alert rule typed into a dashboard has no review and no test. It fires every hour for one incident until the team mutes it, it tells a team that has never heard of it, or it never fires at all, and nobody finds out until the night it should have.
+**The goal:** every alert is a rule that someone reviewed and a test has run, which tells a named team at most once per quiet period, counted from its last message, links the page that says what to do, and never carries a customer's phone number into a chat channel. **What you build:** `rule_problems`, which names everything wrong with a set of rules at once, `fires`, which says whether one observation breaks a rule, and `evaluate`, which runs the rules over recorded hours and returns the messages they would send. **Why:** an alert rule typed into a dashboard has no review and no test. It fires every hour for one incident until the team mutes it, it tells a team that has never heard of it, or it never fires at all, and nobody finds out until the night it should have.
 
 Steps 6.1 to 6.4 each work out a signal: a mix that moved, a slice that is worse, a slow percentile, a budget burning fast. A signal on its own tells nobody. An **alert** is the rule that turns a signal into a message to a team, and the rules are code in all but name: a wrong one wakes the wrong person or no one. This step writes them as data beside the code, checks them when they are loaded, and tests them on recorded days, the way Module 3 tests the booking reader on its golden set.
 
@@ -24,7 +24,7 @@ The `whatsapp-quality` rule watches step 6.2's WhatsApp pass rate over 24 hours,
 
 **The minimum count.** A rule fires only on a value worked out on at least `minimum` requests. At 03:00 on 26 January, the 95th percentile of latency is 8,753 ms, above the line, on 20 requests: two slow requests among twenty, at night, and no message. Step 6.2 gives the reasons: a handful of requests is often one piece of evidence, and an alert that is often wrong is soon ignored.
 
-**One message per incident.** A rule that breaks at 10:00 and stays broken all day fires every hour. Sending a message every hour for one incident is the fastest way to have the rule muted. So after a rule sends a message, it stays quiet for `quiet_minutes`, counted from that message, whether or not it is still firing: one message when the incident starts, then one reminder per quiet period while it lasts. WhatsApp's pass rate is below 85% for 38 hours of the recorded 48; with a quiet period of 12 hours, the WhatsApp team gets four messages, not 38. Over the 48 hours, the three rules fire in 41 hours and send six messages.
+**At most one message per quiet period.** A rule that breaks at 10:00 and stays broken all day fires every hour. Sending a message every hour for one incident is the fastest way to have the rule muted. So after a rule sends a message, it stays quiet for `quiet_minutes`, counted from that message, whether or not it is still firing: one message when the incident starts, then one reminder per quiet period while it lasts. The quiet period belongs to the rule, not to the incident: a second incident that starts within it, after the first has ended, sends no message of its own, so a quiet period is kept shorter than the time a team can leave a new incident unseen. Within one hour, the messages follow the order of the rules, whatever order the observations arrive in, so the same hours always give the same messages. WhatsApp's pass rate is below 85% for 38 hours of the recorded 48; with a quiet period of 12 hours, the WhatsApp team gets four messages, not 38. Over the 48 hours, the three rules fire in 41 hours and send six messages.
 
 **Tested on recorded days.** `hours.jsonl` holds 48 recorded hours of the three signals, 26 and 27 January 2027, each with its value and the number of requests behind it. The tests run the team's own rules on them and check the exact messages, so a change to a rule shows up as a change in a test, before it reaches anyone's phone. A new rule comes with a recorded hour on which it fires and one on which it does not.
 
@@ -36,10 +36,10 @@ The `whatsapp-quality` rule watches step 6.2's WhatsApp pass rate over 24 hours,
 id: quiet-period
 prompt: WhatsApp's pass rate stays below 85% for 38 hours. Why does the WhatsApp team get four messages and not 38?
 options:
-  - Because after each message the rule stays quiet for its 12-hour quiet period, so one incident sends one message and a reminder for each 12 hours it lasts
+  - Because after each message the rule stays quiet for its 12-hour quiet period, counted from that message, so it sends at most one message, reminders included, every 12 hours
   - Because the rule fires only at 10:00 and 22:00
   - Because 38 is below the minimum count
-answer: Because after each message the rule stays quiet for its 12-hour quiet period, so one incident sends one message and a reminder for each 12 hours it lasts
+answer: Because after each message the rule stays quiet for its 12-hour quiet period, counted from that message, so it sends at most one message, reminders included, every 12 hours
 explanation: >-
   The rule still fires every hour; the quiet period decides how often it speaks. A message every hour for one
   incident is how an alert gets muted.

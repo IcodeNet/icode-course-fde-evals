@@ -188,7 +188,8 @@ def percentile(values: Sequence[int], share: int = PERCENTILE) -> int:
 def summarise(spans: Sequence[ReadableSpan], prices: Prices) -> list[Row]:
     """One Row per customer and day, sorted by day and then customer.
 
-    - A request is a SERVER span with CUSTOMER among its attributes; its day is the UTC date its span starts on, and
+    - A request is a SERVER span with CUSTOMER among its attributes; its day is the UTC date its span starts on (its
+      start in whole seconds, start // 1_000_000_000, so no rounding moves a request across midnight), and
       its latency the span's end minus its start, in whole milliseconds.
     - A model call is a span whose gen_ai.operation.name is "chat"; it belongs to the request in the same trace (the
       same trace id), and its call_cost is added to that request's customer and day.

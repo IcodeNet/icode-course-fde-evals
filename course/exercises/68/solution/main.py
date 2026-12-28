@@ -39,10 +39,10 @@ class AlertRule(BaseModel):
     """One alert rule, as rules.json holds it. Given: nothing to write.
 
     It fires when the signal's value is past `threshold` in the direction of `comparison`, on at least `minimum`
-    requests. After it notifies, it stays quiet for `quiet_minutes`, however often it fires, so one incident sends
-    one message, and a reminder only if it lasts. `owner` is the team that is told; `runbook` is the page that says
-    what to do. The fields are plain types, so a rule with a missing owner loads, and rule_problems names what is
-    wrong with every rule at once.
+    requests. After it notifies, it stays quiet for `quiet_minutes`, however often it fires, so it sends at most
+    one message per quiet period, counted from its last message, reminders included. `owner` is the team that is
+    told; `runbook` is the page that says what to do. The fields are plain types, so a rule with a missing owner
+    loads, and rule_problems names what is wrong with every rule at once.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -185,9 +185,10 @@ def evaluate(rules: Sequence[AlertRule], hours: Sequence[Observation]) -> list[N
 
     - Raise ValueError with every line of rule_problems, joined by "; ", when there are any: no rule runs until
       every rule can.
-    - Go through the observations in time order. When one fires a rule, the rule notifies unless it notified less
-      than `quiet_minutes` before: one incident that lasts all day sends one message, then one reminder per quiet
-      period, never one an hour.
+    - Go through the hours in time order, and within one hour through the rules in their order, whatever order
+      the observations arrive in. When an observation of that hour fires a rule, the rule notifies unless it sent a
+      message less than `quiet_minutes` before: a rule sends at most one message per quiet period, counted from its
+      last message, reminders included, never one an hour.
     - The text is "<name>: <signal> is <value> (<comparison> <threshold>) on <count> requests". The example is the
       observation's example with redact_value applied, or None: a message goes to a chat channel, outside the
       customer's systems, so a phone number or email address in a request never travels with it.
@@ -197,8 +198,11 @@ def evaluate(rules: Sequence[AlertRule], hours: Sequence[Observation]) -> list[N
         raise ValueError("; ".join(problems))
     last: dict[str, datetime] = {}
     sent = []
-    for observation in sorted(hours, key=lambda item: item.time):
-        for rule in rules:
+    by_time: dict[datetime, list[Observation]] = {}
+    for item in hours:
+        by_time.setdefault(item.time, []).append(item)
+    for moment in sorted(by_time):
+        for rule, observation in [(rule, item) for rule in rules for item in by_time[moment]]:
             if not fires(rule, observation):
                 continue
             previous = last.get(rule.name)

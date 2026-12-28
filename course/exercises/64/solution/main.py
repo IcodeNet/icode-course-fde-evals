@@ -219,7 +219,8 @@ def percentile(values: Sequence[int], share: int = PERCENTILE) -> int:
 def summarise(spans: Sequence[ReadableSpan], prices: Prices) -> list[Row]:
     """One Row per customer and day, sorted by day and then customer.
 
-    - A request is a SERVER span with CUSTOMER among its attributes; its day is the UTC date its span starts on, and
+    - A request is a SERVER span with CUSTOMER among its attributes; its day is the UTC date its span starts on (its
+      start in whole seconds, start // 1_000_000_000, so no rounding moves a request across midnight), and
       its latency the span's end minus its start, in whole milliseconds.
     - A model call is a span whose gen_ai.operation.name is "chat"; it belongs to the request in the same trace (the
       same trace id), and its call_cost is added to that request's customer and day.
@@ -230,7 +231,7 @@ def summarise(spans: Sequence[ReadableSpan], prices: Prices) -> list[Row]:
         attributes = span.attributes or {}
         if span.kind is SpanKind.SERVER and CUSTOMER in attributes and span.context is not None:
             start, end = span.start_time or 0, span.end_time or 0
-            day = datetime.fromtimestamp(start / 1_000_000_000, UTC).date()
+            day = datetime.fromtimestamp(start // 1_000_000_000, UTC).date()
             requests[span.context.trace_id] = (str(attributes[CUSTOMER]), day, (end - start) // 1_000_000)
     costs: dict[tuple[str, date], Decimal] = {}
     latencies: dict[tuple[str, date], list[int]] = {}

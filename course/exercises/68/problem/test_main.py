@@ -162,3 +162,18 @@ def test_two_rules_that_fire_in_one_hour_send_in_the_order_of_the_rules():
     slow = rule(name="slower", threshold=9000, owner="on-call")
     sent = evaluate([slow, fast], [seen(0, 9400)])
     assert [message.rule for message in sent] == ["slower", "fast"]
+
+
+def test_messages_at_one_hour_follow_the_rules_order_whatever_the_order_of_the_observations():
+    burn = rule(name="quality-fast-burn", signal="quality.burn.1h", threshold=14.4, minimum=100, owner="planning-desk")
+    slow = rule()
+    hour = [seen(0, 9400), seen(0, 16.7, signal="quality.burn.1h")]
+    for observations in (hour, list(reversed(hour))):
+        assert [message.rule for message in evaluate([burn, slow], observations)] == [
+            "quality-fast-burn",
+            "slow-requests",
+        ]
+        assert [message.rule for message in evaluate([slow, burn], observations)] == [
+            "slow-requests",
+            "quality-fast-burn",
+        ]
