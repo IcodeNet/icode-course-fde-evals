@@ -8,7 +8,7 @@ Steps 7.1 to 7.4 say what is promised and how it is kept: the spec, the acceptan
 
 ## Theory
 
-**Too few cases to show a bar.** `coverage.json` counts the golden set's cases per criterion and slice, as step 1.2 counts coverage. Step 1.5's `cases_needed`, given here unchanged, says how many cases a perfect run needs before its interval is all above a bar: 189 for 98%, 73 for 95% and 35 for 90%. `thin_limits` compares:
+**Too few cases to show a bar.** `slice-cases.json` counts the golden set's cases per criterion and slice, as step 1.2 counts coverage. Step 1.5's `cases_needed`, given here unchanged, says how many cases a perfect run needs before its interval is all above a bar: 189 for 98%, 73 for 95% and 35 for 90%. `thin_limits` compares:
 
 - **The whole criterion.** When all of a criterion's cases together are fewer than needed, no run on this set can meet it, and the limit says so first. In the given set every criterion has enough in total.
 - **Each slice.** A criterion can be shown overall and still not on any one slice. C2 has 190 cases, enough for 98% overall, but 80 on email, 70 on portal and 40 on WhatsApp: no slice on its own can show 98%. The acceptance report of step 7.2 gives each criterion one result over all its slices, so the customer must not read it as a promise about WhatsApp. One limit per criterion names every thin slice and its count.
@@ -81,7 +81,7 @@ explanation: >-
 
 ## Hands-on
 
-`main.py` holds step 7.1's `EvalSpec`, with `limits` added, `JUDGED`, `GATE_LIMIT`, the `Limit` model, `load_coverage`, `load_live`, step 1.5's `wilson` and `cases_needed`, and `with_limits`. Beside it are `spec.json`, `coverage.json` and `live.json`. Write four functions, and read `test_main.py` first:
+`main.py` holds step 7.1's `EvalSpec`, with `limits` added, `JUDGED`, `GATE_LIMIT`, the `Limit` model, `load_coverage`, `load_live`, step 1.5's `wilson` and `cases_needed`, and `with_limits`. Beside it are `spec.json`, `slice-cases.json` and `live.json`. Write four functions, and read `test_main.py` first:
 
 - `thin_limits(spec, coverage)` names the criteria and slices with too few cases, and every bar of 1.
 - `judge_limits(spec, coverage)` names the slices where the judge is not accepted.

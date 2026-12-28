@@ -124,7 +124,7 @@ class Limit(BaseModel):
     text: str
 
 
-def load_coverage(path: Path = HERE / "coverage.json") -> dict[str, dict[str, int]]:
+def load_coverage(path: Path = HERE / "slice-cases.json") -> dict[str, dict[str, int]]:
     """Cases per criterion and slice in the golden set. Given."""
     cases: dict[str, dict[str, int]] = json.loads(path.read_text(encoding="utf-8"))["cases"]
     return cases
