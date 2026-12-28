@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "A review queue",
+  "description": "Send the requests that need a planner to a review queue: failed checks, judge fails, disagreements between the judge and the checks, and a random share of clean passes chosen by trace id, each with an owning team, a due time from the agreed service level, and a view with the contact's details redacted.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement reasons, reviewer_view, review_queue and overdue in main.py, then run the tests."
+}

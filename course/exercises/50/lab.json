@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Checks on every request",
+  "description": "Score every live booking with code checks that need no answer key (the postcode is in the request, the window starts after the request arrived, the hand-over rules hold), each kept as a score under the request's trace id, and never let a failed or broken check change or stop the booking.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement check_postcode, check_window, check_hand_over, score_request, trace_id_hex and handle_and_score in main.py, then run the tests."
+}

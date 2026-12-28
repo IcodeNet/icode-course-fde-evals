@@ -224,6 +224,47 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-05-live-scores",
+      "title": "Module 5 · Scoring live traffic",
+      "exercises": [
+        {
+          "id": "checks-on-every-request",
+          "title": "Checks on every request",
+          "steps": [
+            "50"
+          ]
+        },
+        {
+          "id": "judge-on-a-sample",
+          "title": "A judge on a sample, within a budget",
+          "steps": [
+            "52"
+          ]
+        },
+        {
+          "id": "review-queue",
+          "title": "A review queue",
+          "steps": [
+            "54"
+          ]
+        },
+        {
+          "id": "failure-to-golden-case",
+          "title": "From a reviewed failure to a golden case",
+          "steps": [
+            "56"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "59"
+          ]
+        }
+      ]
     }
   ]
 }
