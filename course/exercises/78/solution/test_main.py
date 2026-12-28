@@ -78,6 +78,15 @@ def test_a_slice_of_exactly_the_cases_needed_is_no_limit():
     ]
 
 
+def test_a_bar_no_number_of_cases_can_show_is_a_limit_on_the_whole_set_and_every_slice():
+    spec = SPEC.model_copy(update={"criteria": [SPEC.criteria[0].model_copy(update={"bar": 0.99999})]})
+    assert [limit.text for limit in thin_limits(spec, COVERAGE)] == [
+        "C2: its 190 cases cannot show the bar of 100.0% even with none failed; no number up to 100,000 is enough",
+        "C2: too few cases to show the bar of 100.0% on one slice alone: channel:email has 80 cases, channel:portal"
+        " has 70 cases, channel:whatsapp has 40 cases; no number up to 100,000 is enough",
+    ]
+
+
 def test_a_criterion_with_no_coverage_has_no_cases():
     coverage = {name: slices for name, slices in COVERAGE.items() if name != "C6"}
     found = [limit.text for limit in thin_limits(SPEC, coverage) if limit.subject.startswith("C6")]
@@ -104,6 +113,11 @@ def test_a_judge_accepted_on_fewer_slices_has_more_limits():
         "C7 on channel:email",
         "C7 on channel:whatsapp",
     ]
+
+
+def test_a_slice_with_no_judged_cases_is_no_judge_limit():
+    coverage = {**COVERAGE, "C7": {**COVERAGE["C7"], "channel:sms": 0}}
+    assert [limit.subject for limit in judge_limits(SPEC, coverage)] == ["C7 on channel:whatsapp"]
 
 
 # unseen_limits

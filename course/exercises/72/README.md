@@ -13,6 +13,7 @@ Step 7.1 writes the eval spec: the criteria, the golden set version, the bars an
 - the spec version is the one in force, because a run against version 1's bars says nothing about version 2's;
 - the commit is the agreed one, because a run on another commit is evidence about other code;
 - every agreed set version was used, with the hash the registry holds (step 1.4): a set edited after it was agreed has another hash, and a set that was not agreed is reported too;
+- every criterion's set version in the spec is one the agreement names: a run on `bookings-golden@v2`, agreed by both sides, is still the wrong run when the spec measures every criterion on v3;
 - each case has one result per criterion, and each criterion has exactly the number of cases the spec says, so a case that failed to run is not silently left out.
 
 `acceptance_report` refuses to write a report while any problem stands: there is no acceptance report on the wrong run, only a run to do again.

@@ -70,6 +70,18 @@ def test_the_run_uses_the_agreed_set_version_with_the_registrys_hash():
     ]
 
 
+def test_a_run_on_the_agreed_set_is_still_wrong_when_the_spec_measures_on_another():
+    older = AGREEMENT.model_copy(update={"sets": ["bookings-golden@v2"]})
+    run = RUN.model_copy(update={"sets": {"bookings-golden@v2": "a83f10c6d2e4"}})
+    assert run_problems(run, SPEC, older, SETS) == [
+        "C2 is measured on bookings-golden@v3, which the agreement does not name",
+        "C3 is measured on bookings-golden@v3, which the agreement does not name",
+        "C4 is measured on bookings-golden@v3, which the agreement does not name",
+        "C6 is measured on bookings-golden@v3, which the agreement does not name",
+        "C7 is measured on bookings-golden@v3, which the agreement does not name",
+    ]
+
+
 def test_every_case_has_one_result_and_every_criterion_its_cases():
     first = RUN.results[0]
     extra = Result(case="BR-9001", criterion="C9", slice="channel:email", passed=True, labelled_by="planner")

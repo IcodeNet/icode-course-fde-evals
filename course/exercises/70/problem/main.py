@@ -20,8 +20,9 @@ HERE = Path(__file__).parent
 # A golden set and its version, as step 1.4 writes them: a name, "@v" and a whole number from 1, such as
 # bookings-golden@v3.
 SET_VERSION = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*@v[1-9][0-9]*")
-# How the statement of work names the spec: "eval spec <id> version <n>, SHA-256 <64 hex digits>".
-REFERENCE = re.compile(r"eval spec (\S+) version (\d+), SHA-256 ([0-9a-f]{64})")
+# How the statement of work names the spec: "eval spec <id> version <n>, SHA-256 <64 hex digits>", with no hex
+# digit after the 64th, so a longer string of digits is not taken for a hash.
+REFERENCE = re.compile(r"eval spec (\S+) version (\d+), SHA-256 ([0-9a-f]{64})(?![0-9A-Fa-f])")
 
 
 class Owners(BaseModel):
@@ -134,7 +135,8 @@ def schema_text() -> str:
 def schema_problems(text: str) -> list[str]:
     """Every way `text` breaks the schema, one line per error, in Pydantic's order, as "<location>: <message>".
 
-    Validate with EvalSpec.model_validate_json. The location is the error's "loc" joined with ".", such as
+    Validate with EvalSpec.model_validate_json(text, strict=True), so that "1" or true is not taken for a number,
+    as the schema says it is not. The location is the error's "loc" joined with ".", such as
     "criteria.0.owners", or "(the file)" when it is empty, as it is for text that is not JSON; the message is the
     error's "msg". An empty list means the file matches the schema.
     """

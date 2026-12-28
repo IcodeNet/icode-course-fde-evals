@@ -5,7 +5,17 @@ from datetime import date
 
 import pytest
 
-from main import Approval, ChangeRequest, apply_change, change_problems, load_changes, load_sets, load_spec, spec_notice
+from main import (
+    Approval,
+    ChangeRequest,
+    apply_change,
+    change_problems,
+    load_changes,
+    load_sets,
+    load_spec,
+    spec_hash,
+    spec_notice,
+)
 
 SPEC = load_spec()
 SETS = load_sets()
@@ -107,6 +117,7 @@ def test_a_new_judge_is_accepted_slice_by_slice_again():
     ]
     model = CHANGES["CHG-003"]
     assert change_problems(model.model_copy(update={"model": None}), SPEC, SETS) == ["CHG-003 gives no model"]
+    assert change_problems(model.model_copy(update={"model": "  "}), SPEC, SETS) == ["CHG-003 gives no model"]
 
 
 # apply_change
@@ -128,10 +139,16 @@ def test_a_new_set_version_is_a_new_spec_version_with_its_decision():
         "change": "CHG-002",
         "kind": "set",
         "summary": "C2 bookings-golden@v3 (190 cases) to bookings-golden@v4 (240 cases)",
+        "reason": CHANGES["CHG-002"].reason,
         "approved_by": [BOOKINGS, ENGINEER],
         "on": "2027-02-15",
     }
     assert SPEC.version == 1 and SPEC.history == []
+
+
+def test_version_1_keeps_the_hash_the_statement_of_work_signed():
+    assert spec_hash(SPEC) == "9372d23686009c56265385d9c81ed264bc762266441596b2c5faf19f76f5a65b"
+    assert spec_hash(apply_change(SPEC, CHANGES["CHG-002"], SETS)) != spec_hash(SPEC)
 
 
 def test_a_new_bar_says_what_it_was_and_what_it_is():

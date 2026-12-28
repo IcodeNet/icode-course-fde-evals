@@ -69,6 +69,16 @@ def test_every_error_is_named_at_once():
     ]
 
 
+def test_a_number_written_as_text_or_as_true_is_not_a_number():
+    spec = raw()
+    spec["version"] = "1"
+    spec["criteria"][0]["cases"] = True
+    assert schema_problems(json.dumps(spec)) == [
+        "version: Input should be a valid integer",
+        "criteria.0.cases: Input should be a valid integer",
+    ]
+
+
 def test_text_that_is_not_json_is_one_error_about_the_file():
     problems = schema_problems('{"id": "booking-reader-spec",')
     assert len(problems) == 1
@@ -209,6 +219,13 @@ def test_a_spec_edited_without_a_new_version_is_caught_by_its_hash():
     assert sow_problems(SOW, criterion(bar=0.97)) == [
         "the statement of work's SHA-256 for version 1 does not match the spec"
     ]
+
+
+def test_a_hash_with_a_digit_too_many_is_not_this_specs_hash():
+    reference = f"eval spec booking-reader-spec version 1, SHA-256 {spec_hash(SPEC)}"
+    assert sow_problems(reference + "0", SPEC) == ["the statement of work does not name eval spec booking-reader-spec"]
+    assert sow_problems(reference + "A", SPEC) == ["the statement of work does not name eval spec booking-reader-spec"]
+    assert sow_problems(reference + ", signed on 1 February 2027.", SPEC) == []
 
 
 def test_a_reference_to_another_spec_is_not_this_ones_business():

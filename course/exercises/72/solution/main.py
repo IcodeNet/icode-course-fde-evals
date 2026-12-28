@@ -203,6 +203,9 @@ def run_problems(run: Run, spec: EvalSpec, agreement: Agreement, sets: dict[str,
     - for each agreed set, in the agreement's order: "the run did not use <set>" when the run has no such set, or
       "the run's <set> has hash <hash>, and the registry's is <registry hash>" when the hashes differ;
     - for each set in the run that was not agreed, in the run's order: "the run used <set>, which was not agreed";
+    - for each criterion of the spec, in order, whose golden_set the agreement does not name: "<id> is measured on
+      <golden_set>, which the agreement does not name": a run on the set both sides agreed is still the wrong run
+      when the spec measures the criterion on another;
     - for each result, in order, whose case already has a result for the same criterion: "<case> has two results
       for <criterion>"; and for a result whose criterion is not in the spec: "<case> has a result for <criterion>,
       which the spec does not hold";
@@ -226,6 +229,9 @@ def run_problems(run: Run, spec: EvalSpec, agreement: Agreement, sets: dict[str,
     for name in run.sets:
         if name not in agreement.sets:
             problems.append(f"the run used {name}, which was not agreed")
+    for criterion in spec.criteria:
+        if criterion.golden_set not in agreement.sets:
+            problems.append(f"{criterion.id} is measured on {criterion.golden_set}, which the agreement does not name")
     known = {criterion.id for criterion in spec.criteria}
     seen = set()
     counts: dict[str, int] = {}

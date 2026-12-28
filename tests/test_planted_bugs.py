@@ -2021,26 +2021,26 @@ PLANTED = [
     (
         "78",
         "a slice of exactly the cases needed is called too small",
-        "if needed and slices[name] < needed]\n",
-        "if needed and slices[name] <= needed]\n",
+        "if needed is None or slices[name] < needed\n",
+        "if needed is None or slices[name] <= needed\n",
     ),
     (
         "78",
         "only the whole set is checked, so a thin slice is never named",
-        "if needed and slices[name] < needed]\n",
-        "if needed and total < needed]\n",
+        "if needed is None or slices[name] < needed\n",
+        "if needed is None or total < needed\n",
     ),
     ("78", "a bar of 1 gets no limit", "        if criterion.bar >= 1:\n", "        if criterion.bar > 1:\n"),
     (
         "78",
         "a criterion whose whole set is too small is not named",
-        "        if needed is not None and total < needed:\n",
+        "        if needed is None or total < needed:\n",
         "        if False:\n",
     ),
     (
         "78",
         "a slice where the judge is not accepted is not a limit",
-        "            if name not in spec.judge.accepted_slices:\n",
+        "            if cases > 0 and name not in spec.judge.accepted_slices:\n",
         "            if False:\n",
     ),
     (
@@ -2054,6 +2054,48 @@ PLANTED = [
         "a kind of request never seen is not a limit",
         "        if live[name] > 0 and name not in covered\n",
         "        if False\n",
+    ),
+    (
+        "70",
+        "a hash with a digit too many is read by its first 64 digits",
+        '([0-9a-f]{64})(?![0-9A-Fa-f])")',
+        '([0-9a-f]{64})")',
+    ),
+    (
+        "70",
+        "a number written as text passes the schema check",
+        "        EvalSpec.model_validate_json(text, strict=True)\n",
+        "        EvalSpec.model_validate_json(text)\n",
+    ),
+    (
+        "72",
+        "a criterion's set version that the agreement does not name is accepted",
+        "        if criterion.golden_set not in agreement.sets:\n",
+        "        if False:\n",
+    ),
+    (
+        "74",
+        "a model of only spaces is accepted",
+        '    if change.kind == "model" and not (change.model or "").strip():\n',
+        '    if change.kind == "model" and change.model is None:\n',
+    ),
+    (
+        "74",
+        "the decision leaves out the change's reason",
+        "        reason=change.reason,\n",
+        '        reason="",\n',
+    ),
+    (
+        "78",
+        "a bar no number of cases can show gets no thin limit",
+        "        if needed is None or total < needed:\n",
+        "        if needed is not None and total < needed:\n",
+    ),
+    (
+        "78",
+        "a slice with no judged cases is a judge limit",
+        "            if cases > 0 and name not in spec.judge.accepted_slices:\n",
+        "            if name not in spec.judge.accepted_slices:\n",
     ),
 ]
 

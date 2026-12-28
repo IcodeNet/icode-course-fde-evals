@@ -9,12 +9,13 @@ which version it measured, and when it is not the version in force. Every name, 
 with `python main.py`.
 """
 
+import hashlib
 import json
 from datetime import date
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 HERE = Path(__file__).parent
 
@@ -75,8 +76,8 @@ class Disputes(BaseModel):
 
 
 class Decision(BaseModel):
-    """One accepted change, as the spec's history records it: the version it made, the change request, what changed,
-    who approved it and when it took effect. Given."""
+    """One accepted change, as the spec's history records it: the version it made, the change request, what changed
+    and why, who approved it and when it took effect. Given."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -84,6 +85,7 @@ class Decision(BaseModel):
     change: str
     kind: str
     summary: str
+    reason: str
     approved_by: list[str]
     on: date
 
@@ -93,7 +95,8 @@ class EvalSpec(BaseModel):
 
     Every field is required and no other field is allowed, so a typing mistake in the file is an error, not a field
     that nobody reads. The fields are plain types, so a spec with an empty owner still loads, and spec_problems
-    names every problem at once. `history` records every decision that made a new version; version 1 has none.
+    names every problem at once. `history` records every decision that made a new version; version 1 has none,
+    and an empty history is left out of model_dump, so version 1 keeps the hash it was signed with.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -109,7 +112,7 @@ class EvalSpec(BaseModel):
     on_failed_check: str
     data: list[DataDecision]
     disputes: Disputes
-    history: list[Decision] = []
+    history: list[Decision] = Field(default_factory=list, exclude_if=lambda history: not history)
 
 
 class GoldenSet(BaseModel):
@@ -199,7 +202,7 @@ def change_problems(change: ChangeRequest, spec: EvalSpec, sets: dict[str, Golde
     - "bar": "<id> gives no bar above 0 and at most 1" when `bar` is None or outside that range.
     - "set": "<id> gives no set version and number of cases" when either is None; otherwise "<id>: <set> is not in
       the registry", or "<id>: <set> holds <n> cases for <criterion>, not <cases>" (n is 0 when it holds none).
-    - "model": "<id> gives no model".
+    - "model": "<id> gives no model" when `model` is None, empty or only spaces.
     - "judge": "<id> gives no judge model or rubric" when both are None; and "<id> gives no accepted slices for the
       new judge" when `accepted_slices` is None: a new judge is accepted slice by slice again, by step 2.3's
       regression set, and never inherits the old judge's slices.
@@ -226,7 +229,7 @@ def change_problems(change: ChangeRequest, spec: EvalSpec, sets: dict[str, Golde
                 problems.append(
                     f"{change.id}: {change.golden_set} holds {held} cases for {change.criterion}, not {change.cases}"
                 )
-    if change.kind == "model" and change.model is None:
+    if change.kind == "model" and not (change.model or "").strip():
         problems.append(f"{change.id} gives no model")
     if change.kind == "judge":
         if change.model is None and change.rubric is None:
@@ -245,8 +248,8 @@ def apply_change(spec: EvalSpec, change: ChangeRequest, sets: dict[str, GoldenSe
 
     Raise ValueError with every line of change_problems joined by "; " when there are any. Otherwise return a copy
     with `version` one higher, the change made, and a Decision appended to `history`: the new version, the change's
-    id and kind, a summary, the approvers' names in the order of the approvals, and the change's `on`. Summaries,
-    with bars as percentages with one decimal place:
+    id and kind, a summary, the change's reason, the approvers' names in the order of the approvals, and the
+    change's `on`. Summaries, with bars as percentages with one decimal place:
     - "bar": "<criterion> bar <old> to <new>", such as "C6 bar 90.0% to 85.0%";
     - "set": "<criterion> <old set> (<old cases> cases) to <new set> (<new cases> cases)";
     - "model": "model <old> to <new>";
@@ -289,11 +292,18 @@ def apply_change(spec: EvalSpec, change: ChangeRequest, sets: dict[str, GoldenSe
         change=change.id,
         kind=change.kind,
         summary=summary,
+        reason=change.reason,
         approved_by=[approval.name for approval in change.approvals],
         on=change.on,
     )
     update["history"] = [*spec.history, decision]
     return spec.model_copy(update=update)
+
+
+def spec_hash(spec: EvalSpec) -> str:
+    """Step 7.1's spec_hash: the SHA-256 of the spec's canonical JSON. Given: nothing to write."""
+    canonical = json.dumps(spec.model_dump(mode="json"), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def spec_notice(measured: int, current: EvalSpec) -> str:

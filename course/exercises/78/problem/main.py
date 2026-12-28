@@ -14,7 +14,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 HERE = Path(__file__).parent
 # 1.96 standard deviations either side: step 1.5's 95% interval.
@@ -106,7 +106,7 @@ class EvalSpec(BaseModel):
     on_failed_check: str
     data: list[DataDecision]
     disputes: Disputes
-    limits: list[str] = []
+    limits: list[str] = Field(default_factory=list, exclude_if=lambda limits: not limits)
 
 
 def load_spec(path: Path = HERE / "spec.json") -> EvalSpec:
@@ -170,7 +170,9 @@ def thin_limits(spec: EvalSpec, coverage: Mapping[str, Mapping[str, int]]) -> li
       held by a rule in code and by every case passing".
     - Otherwise, with needed = cases_needed(bar): first, when the criterion's cases (the sum over its slices) are
       fewer than needed, a limit with subject "<id>": "<id>: its <n> cases cannot show the bar of <bar> even with
-      none failed; at least <needed> are needed". Then, when any slice holds fewer than needed, one limit with
+      none failed; at least <needed> are needed". When cases_needed returns None, no number up to its limit is
+      enough: every count is too few, and "at least <needed> are needed" reads "no number up to 100,000 is enough".
+      Then, when any slice holds fewer than needed, one limit with
       subject "<id> by slice": "<id>: too few cases to show the bar of <bar> on one slice alone: <slice> has <n>
       cases, <slice> has <n> cases; at least <needed> are needed", the thin slices sorted by name.
     The bar is a percentage with one decimal place. A criterion with no coverage has 0 cases.
@@ -179,10 +181,10 @@ def thin_limits(spec: EvalSpec, coverage: Mapping[str, Mapping[str, int]]) -> li
 
 
 def judge_limits(spec: EvalSpec, coverage: Mapping[str, Mapping[str, int]]) -> list[Limit]:
-    """The slices where a judged criterion (JUDGED) has cases and the judge is not accepted (spec.judge), criterion
-    by criterion in the spec's order and slices sorted by name, each with subject "<id> on <slice>": "<id> on
-    <slice>: the judge is not accepted here, so planners mark these notes, and the live scores of this slice carry
-    no judge's marks"."""
+    """The slices where a judged criterion (JUDGED) has at least one case and the judge is not accepted
+    (spec.judge), criterion by criterion in the spec's order and slices sorted by name, each with subject
+    "<id> on <slice>": "<id> on <slice>: the judge is not accepted here, so planners mark these notes, and the live
+    scores of this slice carry no judge's marks"."""
     raise NotImplementedError("Not implemented: judge_limits")
 
 
