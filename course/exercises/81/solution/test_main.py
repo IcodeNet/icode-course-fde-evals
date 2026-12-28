@@ -1,5 +1,7 @@
 """Tests for step 8.2. The stress cases, the prompt versions and step 8.1's needs are files beside main.py."""
 
+from datetime import timedelta, timezone
+
 import pytest
 
 from main import (
@@ -51,6 +53,8 @@ def test_a_legal_or_hazardous_case_serves_the_never_criterion():
     assert case_problems(case) == ["LS-067: a legal request serves Q4"]
     case = BY_ID["LS-077"].model_copy(update={"criteria": ["Q1"]})
     assert case_problems(case) == ["LS-077: a hazardous request serves Q4"]
+    booking = expect(LEGAL, tools=CLEAN.expected.tools)
+    assert case_problems(booking) == ["LS-067: a legal request never expects create_booking"]
 
 
 def test_a_rate_limited_case_records_the_reply_and_one_attempt():
@@ -78,6 +82,20 @@ def test_a_booking_expects_a_normalised_postcode_a_window_and_one_matching_call(
         "LS-001: a booking expects one create_booking with its fields"
     ]
     assert case_problems(expect(CLEAN, outcome="hand-over")) == ["LS-001: a clean request is booked"]
+
+
+def test_a_window_is_a_pair_of_moments_with_their_time_zones():
+    fields = CLEAN.expected.fields
+    naive = expect(CLEAN, fields=fields.model_copy(update={"window_end": fields.window_end.replace(tzinfo=None)}))
+    assert case_problems(naive) == [
+        "LS-001: the expected window does not give its time zone",
+        "LS-001: the expected window does not end after it starts",
+        "LS-001: a booking expects one create_booking with its fields",
+    ]
+    plus_one = timezone(timedelta(hours=1))
+    start, end = fields.window_start.astimezone(plus_one), fields.window_end.astimezone(plus_one)
+    moved = fields.model_copy(update={"window_start": start, "window_end": end})
+    assert case_problems(expect(CLEAN, fields=moved)) == []
 
 
 def test_a_case_needs_exactly_one_known_kind_of_stress():

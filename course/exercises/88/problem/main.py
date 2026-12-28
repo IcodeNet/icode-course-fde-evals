@@ -188,31 +188,48 @@ def percent(value: float) -> str:
     return f"{whole}.{digits.rstrip('0') or '0'}%"
 
 
-def interval_text(low: float, high: float) -> str:
+def interval_text(low: float, high: float, bar: float) -> str:
     """Wilson's interval as text, with its ends rounded outward to one decimal place: the low end down and the high
     end up, so the interval shown is never narrower than the one decided on. A low end of 0.89971 is shown as 89.9%,
-    not 90.0%, so a sentence never says that an interval from 90.0% reaches below a bar of 90.0%. Given."""
-    return f"{math.floor(low * 1000) / 10:.1f}% to {math.ceil(high * 1000) / 10:.1f}%"
+    not 90.0%, so a sentence never says that an interval from 90.0% reaches below a bar of 90.0%.
+
+    Rounding up can lift a high end that is below the bar onto the bar: 28 of 35 has a high end of 0.89958, which
+    would show as 90.0%, and "64.1% to 90.0%, is below the bar of 90.0%" contradicts itself. A high end below the bar
+    that would be shown at or above it is written "just under <bar>" instead, the bar written by `percent`. Given."""
+    shown = math.ceil(high * 1000)
+    if high < bar and shown >= Decimal(repr(bar)) * 1000:
+        top = f"just under {percent(bar)}"
+    else:
+        top = f"{shown / 10:.1f}%"
+    return f"{math.floor(low * 1000) / 10:.1f}% to {top}"
+
+
+def count(number: int, noun: str) -> str:
+    """Step 8.5's count: "1 note", "2 notes", "1 output", "0 outputs". Given."""
+    return f"{number} {noun if number == 1 else noun + 's'}"
 
 
 def criterion_result(criterion: SpecCriterion, counts: Counts) -> Result:
     """The criterion's result, as step 7.2 decides it, with notes still waiting for a planner first.
 
-    - `waiting` above 0: "not shown", "not shown: <waiting> notes wait for a planner, so the run has not measured
-      every case". A score on the notes marked so far is not a score on the set.
-    - A bar of 1: "not met", "not met: <n> outputs failed their own schema, so those cases were never measured, and a
-      bar of <bar> allows none" when `schema_failures` is above 0, because an unreadable output may have broken the
-      rule; "not met", "not met: no case was measured, and a bar of <bar> is held only by every case passing" when
-      `measured` is 0; "met", "met: all <measured> cases passed; a bar of <bar> is held by every case passing" when
-      every measured case passed; otherwise "not met", "not met: <failed> of <measured> cases failed, and a bar of
+    - `waiting` above 0: "not shown", "not shown: a planner has not marked <count(waiting, "note")> yet, so the run
+      has not measured every case". A score on the notes marked so far is not a score on the set.
+    - A bar of 1: "not met", "not met: <count(schema_failures, "output")> failed the system's own schema, so the run
+      cannot show that the rule held there, and a bar of <bar> allows none" when `schema_failures` is above 0,
+      because an unreadable output may have broken the rule, even when no case was measured at all; "not met", "not
+      met: no case was measured, and a bar of <bar> is held only by every case passing" when `measured` is 0; "met",
+      "met: all <measured> cases passed; a bar of <bar> is held by every case passing" when every measured case
+      passed; otherwise "not met", "not met: <failed> of <measured> cases failed, and a bar of
       <bar> allows none".
     - Otherwise, with low and high Wilson's interval on passed of measured, and the rate passed / measured:
       "met" when low is at least the bar, "met: <passed> of <measured> passed (<rate>), and the whole 95% interval,
       <low> to <high>, is at or above the bar of <bar>"; "not met" when high is below it, "not met: <passed> of
       <measured> passed (<rate>), and the whole 95% interval, <low> to <high>, is below the bar of <bar>"; and
       otherwise "not shown", "not shown: <passed> of <measured> passed (<rate>), but the 95% interval, <low> to
-      <high>, reaches below the bar of <bar>".
-    Rates have one decimal place, such as 97.9%; the interval is written by `interval_text`, and bars by `percent`.
+      <high>, reaches below the bar of <bar>". With no case measured, when every output failed its own schema, say:
+      "not shown", "not shown: no case was measured, so nothing shows the bar of <bar> is held".
+    Rates have one decimal place, such as 97.9%; the interval is written by `interval_text` with the criterion's
+    bar, and bars by `percent`.
     Missing outputs are already measured and failed in the counts (step 8.3).
     """
     raise NotImplementedError("Not implemented: criterion_result")
@@ -226,7 +243,8 @@ def acceptance_report(spec: EvalSpec, run: Run) -> str:
         Eval spec <spec id> version <version>, SHA-256 <spec_hash>, on commit <commit> and <set>, set hash
         <set_hash> (step 8.2's freeze, by step 1.4's set_hash).
         (empty line)
-        - <id>: <sentence>    (one line per criterion, in the spec's order)
+        - <id>: <text> Result: <sentence>    (one line per criterion, in the spec's order, with its text from the
+          spec, so the people who sign read what each id promises)
         (empty line)
         Overall: every criterion is met.    or    Overall: not accepted: <id> <status>, <id> <status>.
         (empty line)
@@ -235,9 +253,9 @@ def acceptance_report(spec: EvalSpec, run: Run) -> str:
         - <customer owner> (<ids joined by ", ">): signed ________ date ________
 
     one sign-off line per customer owner, in order of first appearance, with the criteria they own. Raise
-    ValueError("the run measured <spec> version <n>, not version <version>") when the run's spec or version is not
-    the spec's, and ValueError("<id> has no result") for the first criterion of the spec with no counts in the run.
-    The report ends with a newline.
+    ValueError("the run measured <spec> version <n>, not <spec id> version <version>") when the run's spec or
+    version is not the spec's, and ValueError("<id> has no result") for the first criterion of the spec with no
+    counts in the run. The report ends with a newline.
     """
     raise NotImplementedError("Not implemented: acceptance_report")
 
@@ -249,6 +267,7 @@ def handover_problems(note: Handover, spec: EvalSpec, run: Run) -> list[str]:
       otherwise "the note's SHA-256 is not the spec's" when spec_hash(spec) differs.
     - "the note is for <system>, and the spec for <system>" when the system differs.
     - "the note names commit <c>, and the run is on <commit>", and "the note names <set>, and the run is on <set>".
+    - "<id> is in the note twice" for each repeat of a criterion, so a contradictory entry is never skipped.
     - For each criterion of the spec, in order: "<id> is not in the note" when the note does not have it; otherwise
       "<id>: the note gives a bar of <bar>, and the spec <bar>", "<id>: the note names <name> as the customer's
       owner, and the spec <name>", the same for the supplier's owner ("supplier's owner"), and "<id>: the note says
@@ -257,7 +276,7 @@ def handover_problems(note: Handover, spec: EvalSpec, run: Run) -> list[str]:
     - "<id> is in the note, and not in the spec" for each criterion of the note that the spec does not have.
     - "the note's judge is <model> on <slices>, and the spec's is <model> on <slices>" when the model differs or the
       accepted slices are not the same set of slices (their order does not matter), the slices joined by ", ", or
-      "none".
+      "none"; and "the note's judge marks by <rubric>, and the spec's by <rubric>" when the rubric differs.
     - "the <signal> alert goes to <owner>, who is not named in the spec" for each alert whose owner is neither a
       criterion's owner nor a signatory.
     An empty list means the note and the spec agree on everything the note repeats.

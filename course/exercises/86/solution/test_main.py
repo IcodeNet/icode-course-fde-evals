@@ -1,8 +1,10 @@
 """Tests for step 8.7. One recorded week of live data is a file beside main.py: nothing is measured live."""
 
 import json
+import runpy
 from datetime import date, timedelta
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
@@ -81,11 +83,13 @@ def test_the_budget_is_burning_fast_over_the_week_and_the_last_day():
     )
 
 
-def test_one_busy_day_alone_does_not_fire_the_cost_alert():
+def test_the_cost_alert_needs_both_windows_at_the_rate():
     cost = cost_status(days("3", "3", "3", "3", "3", "3", "12"))
     assert (cost.burn_7d, cost.burn_1d, cost.alert) == (1.071, 3.0, False)
     assert cost_status(days("6", "6", "6", "6", "6", "6", "5.9")).alert is False
     assert cost_status(days("6", "6", "6", "6", "6", "6", "6")).alert is True
+    quiet = cost_status(days("7", "7", "7", "7", "7", "7", "1"))
+    assert (quiet.burn_7d, quiet.burn_1d, quiet.alert) == (1.536, 0.25, False)
     nearly = cost_status(days("6", "6", "6", "6", "6", "6", "5.9984"))
     assert (nearly.burn_7d, nearly.burn_1d, nearly.alert) == (1.5, 1.5, False)
 
@@ -129,3 +133,10 @@ def test_the_dashboard_document_reads_back_as_itself():
     text = dashboard_json(board)
     assert Dashboard.model_validate(json.loads(text)) == board
     assert json.loads(text)["spec_version"] == 1 and json.loads(text)["week"] == "2027-03-01"
+
+
+def test_running_the_step_prints_only_the_json_document_on_standard_output(capsys):
+    runpy.run_path(str(Path(__file__).parent / "main.py"), run_name="__main__")
+    out, err = capsys.readouterr()
+    assert json.loads(out)["alerts"]
+    assert "channel:whatsapp passes 84.4%" in err

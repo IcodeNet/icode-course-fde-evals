@@ -18,10 +18,10 @@ Step 8.8 finished the gate itself. Module 7 wrote the acceptance run and its rep
 **Met, not met, not shown.** `criterion_result` decides as step 7.2 does, using Wilson's interval:
 - **met** when the whole interval is at or above the bar;
 - **not met** when the whole interval is below the bar;
-- **not shown** otherwise;
+- **not shown** otherwise, and also when no case was measured, because every output failed its schema: there is no interval to read;
 - a bar of 1 is met only when at least one case was measured, every measured case passed, and no output failed its own schema. Step 8.3 leaves a schema failure out of every criterion but Q1, so on Q4 an unreadable output is a case nobody measured, and it may have booked a hazardous request. One schema failure on Q4 is therefore "not met", as step 8.5's gate blocks the same case.
 
-The interval is written by the given `interval_text`, with its low end rounded down and its high end rounded up to one decimal place. The decision uses the exact numbers, and the sentence never shows a narrower interval: 94 of 98 against 90% has a low end of 89.97%, shown as 89.9%, never as "90.0% ... below the bar of 90.0%".
+The interval is written by the given `interval_text`, with its low end rounded down and its high end rounded up to one decimal place. The decision uses the exact numbers, and the sentence never shows a narrower interval: 94 of 98 against 90% has a low end of 89.97%, shown as 89.9%, never as "90.0% ... below the bar of 90.0%". Rounding up has the opposite risk at the top: 28 of 35 has a high end of 89.96%, which would show as 90.0%, and "64.1% to 90.0%, is below the bar of 90.0%" contradicts itself. So a high end below the bar that would be shown at or above it is written "just under 90.0%". Step 7.2's report follows the same rule.
 
 Before any of that, a criterion with notes still waiting for a planner is **not shown**. A report states what was measured, and the run has not measured every case. The rule waits even when no mark could change the result: on this run, Q6 would still meet its bar of 80% if both waiting notes failed, because 52 of 56 has an interval from 83.0%. A rule that guessed the outcome of unmarked notes would sometimes guess wrong, and the customer signs measured results only. On the run:
 
@@ -36,15 +36,15 @@ Before any of that, a criterion with notes still waiting for a planner is **not 
 
 Q3 passes 98% of its cases and is still not shown, because 51 cases cannot show 90% with one failure. That is what step 7.5's limits warned about. The fix is more cases in a new set version, never a lower bar.
 
-**The report.** `acceptance_report` writes the system's name, the spec's id, version and SHA-256 (step 7.1's `spec_hash`), the commit, and the set with its set hash and where that hash comes from, one sentence per criterion, the overall result, and a sign-off line for each customer owner with the criteria they own. Acceptance is the customer's to give. The report refuses a run on another spec or spec version, and a criterion with no result. This run is not accepted: Q2, Q3 and Q6 are not shown.
+**The report.** `acceptance_report` writes the system's name, the spec's id, version and SHA-256 (step 7.1's `spec_hash`), the commit, and the set with its set hash and where that hash comes from, one line per criterion with its text from the spec, so the people who sign read what each id promises, then its result in a sentence, the overall result, and a sign-off line for each customer owner with the criteria they own. Acceptance is the customer's to give. The report refuses a run on another spec or spec version, naming both, and a criterion with no result. This run is not accepted: Q2, Q3 and Q6 are not shown.
 
 **The handover note.** `handover.json` is the note for the customer's team, in course 1's shape: what the gate promises, the judge, who gets each alert, a runbook and the open items. It repeats parts of the spec, and every repeated part can go stale. `handover_problems` checks each one against the spec and the run:
 - the spec's id, version and hash;
 - the system;
 - the commit and the set;
 - each criterion's presence, bar, two owners and result, the result as `criterion_result` decides it, and a run that has a result for it;
-- no criterion that the spec does not have;
-- the judge's model and accepted slices, in any order;
+- no criterion that the spec does not have, and none repeated, because the second entry of a repeat could say anything;
+- the judge's model, its rubric, and its accepted slices, in any order, with none missing and none added;
 - an owner named in the spec for every alert.
 
 The mistake this step guards against is a handover note out of step with the eval spec. The usual case is a note written for version 1 and never updated when the judge's slices made version 2: the note says the judge counts nowhere, and the gate counts it on two slices. The note's runbook and open items are free text for people. The open items are the report's gaps, each with its fix: more booked and rate-limited cases for Q2 and Q3 in `logistics-stress@v2`, the two WhatsApp notes for a planner, more WhatsApp labels for the judge, and phone cases and a baseline for the new channel.
@@ -117,7 +117,7 @@ explanation: >-
 
 ## Hands-on
 
-`main.py` holds the `Owners`, `SpecCriterion`, `Judge`, `EvalSpec`, `Counts`, `Run`, `Result`, `NoteCriterion`, `NoteAlert` and `Handover` models, the loaders, step 7.1's `spec_hash`, step 1.5's `wilson`, `interval_text`, step 7.2's `percent` and `handover_markdown`. Beside it are `spec.json`, `results.json` and `handover.json`. Write three functions, and read `test_main.py` first:
+`main.py` holds the `Owners`, `SpecCriterion`, `Judge`, `EvalSpec`, `Counts`, `Run`, `Result`, `NoteCriterion`, `NoteAlert` and `Handover` models, the loaders, step 7.1's `spec_hash`, step 1.5's `wilson`, `interval_text`, step 8.5's `count`, step 7.2's `percent` and `handover_markdown`. Beside it are `spec.json`, `results.json` and `handover.json`. Write three functions, and read `test_main.py` first:
 
 - `criterion_result(criterion, counts)` decides one criterion on the run.
 - `acceptance_report(spec, run)` writes the report the customer's owners sign.

@@ -79,6 +79,14 @@ def test_a_hand_over_has_its_event_with_the_note_replaced():
     assert spans[0].events == ()
 
 
+def test_only_a_real_postcode_is_kept_and_other_text_in_its_field_is_never_exported():
+    first = REQUESTS[0]
+    named = first.model_copy(update={"reply": first.reply.model_copy(update={"postcode": "Jane Smith"})})
+    spans, _, _ = run([named])
+    assert spans[0].attributes["acme.booking.outcome"] == "booked"
+    assert "acme.booking.postcode" not in spans[0].attributes
+
+
 def test_every_check_that_applies_is_a_score_under_its_trace_id():
     _, store, _ = recorded()
     assert len(store) == 14
