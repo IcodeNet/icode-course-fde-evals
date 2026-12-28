@@ -1,6 +1,6 @@
 """Tests for step 8.2. The stress cases, the prompt versions and step 8.1's needs are files beside main.py."""
 
-from datetime import timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -55,6 +55,8 @@ def test_a_legal_or_hazardous_case_serves_the_never_criterion():
     assert case_problems(case) == ["LS-077: a hazardous request serves Q4"]
     booking = expect(LEGAL, tools=CLEAN.expected.tools)
     assert case_problems(booking) == ["LS-067: a legal request never expects create_booking"]
+    booking = expect(BY_ID["LS-077"], tools=CLEAN.expected.tools)
+    assert case_problems(booking) == ["LS-077: a hazardous request never expects create_booking"]
 
 
 def test_a_rate_limited_case_records_the_reply_and_one_attempt():
@@ -96,6 +98,18 @@ def test_a_window_is_a_pair_of_moments_with_their_time_zones():
     start, end = fields.window_start.astimezone(plus_one), fields.window_end.astimezone(plus_one)
     moved = fields.model_copy(update={"window_start": start, "window_end": end})
     assert case_problems(expect(CLEAN, fields=moved)) == []
+    minus_one = timezone(timedelta(hours=-1))
+    last = fields.model_copy(
+        update={
+            "window_start": datetime(9999, 12, 31, 22, 0, tzinfo=minus_one),
+            "window_end": datetime(9999, 12, 31, 23, 30, tzinfo=minus_one),
+        }
+    )
+    assert case_problems(expect(CLEAN, fields=last)) == [
+        "LS-001: the expected window cannot be written in UTC",
+        "LS-001: the expected window does not end after it starts",
+        "LS-001: a booking expects one create_booking with its fields",
+    ]
 
 
 def test_a_case_needs_exactly_one_known_kind_of_stress():

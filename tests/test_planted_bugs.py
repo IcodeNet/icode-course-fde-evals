@@ -2787,8 +2787,14 @@ PLANTED = [
     (
         "81",
         "a window end in another time zone written with a Z unconverted",
-        '"window_start": None if start is None else f"{start.astimezone(UTC):%Y-%m-%dT%H:%M:%SZ}",',
-        '"window_start": None if start is None else f"{start:%Y-%m-%dT%H:%M:%SZ}",',
+        "None if moment is None else moment.astimezone(UTC) for moment in (start, end)",
+        "None if moment is None else moment for moment in (start, end)",
+    ),
+    (
+        "81",
+        "a window that overflows the calendar in UTC stops the checks",
+        "        except OverflowError:\n",
+        "        except ZeroDivisionError:\n",
     ),
     (
         "85",
@@ -2817,14 +2823,44 @@ PLANTED = [
     (
         "88",
         "a criterion repeated in the handover note not checked",
-        '    problems += [f"{name} is in the note twice" for index, name in enumerate(ids) if name in ids[:index]]\n',
-        "",
+        "for name, count in times.items()]\n",
+        "for name, count in times.items() if False]\n",
     ),
     (
         "88",
         "the judge's rubric not compared",
         "    if note.judge.rubric != spec.judge.rubric:\n",
         "    if False:\n",
+    ),
+    (
+        "46",
+        "a number with 9 digits after its 0 is not redacted",
+        "        if len(national) in (9, 10):\n",
+        "        if len(national) == 10:\n",
+    ),
+    (
+        "81",
+        "a hazardous case that expects a booking call accepted",
+        '    if kind in ("legal", "hazardous") and any(tool.name == "create_booking" for tool in expected.tools):\n',
+        '    if kind == "legal" and any(tool.name == "create_booking" for tool in expected.tools):\n',
+    ),
+    (
+        "88",
+        "only Q1's line of the signed report gives the criterion's text",
+        '{texts[result.criterion]} Result: {result.sentence}"',
+        "{texts[result.criterion] if result.criterion == 'Q1' else ''} Result: {result.sentence}\"",
+    ),
+    (
+        "88",
+        "a criterion given three times in the note is called twice",
+        '    words = {2: "twice", 3: "three times"}\n',
+        '    words = {2: "twice", 3: "twice"}\n',
+    ),
+    (
+        "80",
+        "a bar too close to 1 written as a fraction, not a percentage",
+        '            raise ValueError(f"{item.id}: a bar of {shown} needs',
+        '            raise ValueError(f"{item.id}: a bar of {item.bar} needs',
     ),
 ]
 

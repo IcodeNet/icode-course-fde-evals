@@ -50,6 +50,7 @@ def everything(span):
         "0770 0900 123",
         "024 7600 1234",
         "(024) 7600 1234",
+        "0800 123 456",
     ],
 )
 def test_phone_numbers_are_replaced_however_they_are_written(number):

@@ -137,6 +137,8 @@ def test_the_report_names_the_spec_its_hash_the_commit_and_the_set():
         " logistics-stress@v1, set hash dd44a03c0272 (step 8.2's freeze, by step 1.4's set_hash).\n\n"
         "- Q1: What the reader sends us is always in the format our booking system takes. Result: met: 94 of 96"
     )
+    for criterion in SPEC.criteria:
+        assert f"\n- {criterion.id}: {criterion.text} Result: " in report()
 
 
 def test_the_report_is_not_accepted_while_any_criterion_is_not_met():
@@ -249,6 +251,8 @@ def test_an_alert_may_go_to_a_signatory_and_the_judges_slices_may_be_in_any_orde
 def test_a_criterion_repeated_in_the_note_or_another_rubric_is_out_of_step():
     twice = NOTE.model_copy(update={"criteria": [*NOTE.criteria, NOTE.criteria[1]]})
     assert handover_problems(twice, SPEC, RUN) == ["Q2 is in the note twice"]
+    thrice = NOTE.model_copy(update={"criteria": [*NOTE.criteria, NOTE.criteria[1], NOTE.criteria[1]]})
+    assert handover_problems(thrice, SPEC, RUN) == ["Q2 is in the note three times"]
     rubric = NOTE.judge.model_copy(update={"rubric": "handover-note@v1"})
     assert handover_problems(NOTE.model_copy(update={"judge": rubric}), SPEC, RUN) == [
         "the note's judge marks by handover-note@v1, and the spec's by handover-note@v2"
