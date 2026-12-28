@@ -92,10 +92,10 @@ explanation: >-
 
 ## Hands-on
 
-`main.py` holds step 7.1's `EvalSpec` and its loaders unchanged, the `Result`, `Run`, `Agreement` and `CriterionResult` models, `load_run`, `load_agreement` and step 1.5's `wilson`. Beside it are `spec.json`, `sets.json`, `agreement.json` and `run.json`. Write four functions, and read `test_main.py` first:
+`main.py` holds step 7.1's `EvalSpec` and its loaders unchanged, the `Result`, `Run`, `Agreement` and `CriterionResult` models, `load_run`, `load_agreement`, step 1.5's `wilson` and `percent`, which prints a bar. Beside it are `spec.json`, `sets.json`, `agreement.json` and `run.json`. Write four functions, and read `test_main.py` first:
 
 - `run_problems(run, spec, agreement, sets)` names everything that makes the run not the agreed one.
-- `criterion_result(criterion, results)` gives one criterion its counts, interval, status and sentence.
+- `criterion_result(criterion, results)` gives one criterion its counts, interval, status and sentence. Rates and intervals are printed with one decimal place; a bar is printed by the given `percent` with as many decimal places as it needs, because one place would print a bar of 99.999% as 100.0%, a promise the spec never made.
 - `failures_by_slice(results)` lists every failure under its slice.
 - `acceptance_report(run, spec, agreement, sets)` writes the report, line by line as its docstring says.
 

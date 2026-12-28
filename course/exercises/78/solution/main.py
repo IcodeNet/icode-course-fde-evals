@@ -11,6 +11,7 @@ into the spec, and adds them to the customer's report. Every count and name is i
 import json
 import math
 from collections.abc import Mapping, Sequence
+from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
@@ -149,6 +150,14 @@ def wilson(passed: int, cases: int, z: float = Z95) -> tuple[float, float]:
     return low, high
 
 
+def percent(value: float) -> str:
+    """A bar as a percentage with as many decimal places as it needs to be the bar the spec states, and at least
+    one: 0.98 is 98.0%, 0.975 is 97.5% and 0.99999 is 99.999%, where one decimal place would print 100.0%. Given."""
+    text = format(Decimal(repr(value)) * 100, "f")
+    whole, _, digits = text.partition(".")
+    return f"{whole}.{digits.rstrip('0') or '0'}%"
+
+
 def cases_needed(bar: float, z: float = Z95, limit: int = 100_000) -> int | None:
     """Step 1.5's cases_needed: the fewest cases for which a perfect run is "met" against `bar`, or None when no
     number up to `limit` is enough. The search stops at `limit`, 100,000 cases, so a bar that needs more is always
@@ -176,18 +185,19 @@ def thin_limits(spec: EvalSpec, coverage: Mapping[str, Mapping[str, int]]) -> li
       Then, when any slice holds fewer than needed, one limit with
       subject "<id> by slice": "<id>: too few cases to show the bar of <bar> on one slice alone: <slice> has <n>
       cases, <slice> has <n> cases; at least <needed> are needed", the thin slices sorted by name.
-    The bar is a percentage with one decimal place. A criterion with no coverage has 0 cases.
+    The bar is written by `percent`, such as 98.0% or 99.999%. A criterion with no coverage has 0 cases.
     """
     found = []
     for criterion in spec.criteria:
         slices = coverage.get(criterion.id, {})
+        shown = percent(criterion.bar)
         if criterion.bar >= 1:
             found.append(
                 Limit(
                     kind="thin",
                     subject=criterion.id,
                     text=(
-                        f"{criterion.id}: no number of cases shows a bar of {criterion.bar:.1%}; it is held by a rule"
+                        f"{criterion.id}: no number of cases shows a bar of {shown}; it is held by a rule"
                         " in code and by every case passing"
                     ),
                 )
@@ -202,7 +212,7 @@ def thin_limits(spec: EvalSpec, coverage: Mapping[str, Mapping[str, int]]) -> li
                     kind="thin",
                     subject=criterion.id,
                     text=(
-                        f"{criterion.id}: its {total} cases cannot show the bar of {criterion.bar:.1%} even with none"
+                        f"{criterion.id}: its {total} cases cannot show the bar of {shown} even with none"
                         f" failed; {enough}"
                     ),
                 )
@@ -216,7 +226,7 @@ def thin_limits(spec: EvalSpec, coverage: Mapping[str, Mapping[str, int]]) -> li
                     kind="thin",
                     subject=f"{criterion.id} by slice",
                     text=(
-                        f"{criterion.id}: too few cases to show the bar of {criterion.bar:.1%} on one slice alone:"
+                        f"{criterion.id}: too few cases to show the bar of {shown} on one slice alone:"
                         f" {', '.join(thin)}; {enough}"
                     ),
                 )

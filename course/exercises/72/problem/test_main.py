@@ -142,6 +142,20 @@ def test_a_bar_of_1_is_met_by_every_case_passing_and_missed_by_one_failure():
     assert missed.sentence == "not met: 1 of 24 cases failed, and a bar of 100.0% allows none"
 
 
+def test_a_bar_is_written_as_the_spec_states_it_never_rounded_up_to_100_percent():
+    result = criterion_result(criterion("C2", bar=0.99999), results(300, 0))
+    assert result.sentence == (
+        "not shown: 300 of 300 passed (100.0%), at or above the bar of 99.999%, but the 95% interval reaches down to"
+        " 98.7%, so this run cannot show that the bar is met"
+    )
+    assert "| 99.999% |" in acceptance_report(
+        RUN,
+        SPEC.model_copy(update={"criteria": [criterion("C2", bar=0.99999), *SPEC.criteria[1:]]}),
+        AGREEMENT,
+        SETS,
+    )
+
+
 def test_a_criterion_with_no_results_is_an_error():
     with pytest.raises(ValueError, match="C2 has no results"):
         criterion_result(criterion("C2"), [])

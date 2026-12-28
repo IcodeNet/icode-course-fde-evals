@@ -1991,7 +1991,7 @@ PLANTED = [
     (
         "76",
         "a week not measured ends a run of missed weeks",
-        '        else:\n            found.append("none")\n',
+        '        else:\n            found.append("fallback" if missed >= 2 else "none")\n',
         '        else:\n            missed = 0\n            found.append("none")\n',
     ),
     (
@@ -2096,6 +2096,66 @@ PLANTED = [
         "a slice with no judged cases is a judge limit",
         "            if cases > 0 and name not in spec.judge.accepted_slices:\n",
         "            if name not in spec.judge.accepted_slices:\n",
+    ),
+    (
+        "70",
+        "a hash of the wrong length or case gets the message for a missing reference",
+        "        if any(match.group(1) == spec.id for match in MALFORMED.finditer(sow)):\n",
+        "        if False:\n",
+    ),
+    (
+        "72",
+        "a bar is printed with one decimal place, so 99.999% reads 100.0%",
+        "    shown = percent(bar)\n",
+        '    shown = f"{bar:.1%}"\n',
+    ),
+    (
+        "74",
+        "an empty history is kept in the spec's content, so version 1 loses its signed hash",
+        "    history: list[Decision] = Field(default_factory=list, exclude_if=lambda history: not history)\n",
+        "    history: list[Decision] = Field(default_factory=list)\n",
+    ),
+    (
+        "74",
+        "a judge model of only spaces is accepted",
+        "        if change.model is not None and not change.model.strip():\n",
+        '        if change.model == "":\n',
+    ),
+    (
+        "70",
+        "a hash that is not hex at all gets the message for a missing reference",
+        'MALFORMED = re.compile(r"eval spec (\\S+) version (\\d+), SHA-256 \\S+")\n',
+        'MALFORMED = re.compile(r"eval spec (\\S+) version (\\d+), SHA-256 [0-9A-Fa-f]+")\n',
+    ),
+    (
+        "74",
+        "an empty judge rubric is accepted",
+        "        if change.rubric is not None and not change.rubric.strip():\n",
+        "        if change.rubric and not change.rubric.strip():\n",
+    ),
+    (
+        "74",
+        "a judge rubric of only spaces is accepted",
+        "        if change.rubric is not None and not change.rubric.strip():\n",
+        "        if False:\n",
+    ),
+    (
+        "76",
+        "a week not measured during a fallback reports no action",
+        '            found.append("fallback" if missed >= 2 else "none")\n',
+        '            found.append("none")\n',
+    ),
+    (
+        "78",
+        "an empty list of limits is kept in the spec's content, so its hash is not version 1's",
+        "    limits: list[str] = Field(default_factory=list, exclude_if=lambda limits: not limits)\n",
+        "    limits: list[str] = Field(default_factory=list)\n",
+    ),
+    (
+        "78",
+        "a bar is printed with one decimal place, so 99.999% reads 100.0%",
+        "        shown = percent(criterion.bar)\n",
+        '        shown = f"{criterion.bar:.1%}"\n',
     ),
 ]
 

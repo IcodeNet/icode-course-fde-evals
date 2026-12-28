@@ -23,6 +23,9 @@ SET_VERSION = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*@v[1-9][0-9]*")
 # How the statement of work names the spec: "eval spec <id> version <n>, SHA-256 <64 hex digits>", with no hex
 # digit after the 64th, so a longer string of digits is not taken for a hash.
 REFERENCE = re.compile(r"eval spec (\S+) version (\d+), SHA-256 ([0-9a-f]{64})(?![0-9A-Fa-f])")
+# The same reference with any token after "SHA-256 ", to say why a REFERENCE did not match: a hash of the wrong
+# length or case, or one that is not hex at all.
+MALFORMED = re.compile(r"eval spec (\S+) version (\d+), SHA-256 \S+")
 
 
 class Owners(BaseModel):
@@ -180,7 +183,10 @@ def sow_problems(sow: str, spec: EvalSpec) -> list[str]:
     """Whether the statement of work names this spec as it is, one line per problem.
 
     Find every REFERENCE in `sow` whose id is spec.id; references to other specs are not this one's business.
-    - None: ["the statement of work does not name eval spec <id>"].
+    - None, when a MALFORMED reference names the id: ["the statement of work names eval spec <id> with a SHA-256
+      that is not 64 lower-case hex digits"]: a digit too many or too few, an upper-case digit, or a token that
+      is not hex at all.
+    - None at all: ["the statement of work does not name eval spec <id>"].
     - For each, in order: "the statement of work names version <n> of <id>, and the spec is version <version>"
       when the version differs; otherwise "the statement of work's SHA-256 for version <n> does not match the spec"
       when the hash is not spec_hash(spec): the spec was edited without a new version.

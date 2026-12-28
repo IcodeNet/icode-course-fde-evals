@@ -1,6 +1,9 @@
 """Tests for step 7.5. The spec, the coverage and the live counts are files beside main.py: nothing is measured
 live and the same limits come every time."""
 
+import hashlib
+import json
+
 import pytest
 
 from main import (
@@ -81,8 +84,8 @@ def test_a_slice_of_exactly_the_cases_needed_is_no_limit():
 def test_a_bar_no_number_of_cases_can_show_is_a_limit_on_the_whole_set_and_every_slice():
     spec = SPEC.model_copy(update={"criteria": [SPEC.criteria[0].model_copy(update={"bar": 0.99999})]})
     assert [limit.text for limit in thin_limits(spec, COVERAGE)] == [
-        "C2: its 190 cases cannot show the bar of 100.0% even with none failed; no number up to 100,000 is enough",
-        "C2: too few cases to show the bar of 100.0% on one slice alone: channel:email has 80 cases, channel:portal"
+        "C2: its 190 cases cannot show the bar of 99.999% even with none failed; no number up to 100,000 is enough",
+        "C2: too few cases to show the bar of 99.999% on one slice alone: channel:email has 80 cases, channel:portal"
         " has 70 cases, channel:whatsapp has 40 cases; no number up to 100,000 is enough",
     ]
 
@@ -167,6 +170,13 @@ def test_a_report_with_no_trailing_newline_gets_one_empty_line_before_its_limits
     spec = with_limits(SPEC, judge_limits(SPEC, COVERAGE))
     assert customer_report("# Report", spec) == (
         f"# Report\n\n## What this report cannot show\n\n- {spec.limits[0]}\n- {GATE_LIMIT}\n"
+    )
+
+
+def test_a_spec_with_no_limits_keeps_the_hash_of_version_1():
+    canonical = json.dumps(SPEC.model_dump(mode="json"), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    assert hashlib.sha256(canonical.encode("utf-8")).hexdigest() == (
+        "9372d23686009c56265385d9c81ed264bc762266441596b2c5faf19f76f5a65b"
     )
 
 

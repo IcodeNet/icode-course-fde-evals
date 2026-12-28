@@ -153,7 +153,9 @@ def actions(results: Sequence[WeekResult]) -> list[Action]:
     - a missed week after a met week or at the start: "review";
     - a missed week straight after a missed one, counting only measured weeks: "fallback", and every missed week
       after it stays "fallback" until a week is met;
-    - a week not measured: "none", and it neither ends nor adds to a run of missed weeks, since it says nothing.
+    - a week not measured: it neither ends nor adds to a run of missed weeks, since it says nothing. Its action is
+      "fallback" while a fallback is in force (two or more missed weeks in the run so far), because the slice stays
+      with the planners until a week meets the level; otherwise "none".
     """
     found: list[Action] = []
     missed = 0
@@ -165,7 +167,7 @@ def actions(results: Sequence[WeekResult]) -> list[Action]:
             missed += 1
             found.append("review" if missed == 1 else "fallback")
         else:
-            found.append("none")
+            found.append("fallback" if missed >= 2 else "none")
     return found
 
 
