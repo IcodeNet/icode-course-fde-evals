@@ -72,8 +72,18 @@ Every folder ID this course uses, with its learner number. Add a line when a ste
 | `76` | 7.4 | Quality after go-live |
 | `78` | 7.5 | What evals cannot promise |
 | `79` | 7.6 | Recap: what we learned (Module 7) |
+| `80` | 8.1 | The brief and the eval spec |
+| `81` | 8.2 | Stress cases |
+| `82` | 8.3 | One gate, several systems |
+| `83` | 8.4 | The judge for hand-over notes |
+| `84` | 8.5 | The gate in CI |
+| `85` | 8.6 | Traces and live scores |
+| `86` | 8.7 | Drift, cost and the dashboard data |
+| `87` | 8.8 | The other capstones |
+| `88` | 8.9 | Acceptance and handover |
+| `89` | 8.10 | Recap: what we learned (Module 8) |
 
-The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `21`, `23`, `25`, `27`, `28`, `31`, `33`, `35`, `37`, `38`, `41`, `43`, `45`, `47`, `51`, `53`, `55`, `57`, `58`, `61`, `63`, `65`, `67`, `71`, `73`, `75` and `77` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Module 8, which is coming soon; they are reserved here when it is written.
+The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `21`, `23`, `25`, `27`, `28`, `31`, `33`, `35`, `37`, `38`, `41`, `43`, `45`, `47`, `51`, `53`, `55`, `57`, `58`, `61`, `63`, `65`, `67`, `71`, `73`, `75` and `77` leave room for steps added later. Module 8 uses every ID from `80` to `89`, so a step added to it later takes a new ID only if a published ID is never reused.
 
 ## Plan the course
 

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "The judge for hand-over notes",
+  "description": "Accept the pinned judge slice by slice on a sample the planners labelled, check a newer snapshot against the same notes before moving to it, and mark the golden set's hand-over notes: by the judge only where it is accepted, by a planner everywhere else, and never with no verdict counted as a pass.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement lenience, accepted_slices, judge_regressions and note_marks in main.py, then run the tests."
+}

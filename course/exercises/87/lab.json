@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "The other capstones",
+  "description": "Run the same gate on the recorded regression sets of three more systems of the track: an adapter each for the acme-hotels guest message assistant, the depot and fleet coordinator and the council paper search, with grounding, ordered tool calls, recall@5, reciprocal rank, leaks and stale passages as metrics, and the adapter always chosen by the system its cases belong to.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement GuestAssistant.metrics, DepotCoordinator.metrics, CouncilSearch.metrics, adapter_for and gate_suites in main.py, then run the tests."
+}

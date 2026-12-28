@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Drift, cost and the dashboard data",
+  "description": "Read one week of the capstone's live data as Module 6 does: the mix of requests against last month, each slice against its agreed baseline with no alert on a slice below its minimum count, and the cost's burn rate over 7 days and the last day; then write every number and alert, each with its owner, as the JSON document a dashboard reads.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement mix_status, slice_status, cost_status and dashboard in main.py, then run the tests."
+}

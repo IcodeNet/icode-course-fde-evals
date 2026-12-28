@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Traces and live scores",
+  "description": "Trace the booking reader's live requests with OpenTelemetry, with step 4.4's redaction as the only way to the exporter so no phone number or email address leaves; score each request with live checks under its trace id; and choose the requests the judge marks: every hand-over and failed check, and a share of the rest by trace id.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement tracer_provider, handle and judge_sample in main.py, then run the tests."
+}

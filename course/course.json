@@ -361,6 +361,82 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-08-capstone",
+      "title": "Module 8 · Capstone (advanced): the acme-logistics AI quality gate",
+      "exercises": [
+        {
+          "id": "brief-and-spec",
+          "title": "The brief and the eval spec",
+          "steps": [
+            "80"
+          ]
+        },
+        {
+          "id": "stress-cases",
+          "title": "Stress cases",
+          "steps": [
+            "81"
+          ]
+        },
+        {
+          "id": "one-gate-several-systems",
+          "title": "One gate, several systems",
+          "steps": [
+            "82"
+          ]
+        },
+        {
+          "id": "judge-for-notes",
+          "title": "The judge for hand-over notes",
+          "steps": [
+            "83"
+          ]
+        },
+        {
+          "id": "gate-in-ci",
+          "title": "The gate in CI",
+          "steps": [
+            "84"
+          ]
+        },
+        {
+          "id": "traces-and-live-scores",
+          "title": "Traces and live scores",
+          "steps": [
+            "85"
+          ]
+        },
+        {
+          "id": "drift-cost-dashboard",
+          "title": "Drift, cost and the dashboard data",
+          "steps": [
+            "86"
+          ]
+        },
+        {
+          "id": "other-capstones",
+          "title": "The other capstones",
+          "steps": [
+            "87"
+          ]
+        },
+        {
+          "id": "acceptance-and-handover",
+          "title": "Acceptance and handover",
+          "steps": [
+            "88"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "89"
+          ]
+        }
+      ]
     }
   ]
 }

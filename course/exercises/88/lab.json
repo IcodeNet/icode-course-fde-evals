@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Acceptance and handover",
+  "description": "End the capstone as Module 7 ends an engagement: a result per criterion on the agreed run, met only when the whole interval is at or above the bar and never while notes wait for a planner; the acceptance report the customer's owners sign; and a check that the handover note agrees with the spec in every promise it repeats.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement criterion_result, acceptance_report and handover_problems in main.py, then run the tests."
+}

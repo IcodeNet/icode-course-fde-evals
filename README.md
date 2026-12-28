@@ -60,7 +60,16 @@ Every lesson connects a concept, the theory with links to official sources, chec
 | 7.4 | Quality after go-live | Service levels per slice on live traffic, never the golden set, measured each week, with a review after a missed week and the slice handed to planners after two | A level check, a week's result, the agreed actions and a weekly report | Written |
 | 7.5 | What evals cannot promise | The limits of the evidence, in the spec and in every report: thin slices, a bar of 1, slices where the judge does not count, requests never seen, and what a passing gate does not say | Four kinds of limit and the customer's report with every one of them | Written |
 | 7.6 | Recap | What Module 7 solved | | Written |
-| 8 | Capstone (advanced) | The acme-logistics AI quality gate | | Coming soon |
+| 8.1 | The brief and the eval spec | The customer's brief as criteria with a metric, a versioned set, a bar, slices and an owner on each side, written into the spec whole or not at all | A criterion check, version 1 of the gate's spec and the cases each criterion needs | Written |
+| 8.2 | Stress cases | 96 logistics stress cases, each expecting what its kind demands: a partial postcode handed over, a rate-limited booking tried once | A case check, a coverage check and a set frozen by its hash | Written |
+| 8.3 | One gate, several systems | Recorded outputs read through an adapter per system, a missing output failed and a schema failure never a wrong answer | The booking reader's adapter, an outputs reader and a score per criterion | Written |
+| 8.4 | The judge for hand-over notes | The judge accepted slice by slice, a newer snapshot checked first, and its marks used only where it is accepted | Lenience per slice, accepted slices, judge regressions and the notes' marks | Written |
+| 8.5 | The gate in CI | "Never" read from the spec and checked before any count, quarantine with owners, the sign test and the job's summary | A never list, the gate, the step summary and the exit status | Written |
+| 8.6 | Traces and live scores | Redaction as the only way to the exporter, checks under the trace id, and a judged sample by outcome and trace id | A tracer provider, a traced and scored request, and the judge's sample | Written |
+| 8.7 | Drift, cost and the dashboard data | The mix, each slice above its minimum count, the budget's burn over two windows, and one document with every alert and its owner | A mix status, a slice status, a cost status and the dashboard's data | Written |
+| 8.8 | The other capstones | The same gate on the guest message assistant, the depot coordinator and council search, each through its own adapter | Three adapters, the adapter for a system and a gate over every suite | Written |
+| 8.9 | Acceptance and handover | Met, not met or not shown on the agreed run, and a handover note that agrees with the spec in every promise it repeats | A result per criterion, the acceptance report and a handover check | Written |
+| 8.10 | Recap | What Module 8 solved |  | Written |
 
 The # column is the step number that the workshop shows: the module, a dot, and the step's place in the module.
 

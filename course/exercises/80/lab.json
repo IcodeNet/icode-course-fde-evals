@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "The brief and the eval spec",
+  "description": "Turn acme-logistics' brief for the AI quality gate into version 1 of its eval spec: check every criterion for a metric, a versioned golden set, a bar, its slices and an owner on each side, write the spec only when all are ready, and work out how many cases each criterion needs.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement criterion_problems, spec_from_brief and cases_required in main.py, then run the tests."
+}
