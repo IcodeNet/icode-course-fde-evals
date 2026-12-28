@@ -1,0 +1,216 @@
+{
+  "$defs": {
+    "DataDecision": {
+      "additionalProperties": false,
+      "description": "What happens to one attribute that could leave the service in a trace (step 4.4), and why. Given.",
+      "properties": {
+        "attribute": {
+          "title": "Attribute",
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "kept",
+            "redacted"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attribute",
+        "decision",
+        "reason"
+      ],
+      "title": "DataDecision",
+      "type": "object"
+    },
+    "Disputes": {
+      "additionalProperties": false,
+      "description": "How a case the two sides disagree on is settled: who decides, within how many working days, and what the\ngate does meanwhile. Given.",
+      "properties": {
+        "decided_by": {
+          "title": "Decided By",
+          "type": "string"
+        },
+        "within_days": {
+          "title": "Within Days",
+          "type": "integer"
+        },
+        "meanwhile": {
+          "title": "Meanwhile",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decided_by",
+        "within_days",
+        "meanwhile"
+      ],
+      "title": "Disputes",
+      "type": "object"
+    },
+    "Judge": {
+      "additionalProperties": false,
+      "description": "The judge the spec accepts: its pinned snapshot, its rubric version, and the slices where step 2.2 accepted\nits verdicts. On every other slice planners mark the notes. Given.",
+      "properties": {
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "rubric": {
+          "title": "Rubric",
+          "type": "string"
+        },
+        "accepted_slices": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Accepted Slices",
+          "type": "array"
+        }
+      },
+      "required": [
+        "model",
+        "rubric",
+        "accepted_slices"
+      ],
+      "title": "Judge",
+      "type": "object"
+    },
+    "Owners": {
+      "additionalProperties": false,
+      "description": "The two people who answer for something: one at the customer, one at the supplier. Given.",
+      "properties": {
+        "customer": {
+          "title": "Customer",
+          "type": "string"
+        },
+        "supplier": {
+          "title": "Supplier",
+          "type": "string"
+        }
+      },
+      "required": [
+        "customer",
+        "supplier"
+      ],
+      "title": "Owners",
+      "type": "object"
+    },
+    "SpecCriterion": {
+      "additionalProperties": false,
+      "description": "One success criterion, with the four parts of step 0.1 and an owner on each side. Given: nothing to write.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "metric": {
+          "title": "Metric",
+          "type": "string"
+        },
+        "golden_set": {
+          "title": "Golden Set",
+          "type": "string"
+        },
+        "cases": {
+          "title": "Cases",
+          "type": "integer"
+        },
+        "bar": {
+          "title": "Bar",
+          "type": "number"
+        },
+        "owners": {
+          "$ref": "#/$defs/Owners"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "metric",
+        "golden_set",
+        "cases",
+        "bar",
+        "owners"
+      ],
+      "title": "SpecCriterion",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The eval spec, as spec.json holds it. Given: nothing to write.\n\nEvery field is required and no other field is allowed, so a typing mistake in the file is an error, not a field\nthat nobody reads. The fields are plain types, so a spec with an empty owner still loads, and spec_problems\nnames every problem at once.",
+  "properties": {
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "version": {
+      "title": "Version",
+      "type": "integer"
+    },
+    "system": {
+      "title": "System",
+      "type": "string"
+    },
+    "model": {
+      "title": "Model",
+      "type": "string"
+    },
+    "statement_of_work": {
+      "title": "Statement Of Work",
+      "type": "string"
+    },
+    "signatories": {
+      "$ref": "#/$defs/Owners"
+    },
+    "criteria": {
+      "items": {
+        "$ref": "#/$defs/SpecCriterion"
+      },
+      "title": "Criteria",
+      "type": "array"
+    },
+    "judge": {
+      "$ref": "#/$defs/Judge"
+    },
+    "on_failed_check": {
+      "title": "On Failed Check",
+      "type": "string"
+    },
+    "data": {
+      "items": {
+        "$ref": "#/$defs/DataDecision"
+      },
+      "title": "Data",
+      "type": "array"
+    },
+    "disputes": {
+      "$ref": "#/$defs/Disputes"
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "system",
+    "model",
+    "statement_of_work",
+    "signatories",
+    "criteria",
+    "judge",
+    "on_failed_check",
+    "data",
+    "disputes"
+  ],
+  "title": "EvalSpec",
+  "type": "object"
+}

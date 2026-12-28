@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "The eval spec",
+  "description": "Write the criteria, golden set versions, bars, owners on both sides, the judge's accepted slices, the data that leaves the service and the rule for settling a disagreement into one versioned file, check it against its JSON Schema and the registry of set versions, and check that the statement of work names it by version and SHA-256.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement schema_problems, spec_problems, spec_hash and sow_problems in main.py, then run the tests."
+}
