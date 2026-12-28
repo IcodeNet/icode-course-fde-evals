@@ -156,6 +156,26 @@ def test_a_bar_is_written_as_the_spec_states_it_never_rounded_up_to_100_percent(
     )
 
 
+def test_an_end_below_the_bar_is_never_shown_as_the_bar():
+    low = criterion_result(criterion("C2", bar=0.9), results(94, 4))
+    assert low.sentence == (
+        "not shown: 94 of 98 passed (95.9%), at or above the bar of 90.0%, but the 95% interval reaches down to just"
+        " under 90.0%, so this run cannot show that the bar is met"
+    )
+    high = criterion_result(criterion("C2", bar=0.9), results(28, 7))
+    assert high.sentence == (
+        "not met: 28 of 35 passed (80.0%), and the whole 95% interval, 64.1% to just under 90.0%, is below the bar of"
+        " 90.0%"
+    )
+    spec = SPEC.model_copy(update={"criteria": [criterion("C2", bar=0.9, cases=35), *SPEC.criteria[1:]]})
+    shorter = RUN.model_copy(
+        update={"results": [*results(28, 7), *(result for result in RUN.results if result.criterion != "C2")]}
+    )
+    assert "| 28 of 35 | 64.1% to just under 90.0% | 90.0% | not met |" in acceptance_report(
+        shorter, spec, AGREEMENT, SETS
+    )
+
+
 def test_a_criterion_with_no_results_is_an_error():
     with pytest.raises(ValueError, match="C2 has no results"):
         criterion_result(criterion("C2"), [])

@@ -203,6 +203,16 @@ def percent(value: float) -> str:
     return f"{whole}.{digits.rstrip('0') or '0'}%"
 
 
+def end_text(value: float, bar: float) -> str:
+    """One end of Wilson's interval as a percentage with one decimal place, such as 96.2%. An end below the bar that
+    would be shown at or above it is written "just under <bar>", the bar by `percent`: 94 of 98 has a low end of
+    0.89971, and "reaches down to 90.0%" against a bar of 90.0% would contradict itself. Given."""
+    text = f"{value:.1%}"
+    if value < bar and Decimal(text[:-1]) >= Decimal(repr(bar)) * 100:
+        return f"just under {percent(bar)}"
+    return text
+
+
 def run_problems(run: Run, spec: EvalSpec, agreement: Agreement, sets: dict[str, GoldenSet]) -> list[str]:
     """Everything that stops the run from being the acceptance run, one line per problem, in this order.
 
@@ -263,8 +273,9 @@ def run_problems(run: Run, spec: EvalSpec, agreement: Agreement, sets: dict[str,
 def criterion_result(criterion: SpecCriterion, results: Sequence[Result]) -> CriterionResult:
     """The criterion's result, from the results for its id, with a sentence that says what the run shows.
 
-    Count the passes and the cases, put Wilson's interval around them, and decide, with rates and intervals written
-    with one decimal place, such as 98.9%, and the bar written by `percent`, such as 98.0% or 99.999%:
+    Count the passes and the cases, put Wilson's interval around them, and decide, with rates written with one
+    decimal place, such as 98.9%, each end of the interval written by `end_text` with the criterion's bar, and the
+    bar written by `percent`, such as 98.0% or 99.999%:
     - A bar of 1 ("never"): "met" when every case passed, with the sentence "met: all <cases> cases passed; a bar
       of 100.0% is held by every case passing, not by an interval"; otherwise "not met", with "not met: <failed> of
       <cases> cases failed, and a bar of 100.0% allows none".
@@ -300,23 +311,25 @@ def criterion_result(criterion: SpecCriterion, results: Sequence[Result]) -> Cri
     elif low >= bar:
         status = "met"
         sentence = (
-            f"met: {counted}, and the whole 95% interval, {low:.1%} to {high:.1%}, is at or above the bar of {shown}"
+            f"met: {counted}, and the whole 95% interval, {end_text(low, bar)} to {end_text(high, bar)}, is at or"
+            f" above the bar of {shown}"
         )
     elif high < bar:
         status = "not met"
         sentence = (
-            f"not met: {counted}, and the whole 95% interval, {low:.1%} to {high:.1%}, is below the bar of {shown}"
+            f"not met: {counted}, and the whole 95% interval, {end_text(low, bar)} to {end_text(high, bar)}, is"
+            f" below the bar of {shown}"
         )
     elif rate >= bar:
         status = "not shown"
         sentence = (
-            f"not shown: {counted}, at or above the bar of {shown}, but the 95% interval reaches down to {low:.1%},"
-            " so this run cannot show that the bar is met"
+            f"not shown: {counted}, at or above the bar of {shown}, but the 95% interval reaches down to"
+            f" {end_text(low, bar)}, so this run cannot show that the bar is met"
         )
     else:
         status = "not shown"
         sentence = (
-            f"not shown: {counted}, below the bar of {shown}, but the 95% interval reaches up to {high:.1%},"
+            f"not shown: {counted}, below the bar of {shown}, but the 95% interval reaches up to {end_text(high, bar)},"
             " so this run cannot show that the bar is missed"
         )
     return CriterionResult(
@@ -358,9 +371,10 @@ def acceptance_report(run: Run, spec: EvalSpec, agreement: Agreement, sets: dict
         - <customer owner> (<ids>): signed ________ date ________    (each customer owner once, in order of first
           appearance, with the criteria they own: acceptance is the customer's to give)
 
-    Sets are listed as "<set> (<hash>)" joined by ", ", in the run's order. Percentages have one decimal place, and
-    bars are written by `percent`. Raise ValueError with every line of run_problems joined by "; " when there are
-    any: a report on another commit or set version is not the acceptance report. The report ends with a newline.
+    Sets are listed as "<set> (<hash>)" joined by ", ", in the run's order. Rates have one decimal place, the ends
+    of each interval are written by `end_text` with the criterion's bar, and bars are written by `percent`. Raise
+    ValueError with every line of run_problems joined by "; " when there are any: a report on another commit or set
+    version is not the acceptance report. The report ends with a newline.
     """
     problems = run_problems(run, spec, agreement, sets)
     if problems:
@@ -380,8 +394,9 @@ def acceptance_report(run: Run, spec: EvalSpec, agreement: Agreement, sets: dict
     ]
     for criterion, result in zip(spec.criteria, results, strict=True):
         lines.append(
-            f"| {criterion.id} {criterion.text} | {result.passed} of {result.cases} | {result.low:.1%} to"
-            f" {result.high:.1%} | {percent(result.bar)} | {result.status} |"
+            f"| {criterion.id} {criterion.text} | {result.passed} of {result.cases} |"
+            f" {end_text(result.low, result.bar)} to {end_text(result.high, result.bar)} | {percent(result.bar)} |"
+            f" {result.status} |"
         )
     lines.append("")
     lines.extend(f"- {result.id} {result.sentence}" for result in results)

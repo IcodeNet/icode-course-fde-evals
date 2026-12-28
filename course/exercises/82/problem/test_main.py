@@ -51,6 +51,8 @@ def test_a_hand_over_that_still_calls_create_booking_breaks_the_never_rule():
     booking = BY_ID["LS-001"].expected["tools"]
     found = READER.metrics(BY_ID["LS-067"], output("LS-067", tool_calls=booking))
     assert (found["routing"], found["never_book"]) == (True, False)
+    later = [{"name": "lookup_postcode", "arguments": {"postcode": "NG15 1ZZ"}}, *booking]
+    assert READER.metrics(BY_ID["LS-067"], output("LS-067", tool_calls=later))["never_book"] is False
 
 
 def test_a_broken_output_on_a_never_case_is_counted_as_a_schema_failure_of_q4():

@@ -215,5 +215,6 @@ if __name__ == "__main__":
     for result in score(BookingReader(), criteria, load_cases(), outputs):
         print(
             f"{result.criterion} {result.metric}: {result.passed} of {result.measured} passed"
-            f" ({result.missing} missing, {result.schema_failures} schema failures left out)"
+            f" ({result.missing} missing, {result.schema_failures} schema"
+            f" {'failure' if result.schema_failures == 1 else 'failures'} left out)"
         )

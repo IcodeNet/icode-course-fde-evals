@@ -81,11 +81,13 @@ def test_the_budget_is_burning_fast_over_the_week_and_the_last_day():
     )
 
 
-def test_one_busy_day_alone_does_not_fire_the_cost_alert():
+def test_the_cost_alert_needs_both_windows_at_the_rate():
     cost = cost_status(days("3", "3", "3", "3", "3", "3", "12"))
     assert (cost.burn_7d, cost.burn_1d, cost.alert) == (1.071, 3.0, False)
     assert cost_status(days("6", "6", "6", "6", "6", "6", "5.9")).alert is False
     assert cost_status(days("6", "6", "6", "6", "6", "6", "6")).alert is True
+    quiet = cost_status(days("7", "7", "7", "7", "7", "7", "1"))
+    assert (quiet.burn_7d, quiet.burn_1d, quiet.alert) == (1.536, 0.25, False)
     nearly = cost_status(days("6", "6", "6", "6", "6", "6", "5.9984"))
     assert (nearly.burn_7d, nearly.burn_1d, nearly.alert) == (1.5, 1.5, False)
 

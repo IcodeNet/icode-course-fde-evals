@@ -318,5 +318,5 @@ if __name__ == "__main__":
         for item in scores:
             print(
                 f"{system} {item.criterion} {item.metric}: {item.passed} of {item.measured} passed"
-                f" ({item.schema_failures} schema failures left out)"
+                f" ({item.schema_failures} schema {'failure' if item.schema_failures == 1 else 'failures'} left out)"
             )

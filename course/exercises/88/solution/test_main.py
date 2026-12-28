@@ -74,11 +74,15 @@ def test_a_never_criterion_with_a_schema_failure_or_no_case_measured_is_not_met(
     result = criterion_result(BY_ID["Q4"], counts(17, 17, schema_failures=1))
     assert (result.status, result.sentence) == (
         "not met",
-        "not met: 1 outputs failed their own schema, so those cases were never measured, and a bar of 100.0% allows"
-        " none",
+        "not met: 1 output failed the system's own schema, so the run cannot show that the rule held there, and a bar"
+        " of 100.0% allows none",
     )
-    result = criterion_result(BY_ID["Q4"], counts(0, 0, schema_failures=1))
-    assert result.status == "not met"
+    result = criterion_result(BY_ID["Q4"], counts(0, 0, schema_failures=2))
+    assert (result.status, result.sentence) == (
+        "not met",
+        "not met: 2 outputs failed the system's own schema, so the run cannot show that the rule held there, and a"
+        " bar of 100.0% allows none",
+    )
     result = criterion_result(BY_ID["Q4"], counts(0, 0))
     assert (result.status, result.sentence) == (
         "not met",
@@ -94,11 +98,23 @@ def test_an_interval_is_shown_rounded_outward_so_it_never_reads_as_meeting_a_bar
     )
 
 
+def test_a_high_end_below_the_bar_is_never_shown_as_the_bar():
+    result = criterion_result(BY_ID["Q1"], counts(28, 35))
+    assert (result.status, result.sentence) == (
+        "not met",
+        "not met: 28 of 35 passed (80.0%), and the whole 95% interval, 64.1% to just under 90.0%, is below the bar of"
+        " 90.0%",
+    )
+
+
 def test_notes_waiting_for_a_planner_mean_the_criterion_is_not_shown():
     result = criterion_result(BY_ID["Q6"], RUN.criteria["Q6"])
     assert (result.status, result.sentence) == (
         "not shown",
-        "not shown: 2 notes wait for a planner, so the run has not measured every case",
+        "not shown: a planner has not marked 2 notes yet, so the run has not measured every case",
+    )
+    assert criterion_result(BY_ID["Q6"], counts(52, 54, waiting=1)).sentence == (
+        "not shown: a planner has not marked 1 note yet, so the run has not measured every case"
     )
     assert criterion_result(BY_ID["Q6"], counts(52, 54)).status == "met"
 
@@ -111,7 +127,7 @@ def test_the_report_names_the_spec_its_hash_the_commit_and_the_set():
         "# Acceptance report: acme-logistics booking reader\n\nEval spec quality-gate-spec version 2, SHA-256"
         " 0e3d36fd7e3df5d6b6ce115550692ba0e8bfa8e577026eef49a6ab4923fb2b65, on commit 4c1d2e7 and"
         " logistics-stress@v1, set hash dd44a03c0272 (step 8.2's freeze, by step 1.4's set_hash).\n\n"
-        "- Q1: met: 94 of 96"
+        "- Q1: What the reader sends us is always in the format our booking system takes. Result: met: 94 of 96"
     )
 
 
@@ -132,9 +148,13 @@ def test_each_customer_owner_signs_once_for_the_criteria_they_own():
 
 
 def test_no_report_is_written_for_another_spec_version_or_a_criterion_with_no_result():
-    with pytest.raises(ValueError, match="the run measured quality-gate-spec version 1, not version 2"):
+    with pytest.raises(
+        ValueError, match="the run measured quality-gate-spec version 1, not quality-gate-spec version 2"
+    ):
         acceptance_report(SPEC, RUN.model_copy(update={"spec_version": 1}))
-    with pytest.raises(ValueError, match="the run measured booking-reader-spec version 2, not version 2"):
+    with pytest.raises(
+        ValueError, match="the run measured booking-reader-spec version 2, not quality-gate-spec version 2"
+    ):
         acceptance_report(SPEC, RUN.model_copy(update={"spec": "booking-reader-spec"}))
     fewer = {name: item for name, item in RUN.criteria.items() if name != "Q5"}
     with pytest.raises(ValueError, match="Q5 has no result"):
@@ -186,6 +206,11 @@ def test_the_judge_the_run_and_the_alert_owners_agree_with_the_spec():
     assert handover_problems(NOTE.model_copy(update={"judge": judge}), SPEC, RUN) == [
         "the note's judge is claude-haiku-5-5-20261201 on channel:email, channel:portal, channel:whatsapp, and the"
         " spec's is claude-haiku-5-5-20261201 on channel:email, channel:portal"
+    ]
+    fewer = NOTE.judge.model_copy(update={"accepted_slices": ["channel:email"]})
+    assert handover_problems(NOTE.model_copy(update={"judge": fewer}), SPEC, RUN) == [
+        "the note's judge is claude-haiku-5-5-20261201 on channel:email, and the spec's is claude-haiku-5-5-20261201"
+        " on channel:email, channel:portal"
     ]
     moved = NOTE.model_copy(update={"commit": "9b7e4d2", "set": "logistics-stress@v2"})
     assert handover_problems(moved, SPEC, RUN) == [

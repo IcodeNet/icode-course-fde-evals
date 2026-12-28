@@ -2706,6 +2706,66 @@ PLANTED = [
         '            problems.append(f"{criterion.id}: the run has no result to compare with the note\'s")\n',
         "            pass\n",
     ),
+    (
+        "72",
+        "a low end below the bar is shown as the bar in a not shown sentence",
+        'f" {end_text(low, bar)}, so this run cannot show that the bar is met"',
+        'f" {low:.1%}, so this run cannot show that the bar is met"',
+    ),
+    (
+        "72",
+        "a high end below the bar is shown as the bar in the report's table",
+        'f" {end_text(result.low, result.bar)} to {end_text(result.high, result.bar)} | {percent(result.bar)} |"',
+        'f" {result.low:.1%} to {result.high:.1%} | {percent(result.bar)} |"',
+    ),
+    (
+        "82",
+        "never_book reads only the first tool call",
+        'and all(tool.get("name") != "create_booking" for tool in output.tool_calls),',
+        'and all(tool.get("name") != "create_booking" for tool in output.tool_calls[:1]),',
+    ),
+    (
+        "86",
+        "the cost alert fires on the 7-day rate alone",
+        "        alert=exact_7d >= threshold and exact_1d >= threshold,\n",
+        "        alert=exact_7d >= threshold,\n",
+    ),
+    (
+        "88",
+        "a high end below the bar is shown as the bar in a not met sentence",
+        "    interval = interval_text(low, high, criterion.bar)\n",
+        "    interval = interval_text(low, high, 2.0)\n",
+    ),
+    (
+        "88",
+        "a schema failure on a never criterion is named only when some case was measured",
+        "        if counts.schema_failures > 0:\n",
+        "        if counts.schema_failures > 0 and measured > 0:\n",
+    ),
+    (
+        "88",
+        "one waiting note is written as 1 notes",
+        "a planner has not marked {count(counts.waiting, 'note')} yet",
+        "a planner has not marked {counts.waiting} notes yet",
+    ),
+    (
+        "88",
+        "the report gives criteria by id only, without the text the owners sign",
+        '{texts[result.criterion]} Result: {result.sentence}"',
+        '{result.sentence}"',
+    ),
+    (
+        "88",
+        "a run on another spec is refused without naming the spec",
+        '"the run measured {run.spec} version {run.spec_version}, not {spec.id} version {spec.version}"',
+        '"the run measured {run.spec} version {run.spec_version}, not version {spec.version}"',
+    ),
+    (
+        "88",
+        "a note with fewer judge slices than the spec is accepted",
+        "set(note.judge.accepted_slices) != set(spec.judge.accepted_slices)",
+        "not set(note.judge.accepted_slices) <= set(spec.judge.accepted_slices)",
+    ),
 ]
 
 
