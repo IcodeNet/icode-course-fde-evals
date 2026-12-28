@@ -1776,6 +1776,12 @@ PLANTED = [
         "        if item.time.tzinfo is None or item.time.utcoffset() is None:\n",
         "        if item.time.tzinfo is not None and item.time.utcoffset() is None:\n",
     ),
+    (
+        "64",
+        "the trace ids of unmatched calls are not sorted",
+        '        ids = ", ".join(format(trace_id, "032x") for trace_id in sorted(unmatched))\n',
+        '        ids = ", ".join(format(trace_id, "032x") for trace_id in unmatched)\n',
+    ),
 ]
 
 

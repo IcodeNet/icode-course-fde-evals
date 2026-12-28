@@ -112,12 +112,13 @@ def test_an_outage_that_goes_on_pages_within_twenty_minutes():
 
 
 def test_the_page_stops_once_the_short_window_has_recovered():
-    # Twenty minutes of outage, then normal. At 02:30 the hour still burns at about 16.7, but the last five minutes
-    # are clean, so the page resets instead of ringing for another half hour.
+    # Twenty minutes of outage, then normal. From 02:25 the hour still burns at about 16.7, but the last five
+    # minutes are clean, so the page resets instead of ringing for another half hour.
     buckets = outage(at(2), 20)
     assert kinds(alerts(buckets, at(2, 20))) == [("quality", "page", timedelta(hours=1))]
-    hour = totals(buckets, at(2, 30), timedelta(hours=1))
+    hour = totals(buckets, at(2, 25), timedelta(hours=1))
     assert quality_burn(hour[0], hour[1]) == pytest.approx(16.67, abs=0.01)
+    assert kinds(alerts(buckets, at(2, 25))) == []
     assert kinds(alerts(buckets, at(2, 30))) == []
 
 

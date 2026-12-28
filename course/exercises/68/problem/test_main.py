@@ -117,23 +117,25 @@ def test_the_quiet_period_counts_from_the_last_message_even_when_the_rule_stoppe
 def test_the_recorded_days_send_six_messages_to_three_teams():
     sent = evaluate(RULES, HOURS)
     assert [(message.time.strftime("%d %H:%M"), message.rule, message.owner) for message in sent] == [
+        ("26 00:00", "whatsapp-quality", "whatsapp-pilot"),
         ("26 02:20", "quality-fast-burn", "planning-desk"),
-        ("26 10:00", "whatsapp-quality", "whatsapp-pilot"),
-        ("26 22:00", "whatsapp-quality", "whatsapp-pilot"),
-        ("27 10:00", "whatsapp-quality", "whatsapp-pilot"),
+        ("26 12:00", "whatsapp-quality", "whatsapp-pilot"),
+        ("27 00:00", "whatsapp-quality", "whatsapp-pilot"),
+        ("27 12:00", "whatsapp-quality", "whatsapp-pilot"),
         ("27 14:00", "slow-requests", "platform-team"),
-        ("27 22:00", "whatsapp-quality", "whatsapp-pilot"),
     ]
     firings = sum(1 for observation in HOURS for item in RULES if fires(item, observation))
-    # 38 hours of WhatsApp below its line, one fast burn and two slow hours: 41 firings, six messages.
-    assert firings == 41
+    # 48 hours of WhatsApp below its line, one fast burn and two slow hours: 51 firings, six messages.
+    assert firings == 51
 
 
 def test_every_message_carries_its_rule_its_value_and_its_runbook():
-    first = evaluate(RULES, HOURS)[0]
-    assert first.text == "quality-fast-burn: quality.burn.1h_5m is 16.67 (above 14.4) on 288 requests"
-    assert first.runbook == "https://runbooks.example.org/acme/quality-fast-burn"
-    assert first.example is None
+    first, burn = evaluate(RULES, HOURS)[:2]
+    assert first.text == "whatsapp-quality: whatsapp.pass_rate.24h is 0.76 (below 0.85) on 50 requests"
+    assert first.runbook == "https://runbooks.example.org/acme/whatsapp-quality"
+    assert burn.text == "quality-fast-burn: quality.burn.1h_5m is 16.67 (above 14.4) on 288 requests"
+    assert burn.runbook == "https://runbooks.example.org/acme/quality-fast-burn"
+    assert burn.example is None
 
 
 def test_the_example_request_is_sent_with_its_phone_numbers_and_email_addresses_replaced():
@@ -199,3 +201,16 @@ def test_an_observation_with_no_time_zone_is_refused():
     naive = Observation(time=datetime(2027, 1, 27, 9), signal="latency.p95_ms.1h", value=9400, count=300)
     with pytest.raises(ValueError, match="an observation at 2027-01-27 09:00:00 has no time zone"):
         evaluate([rule()], [seen(0, 2000), naive])
+
+
+def test_a_rule_on_the_one_hour_rate_alone_stays_in_alarm_after_the_outage():
+    # Step 6.4's "long window only" mistake: the hour remembers the outage of 02:00 to 02:20 until 03:00.
+    fast = next(item for item in RULES if item.name == "quality-fast-burn")
+    long_only = fast.model_copy(update={"signal": "quality.burn.1h", "quiet_minutes": 30})
+    night = [item for item in HOURS if item.time < datetime(2027, 1, 26, 4, tzinfo=UTC)]
+    assert sum(fires(long_only, item) for item in night) == 9
+    assert [message.time.strftime("%H:%M") for message in evaluate([long_only], night)] == ["02:20", "02:50"]
+    # The two-window rule fires once and sends once, whatever its quiet period.
+    both = fast.model_copy(update={"quiet_minutes": 30})
+    assert sum(fires(both, item) for item in night) == 1
+    assert [message.time.strftime("%H:%M") for message in evaluate([both], night)] == ["02:20"]

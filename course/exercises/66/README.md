@@ -17,7 +17,7 @@ Step 6.2 watches each slice's pass rate over a rolling week, which is sure and s
 **Two windows, both above the line.** Each rule is checked over a **long window** (1 hour, 6 hours, 3 days) and a **short window**, a twelfth of it (5 minutes, 30 minutes, 6 hours), as the workbook recommends, and fires only when the burn rate is above the threshold in both:
 
 - The long window stops a short blip from paging. With traffic steady at 24 requests every five minutes, every request fails from 02:00 to 02:10: the last five minutes burn at 50, but the last hour at about 8.3. Ten minutes of total failure use about 1.2% of the month's budget, below the 2% that pages; nobody is woken. With the short window alone, this pages someone for an outage that is over before they open their laptop. The example assumes steady traffic: the burn rate is a share of the window's requests, so if the volume surges during the ten minutes, the failed requests are a larger share of the hour and the same ten minutes can page.
-- The short window stops an alert from ringing after the problem has gone. Every request fails from 02:00 to 02:20, which pages at 02:20, after four bad buckets of the hour's twelve (more than 28.8% of the hour failing burns above 14.4). At 02:30, the hour still burns at about 16.7, but the last five minutes are clean, so the alert resets. With the long window alone, it would page for another half hour about a problem already fixed.
+- The short window stops an alert from ringing after the problem has gone. Every request fails from 02:00 to 02:20, which pages at 02:20, after four bad buckets of the hour's twelve (more than 28.8% of the hour failing burns above 14.4). From 02:25, the hour still burns at about 16.7, but the last five minutes are clean, so the alert resets. With the long window alone, it would page for another half hour about a problem already fixed.
 
 A slow burn, 3% failing for three days, burns at 1.5 and opens only a ticket: the budget would be gone in 20 days, which is a problem for Monday, not for 3 a.m. The same rules watch cost: a retry loop that calls the model twenty times a request for an hour burns at about 17 and pages; a longer prompt that triples every request's cost burns at about 2.6, and after normal days it opens a ticket within about six hours, once the three days as a whole are past their share, and pages nobody.
 
@@ -57,7 +57,7 @@ explanation: >-
 
 ```question
 id: reset
-prompt: The outage lasts from 02:00 to 02:20. At 02:30 the hour still burns at about 16.7. Why has the page stopped?
+prompt: The outage lasts from 02:00 to 02:20. At 02:25 the hour still burns at about 16.7. Why has the page stopped?
 options:
   - Because the last five minutes burn at 0, below 14.4, so the short window says the problem is no longer happening
   - Because the hour is below 14.4

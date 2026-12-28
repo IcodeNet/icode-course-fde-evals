@@ -238,9 +238,11 @@ def test_a_model_call_with_no_request_in_its_trace_is_named_not_dropped():
             end_time=2,
         )
 
+    # A Python set holds 0x18 before 0x11, so the ids come out sorted only when they are sorted on purpose.
+    assert list({0x18, 0x11}) == [0x18, 0x11]
     with pytest.raises(UnmatchedCalls) as caught:
-        summarise([*SPANS, lone(0xBEEF), lone(0x2748), lone(0xBEEF)], PRICES)
+        summarise([*SPANS, lone(0x18), lone(0x11), lone(0x18)], PRICES)
     assert str(caught.value) == (
         "model calls with no request span, in traces: "
-        "00000000000000000000000000002748, 0000000000000000000000000000beef"
+        "00000000000000000000000000000011, 00000000000000000000000000000018"
     )
