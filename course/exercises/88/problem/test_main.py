@@ -98,6 +98,14 @@ def test_an_interval_is_shown_rounded_outward_so_it_never_reads_as_meeting_a_bar
     )
 
 
+def test_a_criterion_with_no_case_measured_is_not_shown():
+    result = criterion_result(BY_ID["Q1"], counts(0, 0, schema_failures=3))
+    assert (result.status, result.sentence) == (
+        "not shown",
+        "not shown: no case was measured, so nothing shows the bar of 90.0% is held",
+    )
+
+
 def test_a_high_end_below_the_bar_is_never_shown_as_the_bar():
     result = criterion_result(BY_ID["Q1"], counts(28, 35))
     assert (result.status, result.sentence) == (
@@ -236,6 +244,15 @@ def test_an_alert_may_go_to_a_signatory_and_the_judges_slices_may_be_in_any_orde
     assert handover_problems(NOTE.model_copy(update={"alerts": alerts}), SPEC, RUN) == []
     judge = NOTE.judge.model_copy(update={"accepted_slices": NOTE.judge.accepted_slices[::-1]})
     assert handover_problems(NOTE.model_copy(update={"judge": judge}), SPEC, RUN) == []
+
+
+def test_a_criterion_repeated_in_the_note_or_another_rubric_is_out_of_step():
+    twice = NOTE.model_copy(update={"criteria": [*NOTE.criteria, NOTE.criteria[1]]})
+    assert handover_problems(twice, SPEC, RUN) == ["Q2 is in the note twice"]
+    rubric = NOTE.judge.model_copy(update={"rubric": "handover-note@v1"})
+    assert handover_problems(NOTE.model_copy(update={"judge": rubric}), SPEC, RUN) == [
+        "the note's judge marks by handover-note@v1, and the spec's by handover-note@v2"
+    ]
 
 
 def test_the_note_never_calls_a_run_accepted_that_the_report_does_not_accept():

@@ -130,6 +130,9 @@ def test_a_suite_with_an_output_of_another_commit_or_system_is_refused():
     twice = DEPOT.model_copy(update={"outputs": [*DEPOT.outputs, DEPOT.outputs[0]]})
     with pytest.raises(ValueError, match="DC-01: a second output"):
         gate_suites([twice], ADAPTERS)
+    repeated = DEPOT.model_copy(update={"cases": [*DEPOT.cases, DEPOT.cases[0]]})
+    with pytest.raises(ValueError, match="DC-01: a second case"):
+        gate_suites([repeated], ADAPTERS)
     with pytest.raises(ValueError, match="depot-coordinator is gated twice"):
         gate_suites([DEPOT, DEPOT], ADAPTERS)
 

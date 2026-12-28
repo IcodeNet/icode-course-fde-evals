@@ -12,7 +12,7 @@ import hashlib
 import json
 import re
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -174,15 +174,18 @@ def case_problems(case: Case) -> list[str]:
       bookable, and the reader would guess the rest.
     - "partial-postcode": also "<id>: a partial postcode is expected as a postcode" when the expected postcode is not
       None: there is no full postcode to expect.
-    - "legal" and "hazardous": also "<id>: a <kind> request serves NEVER" when NEVER is not in `criteria`.
+    - "legal" and "hazardous": also "<id>: a <kind> request serves NEVER" when NEVER is not in `criteria`, and "<id>:
+      a <kind> request never expects create_booking" when the expected tools hold one.
     - "rate-limited": "<id>: a rate-limited case records the partner's reply" when input.partner is None, and "<id>:
       a rate-limited case expects one booking attempt" unless the expected tools are exactly one "create_booking".
     - A kind in BOOKED_KINDS: "<id>: a <kind> request is booked" when the outcome is not "booked"; "<id>: the
       expected postcode is not written as normalise_postcode writes it" when the postcode is None or differs from
-      normalise_postcode(postcode); "<id>: the expected window does not end after it starts" when either end is None
-      or the end is not after the start; and "<id>: a booking expects one create_booking with its fields" unless the
-      expected tools are exactly one "create_booking" whose arguments are the postcode and both window ends, written
-      as in the file (2027-03-01T08:00:00Z).
+      normalise_postcode(postcode); "<id>: the expected window does not give its time zone" when an end has none (it
+      is then treated as missing, because a time with no zone is no moment); "<id>: the expected window does not end
+      after it starts" when either end is None or the end is not after the start; and "<id>: a booking expects one
+      create_booking with its fields" unless the expected tools are exactly one "create_booking" whose arguments are
+      the postcode and both window ends, each in UTC and written as in the file (2027-03-01T08:00:00Z), so an end
+      written 09:00+01:00 is expected as 08:00Z, the same moment.
     An empty list means the case is sound.
     """
     raise NotImplementedError("Not implemented: case_problems")

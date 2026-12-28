@@ -1,8 +1,10 @@
 """Tests for step 8.7. One recorded week of live data is a file beside main.py: nothing is measured live."""
 
 import json
+import runpy
 from datetime import date, timedelta
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
@@ -131,3 +133,10 @@ def test_the_dashboard_document_reads_back_as_itself():
     text = dashboard_json(board)
     assert Dashboard.model_validate(json.loads(text)) == board
     assert json.loads(text)["spec_version"] == 1 and json.loads(text)["week"] == "2027-03-01"
+
+
+def test_running_the_step_prints_only_the_json_document_on_standard_output(capsys):
+    runpy.run_path(str(Path(__file__).parent / "main.py"), run_name="__main__")
+    out, err = capsys.readouterr()
+    assert json.loads(out)["alerts"]
+    assert "channel:whatsapp passes 84.4%" in err

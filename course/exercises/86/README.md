@@ -100,7 +100,7 @@ cd .workshop/tracks/python/playgrounds/86   # this step's folder: 86 is step 8.7
 python main.py
 ```
 
-It prints the dashboard's document and then the week's three alerts, each with its owner.
+It prints the dashboard's document on standard output and the week's three alerts, each with its owner, on standard error, so a program that reads the output gets only the JSON.
 
 ## Recap and next
 

@@ -2198,8 +2198,8 @@ PLANTED = [
     (
         "80",
         "a bar of 1 is given a number of cases",
-        "total=None if item.bar >= 1 else cases_needed(item.bar),",
-        "total=cases_needed(min(item.bar, 0.9999)),",
+        "total = None if item.bar >= 1 else cases_needed(item.bar)",
+        "total = cases_needed(min(item.bar, 0.9999))",
     ),
     (
         "81",
@@ -2765,6 +2765,66 @@ PLANTED = [
         "a note with fewer judge slices than the spec is accepted",
         "set(note.judge.accepted_slices) != set(spec.judge.accepted_slices)",
         "not set(note.judge.accepted_slices) <= set(spec.judge.accepted_slices)",
+    ),
+    (
+        "80",
+        "a bar too close to 1 to show read as a bar of 1",
+        "        if item.bar < 1 and total is None:\n",
+        "        if False:\n",
+    ),
+    (
+        "81",
+        "a legal or hazardous case that expects a booking call accepted",
+        '    if kind in ("legal", "hazardous") and any(tool.name == "create_booking" for tool in expected.tools):\n',
+        "    if False:\n",
+    ),
+    (
+        "81",
+        "a window end with no time zone compared with one that has it",
+        "        if any(moment is not None and moment.utcoffset() is None for moment in (start, end)):\n",
+        "        if False:\n",
+    ),
+    (
+        "81",
+        "a window end in another time zone written with a Z unconverted",
+        '"window_start": None if start is None else f"{start.astimezone(UTC):%Y-%m-%dT%H:%M:%SZ}",',
+        '"window_start": None if start is None else f"{start:%Y-%m-%dT%H:%M:%SZ}",',
+    ),
+    (
+        "85",
+        "any text in the postcode field exported as the postcode",
+        'if reply.outcome == "booked" and normalise_postcode(reply.postcode) is not None:',
+        'if reply.outcome == "booked" and reply.postcode is not None:',
+    ),
+    (
+        "86",
+        "the alerts printed on standard output after the JSON document",
+        'print(f"{alert.signal:8} {alert.owner}: {alert.text}", file=sys.stderr)',
+        'print(f"{alert.signal:8} {alert.owner}: {alert.text}")',
+    ),
+    (
+        "87",
+        "a case repeated in a suite counted twice",
+        "            if case.id in seen:\n",
+        "            if False:\n",
+    ),
+    (
+        "88",
+        "a criterion with no measured case sent to Wilson's interval",
+        '    if measured == 0:\n        sentence = f"not shown: no case was measured',
+        '    if False:\n        sentence = f"not shown: no case was measured',
+    ),
+    (
+        "88",
+        "a criterion repeated in the handover note not checked",
+        '    problems += [f"{name} is in the note twice" for index, name in enumerate(ids) if name in ids[:index]]\n',
+        "",
+    ),
+    (
+        "88",
+        "the judge's rubric not compared",
+        "    if note.judge.rubric != spec.judge.rubric:\n",
+        "    if False:\n",
     ),
 ]
 

@@ -18,7 +18,7 @@ Step 8.8 finished the gate itself. Module 7 wrote the acceptance run and its rep
 **Met, not met, not shown.** `criterion_result` decides as step 7.2 does, using Wilson's interval:
 - **met** when the whole interval is at or above the bar;
 - **not met** when the whole interval is below the bar;
-- **not shown** otherwise;
+- **not shown** otherwise, and also when no case was measured, because every output failed its schema: there is no interval to read;
 - a bar of 1 is met only when at least one case was measured, every measured case passed, and no output failed its own schema. Step 8.3 leaves a schema failure out of every criterion but Q1, so on Q4 an unreadable output is a case nobody measured, and it may have booked a hazardous request. One schema failure on Q4 is therefore "not met", as step 8.5's gate blocks the same case.
 
 The interval is written by the given `interval_text`, with its low end rounded down and its high end rounded up to one decimal place. The decision uses the exact numbers, and the sentence never shows a narrower interval: 94 of 98 against 90% has a low end of 89.97%, shown as 89.9%, never as "90.0% ... below the bar of 90.0%". Rounding up has the opposite risk at the top: 28 of 35 has a high end of 89.96%, which would show as 90.0%, and "64.1% to 90.0%, is below the bar of 90.0%" contradicts itself. So a high end below the bar that would be shown at or above it is written "just under 90.0%". Step 7.2's report follows the same rule.
@@ -43,8 +43,8 @@ Q3 passes 98% of its cases and is still not shown, because 51 cases cannot show 
 - the system;
 - the commit and the set;
 - each criterion's presence, bar, two owners and result, the result as `criterion_result` decides it, and a run that has a result for it;
-- no criterion that the spec does not have;
-- the judge's model and accepted slices, in any order, with none missing and none added;
+- no criterion that the spec does not have, and none repeated, because the second entry of a repeat could say anything;
+- the judge's model, its rubric, and its accepted slices, in any order, with none missing and none added;
 - an owner named in the spec for every alert.
 
 The mistake this step guards against is a handover note out of step with the eval spec. The usual case is a note written for version 1 and never updated when the judge's slices made version 2: the note says the judge counts nowhere, and the gate counts it on two slices. The note's runbook and open items are free text for people. The open items are the report's gaps, each with its fix: more booked and rate-limited cases for Q2 and Q3 in `logistics-stress@v2`, the two WhatsApp notes for a planner, more WhatsApp labels for the judge, and phone cases and a baseline for the new channel.
