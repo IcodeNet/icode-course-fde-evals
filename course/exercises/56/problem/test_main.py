@@ -64,6 +64,57 @@ def test_every_part_of_a_name_and_every_way_of_writing_a_mobile_is_redacted(word
     assert to_case(review, "BR-010", NAMES).text == f"Lease papers to CV1 2GT. {redacted}."
 
 
+@pytest.mark.parametrize(
+    ("words", "redacted"),
+    [
+        ("0044 7700 900123", "[PHONE-1]"),
+        ("447700900123", "[PHONE-1]"),
+        ("07700  900123", "[PHONE-1]"),
+        ("07700 \u2013 900123", "[PHONE-1]"),
+        ("07700/900123", "[PHONE-1]"),
+        ("0770 0900 123", "[PHONE-1]"),
+        ("077 00 900 123", "[PHONE-1]"),
+        ("024 7600 1234", "[PHONE-1]"),
+        ("+44 24 7600 1234", "[PHONE-1]"),
+        ("(024) 7600 1234", "[PHONE-1]"),
+    ],
+    ids=[
+        "0044",
+        "44",
+        "two spaces",
+        "en dash",
+        "slash",
+        "0770 grouping",
+        "077 grouping",
+        "landline",
+        "+44 landline",
+        "bracketed landline",
+    ],
+)
+def test_a_golden_case_keeps_no_uk_phone_number_in_the_forms_people_write(words, redacted):
+    review = reviews()["ee88ef37"].model_copy(update={"text": f"Lease papers to CV1 2GT. Call {words}."})
+    assert to_case(review, "BR-010", NAMES).text == f"Lease papers to CV1 2GT. Call {redacted}."
+
+
+def test_a_date_and_a_time_stay_in_the_case():
+    review = reviews()["ee88ef37"].model_copy(update={"text": "Lease papers to CV1 2GT on 05.01.2027 09 to 12."})
+    assert to_case(review, "BR-010", NAMES).text == review.text
+
+
+@pytest.mark.parametrize(
+    ("names", "words", "redacted"),
+    [
+        (["Siobhan O'Neill-Murphy"], "Ms Murphy and Siobhan O'Neill", "Ms [NAME-1] and [NAME-1] [NAME-1]"),
+        (["Mary-Jane Smith"], "Mary Jane here", "[NAME-1] [NAME-1] here"),
+        (["Jo Li"], "Thanks, Jo", "Thanks, [NAME-1]"),
+    ],
+    ids=["hyphenated surname", "hyphenated first name", "two-letter parts"],
+)
+def test_hyphenated_and_short_names_are_redacted_part_by_part(names, words, redacted):
+    review = reviews()["ee88ef37"].model_copy(update={"text": words})
+    assert to_case(review, "BR-010", names).text == redacted
+
+
 def test_every_way_of_writing_the_same_mobile_gets_the_same_placeholder():
     review = reviews()["ee88ef37"].model_copy(
         update={"text": "Lease papers to CV1 2GT. 07700 900123, +44 (0)7700 900123 or +44 7700-900-123."}
@@ -217,6 +268,7 @@ def test_an_id_that_is_not_new_or_not_in_the_set_is_reported():
     runs = load_runs()
     problems = ship_problems(new_set, runs["main-0118-v4"], runs["pr-112"], ["BR-001", "BR-099", "BR-010"])
     assert problems[:2] == ["BR-001 is not from a reviewed trace", "BR-099 is not in bookings-golden@v4"]
+    assert sum("BR-099" in problem for problem in problems) == 1
 
 
 def test_the_same_run_as_baseline_and_candidate_is_reported():

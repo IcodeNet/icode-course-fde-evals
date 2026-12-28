@@ -60,6 +60,11 @@ def test_a_budget_too_small_for_the_minimums_is_refused():
         allocate(DAY, 60, 30)
 
 
+def test_a_negative_number_of_calls_is_refused_as_such():
+    with pytest.raises(ValueError, match="calls cannot be negative"):
+        allocate({"email": 0, "portal": 0}, -5, 30)
+
+
 def test_a_slice_with_no_traffic_gets_nothing():
     assert allocate({"email": 300, "whatsapp": 0}, 100, 30) == {"email": 100, "whatsapp": 0}
 

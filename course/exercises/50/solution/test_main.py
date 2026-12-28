@@ -284,6 +284,19 @@ def test_a_check_that_raises_does_not_drop_the_booking_and_is_not_listed_as_fail
     assert by_name(store.scores)["broken"].value is None
 
 
+class BrokenChecks(dict):
+    def items(self):
+        raise RuntimeError("the checks could not be read")
+
+
+def test_any_error_after_the_reader_keeps_the_booking_not_only_a_missing_trace(caplog):
+    tracer, _ = tracing()
+    with caplog.at_level(logging.WARNING, logger="booking-reader.scores"):
+        booking = handle_and_score(request(PLAIN), tracer, lambda _: booked(), ScoreStore(), BrokenChecks())
+    assert booking == booked()
+    assert "REQ-9001" in caplog.text and "RuntimeError" in caplog.text
+
+
 class BrokenStore(ScoreStore):
     def add(self, scores):
         raise ConnectionError("the scores table is down")

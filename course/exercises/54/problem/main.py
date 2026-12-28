@@ -30,10 +30,17 @@ REASONS = ("check failed", "judge failed", "disagreement", "random")
 SERVICE_LEVEL_HOURS = {"disagreement": 4, "check failed": 8, "judge failed": 24, "random": 72}
 # The team that owns the reviews of each slice.
 OWNERS = {"email": "planning-desk", "portal": "planning-desk", "whatsapp": "whatsapp-pilot"}
-# Step 4.4's patterns for phone numbers and email addresses, with the phone pattern widened to allow a dash, a dot
-# or brackets between the digit groups: 07700-900123, 07700.900123, (07700) 900 123, +44 (0)7700 900123 and
-# +44 (7700) 900123.
-PHONE = re.compile(r"(?:\+44[\s.-]?(?:\(0\)\s?)?\(?|\(?\b0)\d(?:(?:[\s.-]|\)\s?)?\d){8,9}\b")
+# A UK phone number, mobile or landline, in the forms people write: an international prefix (+44, 0044 or 44, with an
+# optional (0)) or a 0, an area or mobile code of 2 to 4 digits, in optional brackets, then one to three groups of 2
+# to 4 digits. Between the parts, any run of spaces, dots, slashes or dashes (- or –): 07700 900123, 07700-900123,
+# 07700  900123, 07700 – 900123, 07700/900123, 07700.900.123, (07700) 900 123, 0770 0900 123, 024 7600 1234,
+# +44 (0)7700 900123, +44 (7700) 900123, 0044 7700 900123 and 447700900123. The code is written with no separator
+# after its 0, so a date such as 05.01.2027 09 or 05-01-2027 10-12 is not a number. uk_phone then checks the length.
+PHONE = re.compile(
+    r"(?<![\w+])(?:(?:\+|00)?44[\s./\u2013-]*(?:\(0\)[\s./\u2013-]*)?(?:\(\d{2,4}\)|\d{2,4})|\(0\d{2,4}\)|0\d{2,4})"
+    r"(?:[\s./\u2013-]*\d{2,4}){1,3}(?!\w)"
+)
+# Step 4.4's pattern for email addresses.
 EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
 
 Verdict = Literal["pass", "fail", "no verdict"]
@@ -85,9 +92,34 @@ def load_items(path: Path = HERE / "items.jsonl") -> list[Item]:
     return [Item.model_validate_json(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+def uk_phone(found: str) -> tuple[str, int] | None:
+    """For a match of PHONE: the number in one normal form, 0 and then its national digits, and how many characters
+    of `found` the number takes; None when it is not a UK number. Given: nothing to write.
+
+    A UK number has 9 or 10 digits after its 0, or after its 44 and any (0). Digit groups at the end that make it too
+    long, such as a count of pallets written after the number, are left out of it.
+    """
+    prefix = re.match(r"\+?(?:00)?44", found)
+    runs = list(re.finditer(r"\d+", found))
+    for keep in range(len(runs), 0, -1):
+        digits = "".join(run.group() for run in runs[:keep])
+        if prefix:
+            national = digits[len(prefix.group().lstrip("+")) :].removeprefix("0")
+        else:
+            national = digits[1:]
+        if len(national) in (9, 10):
+            return "0" + national, runs[keep - 1].end()
+    return None
+
+
 def redact_value(text: str) -> str:
-    """Step 4.4's redact_value: email addresses, then phone numbers, replaced by labels. Given: nothing to write."""
-    return PHONE.sub("[phone]", EMAIL.sub("[email]", text))
+    """Step 4.4's redact_value: email addresses, then UK phone numbers, replaced by labels. Given: nothing to write."""
+
+    def phone(match: re.Match[str]) -> str:
+        found = uk_phone(match.group())
+        return match.group() if found is None else "[phone]" + match.group()[found[1] :]
+
+    return PHONE.sub(phone, EMAIL.sub("[email]", text))
 
 
 def reasons(item: Item, share: float = RANDOM_SHARE) -> list[str]:
@@ -109,8 +141,9 @@ def reviewer_view(item: Item) -> View:
     """What the reviewer sees: the request's text redacted, and its scores.
 
     - The text goes through redact_value. Then, when there is a contact, their name is replaced by "[name]", as
-      whole words and ignoring case: first the full name, with any spaces or line breaks between its parts (\\s+),
-      then each part of it two letters or longer, longest first. So "Priya Shah", "PRIYA  SHAH", "Priya" and the
+      whole words and ignoring case. Its parts are split on spaces and hyphens (re.split(r"[\\s-]+", ...)). First
+      the full name, with any spaces, line breaks or hyphens between its parts ([\\s-]+), then each part of it two
+      letters or longer, longest first. So "Priya Shah", "PRIYA  SHAH", "Priya" and the
       "Shah" of "Ms Shah" are all replaced, and "Priyanka" is not.
     - `failed_checks` lists the checks whose value is False, in the order of item.checks.
     - The trace id, channel, outcome and judge's verdict are copied as they are.

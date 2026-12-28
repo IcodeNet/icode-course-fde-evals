@@ -21,13 +21,13 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 ### 5.3 · A review queue
 
 - **The problem.** The judge's lenient passes look like good passes, so reviewing only low scores never finds them, and a review nobody owns is never done.
-- **Our approach.** Reasons for review in a fixed order (a failed check, a judge fail, a disagreement between them on a booking, and a random 2% share of all requests by trace id), the shortest service level of an item's reasons as its deadline, counted in clock hours and kept in UTC so a clock change cannot shorten it, an owning team per slice with no default and every missing owner named at once, and a view with phone numbers, email addresses, and the known contact's full name and each part of it replaced. Another person named in the text is caught only by the reviewer's care.
+- **Our approach.** Reasons for review in a fixed order (a failed check, a judge fail, a disagreement between them on a booking, and a random 2% share of all requests by trace id), the shortest service level of an item's reasons as its deadline, counted in clock hours and kept in UTC so a clock change cannot shorten it, an owning team per slice with no default and every missing owner named at once, and a view with UK phone numbers in the forms the tests list, email addresses, and the known contact's full name and each part of it replaced, while dates and times stay readable. Another person named in the text is caught only by the reviewer's care.
 - **In production?** Yes, in whichever tool holds the queue, such as Langfuse's annotation queues, with these rules as tested code in front of it and overdue reviews alerting their owner (Module 6).
 
 ### 5.4 · From a reviewed failure to a golden case
 
 - **The problem.** The gate protects only what the golden set holds, and the set has never seen the failures that production finds.
-- **Our approach.** A reviewed failure becomes a redacted case labelled by the planner, leading back to its trace, with every part of the contact's name and every way of writing a mobile number replaced; it goes into a new version of the set, never into the old one, and a case's tags and criteria are tuples, so no version can change in place; and the fix goes to the gate only when the baseline and the fix are both measured on the new version, with the case failing on the baseline and passing with the fix.
+- **Our approach.** A reviewed failure becomes a redacted case labelled by the planner, leading back to its trace, with the contact's name and each part of it, and the UK phone numbers written in the forms the tests list, replaced, and the set's owners reading each new case before it is merged, because a pattern does not catch every form; it goes into a new version of the set, never into the old one, and a case's tags and criteria are tuples, so no version can change in place; and the fix goes to the gate only when the baseline and the fix are both measured on the new version, with the case failing on the baseline and passing with the fix.
 - **In production?** Yes, with the set's owners in `CODEOWNERS` deciding what goes in, step 1.4's leak check run on each new version, and the cases from production counted, so the team can see the set learning from live traffic.
 
 ## Check questions
@@ -69,7 +69,8 @@ answer: >-
   every one has a trace: step 5.2 judges 32 WhatsApp requests while a 10% rate keeps about 6 of their traces, so the
   review queue shows the request itself, whether or not its trace was kept.
 explanation: >-
-  The trace id is random already, so the choice is still a fair sample of the traffic.
+  The trace id is random when the SDK makes it, and its rightmost 56 bits are random when the W3C random flag is
+  set (step 5.2), so the choice is a fair sample of the traffic.
 ```
 
 ## Further reading

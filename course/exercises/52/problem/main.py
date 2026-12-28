@@ -103,6 +103,7 @@ def wilson(passed: int, cases: int, z: float = Z95) -> tuple[float, float]:
 def allocate(counts: dict[str, int], calls: int, minimum: int = MIN_PER_SLICE) -> dict[str, int]:
     """How many requests of each slice to judge, for `calls` judge calls. The keys are those of `counts`, in order.
 
+    - Raise ValueError("calls cannot be negative") when `calls` is below 0.
     - First every slice gets min(its count, minimum): a slice smaller than the minimum is judged whole.
     - Raise ValueError("<calls> calls cannot judge <minimum> requests in every slice") when those first shares need
       more than `calls`. Raising the budget or lowering the minimum is the budget owner's choice, not the code's.

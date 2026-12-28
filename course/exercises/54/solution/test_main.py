@@ -119,11 +119,63 @@ def test_the_reviewer_sees_no_phone_number_email_address_or_contact_name():
         ("Call 07700.900.123", "Call [phone]"),
         ("Call +44 (0)7700 900123", "Call [phone]"),
         ("Call +44 (7700) 900123", "Call [phone]"),
+        ("Call 0044 7700 900123", "Call [phone]"),
+        ("Call 447700900123", "Call [phone]"),
+        ("Call 07700  900123", "Call [phone]"),
+        ("Call 07700 \u2013 900123 or 07700/900123", "Call [phone] or [phone]"),
+        ("Call 0770 0900 123 or 077 00 900 123", "Call [phone] or [phone]"),
+        ("Call 024 7600 1234, (024) 7600 1234 or +44 24 7600 1234", "Call [phone], [phone] or [phone]"),
+        ("Call 07700 900123 12 pallets", "Call [phone] 12 pallets"),
     ],
-    ids=["first name", "surname", "two spaces", "line break", "dash", "brackets", "dots", "+44 (0)", "+44 (7700)"],
+    ids=[
+        "first name",
+        "surname",
+        "two spaces",
+        "line break",
+        "dash",
+        "brackets",
+        "dots",
+        "+44 (0)",
+        "+44 (7700)",
+        "0044",
+        "44 with no plus",
+        "two spaces between groups",
+        "a spaced en dash and a slash",
+        "other groupings",
+        "landlines",
+        "a count after the number",
+    ],
 )
 def test_each_part_of_the_name_and_each_way_of_writing_a_phone_number_is_replaced(text, seen):
     assert reviewer_view(item(text=text, contact="Priya Shah")).text == seen
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Deliver on 05.01.2027 09 to 12 please",
+        "on 05-01-2027 10-12",
+        "on 01/02/2027 10:00",
+        "on 2027-01-18 09:00, \u00a30.20 a pallet, REQ-1042, LE10 3JA",
+    ],
+)
+def test_dates_times_and_references_stay_readable(text):
+    # The planner reviews the day asked for: the window check of step 5.1 cannot see a wrong day in the future.
+    assert reviewer_view(item(text=text)).text == text
+
+
+@pytest.mark.parametrize(
+    ("contact", "text", "seen"),
+    [
+        ("Siobhan O'Neill-Murphy", "Ms Murphy and Siobhan O'Neill", "Ms [name] and [name] [name]"),
+        ("Siobhan O'Neill-Murphy", "Siobhan O'Neill-Murphy here", "[name] here"),
+        ("Mary-Jane Smith", "Mary Jane here", "[name] [name] here"),
+        ("Jo Li", "Thanks, Jo", "Thanks, [name]"),
+    ],
+    ids=["hyphenated surname, in parts", "hyphenated surname, in full", "hyphenated first name", "two-letter parts"],
+)
+def test_hyphenated_and_short_names_are_replaced_part_by_part(contact, text, seen):
+    assert reviewer_view(item(text=text, contact=contact)).text == seen
 
 
 def test_a_name_inside_another_word_is_left_alone():

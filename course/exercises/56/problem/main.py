@@ -19,10 +19,16 @@ from pydantic import BaseModel, ConfigDict
 
 HERE = Path(__file__).parent
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-# A UK mobile number, written 07700 900123, 07700900123, 07700 900 123 or +44 7700 900123, as in step 1.3, and also
-# with a dash, a dot or brackets between the digit groups: 07700-900123, 07700.900.123, (07700) 900 123,
-# +44 (0)7700 900123 or +44 (7700) 900123.
-PHONE = re.compile(r"(?:\+44[\s.-]?(?:\(0\)\s?)?\(?7\d{3}\)?|\(?\b07\d{3}\)?)[\s.-]?\d{3}[\s.-]?\d{3}\b")
+# A UK phone number, mobile or landline, in the forms people write: an international prefix (+44, 0044 or 44, with an
+# optional (0)) or a 0, an area or mobile code of 2 to 4 digits, in optional brackets, then one to three groups of 2
+# to 4 digits. Between the parts, any run of spaces, dots, slashes or dashes (- or –): 07700 900123, 07700-900123,
+# 07700  900123, 07700 – 900123, 07700/900123, 07700.900.123, (07700) 900 123, 0770 0900 123, 024 7600 1234,
+# +44 (0)7700 900123, +44 (7700) 900123, 0044 7700 900123 and 447700900123. The code is written with no separator
+# after its 0, so a date such as 05.01.2027 09 or 05-01-2027 10-12 is not a number. uk_phone then checks the length.
+PHONE = re.compile(
+    r"(?<![\w+])(?:(?:\+|00)?44[\s./\u2013-]*(?:\(0\)[\s./\u2013-]*)?(?:\(\d{2,4}\)|\d{2,4})|\(0\d{2,4}\)|0\d{2,4})"
+    r"(?:[\s./\u2013-]*\d{2,4}){1,3}(?!\w)"
+)
 SET_NAME = "bookings-golden"
 
 
@@ -115,11 +121,32 @@ def normalise(text: str) -> str:
     return " ".join(re.sub(r"[^0-9a-z]", " ", text.casefold()).split())
 
 
-def redact(text: str, names: list[str], seen: dict[str, str]) -> str:
-    """Step 1.3's redact: emails, UK mobiles and contact names replaced by numbered placeholders. Given.
+def uk_phone(found: str) -> tuple[str, int] | None:
+    """For a match of PHONE: the number in one normal form, 0 and then its national digits, and how many characters
+    of `found` the number takes; None when it is not a UK number. Given: nothing to write.
 
-    Each name is matched as whole words, ignoring case: first every full name, longest first, with any spaces or line
-    breaks between its parts, then every part two letters or longer, longest first. A part takes the placeholder of
+    A UK number has 9 or 10 digits after its 0, or after its 44 and any (0). Digit groups at the end that make it too
+    long, such as a count of pallets written after the number, are left out of it.
+    """
+    prefix = re.match(r"\+?(?:00)?44", found)
+    runs = list(re.finditer(r"\d+", found))
+    for keep in range(len(runs), 0, -1):
+        digits = "".join(run.group() for run in runs[:keep])
+        if prefix:
+            national = digits[len(prefix.group().lstrip("+")) :].removeprefix("0")
+        else:
+            national = digits[1:]
+        if len(national) in (9, 10):
+            return "0" + national, runs[keep - 1].end()
+    return None
+
+
+def redact(text: str, names: list[str], seen: dict[str, str]) -> str:
+    """Step 1.3's redact: emails, UK phone numbers and contact names replaced by numbered placeholders. Given.
+
+    A name's parts are split on spaces and hyphens, so O'Neill-Murphy has the parts O'Neill and Murphy. Each name is
+    matched as whole words, ignoring case: first every full name, longest first, with any spaces, line breaks or
+    hyphens between its parts, then every part two letters or longer, longest first. A part takes the placeholder of
     its full name, so "Priya Shah" and a later "Priya" are both [NAME-1].
     """
 
@@ -131,15 +158,20 @@ def redact(text: str, names: list[str], seen: dict[str, str]) -> str:
         return seen[key]
 
     def phone(match: re.Match[str]) -> str:
-        digits = re.sub(r"\D", "", match.group())
-        # +44 (0)7700 900123 has a 0 after the 44: it is written as 0 once.
-        return placeholder("PHONE", "0" + digits[2:].removeprefix("0") if digits.startswith("44") else digits)
+        found = uk_phone(match.group())
+        if found is None:
+            return match.group()
+        return placeholder("PHONE", found[0]) + match.group()[found[1] :]
 
     text = EMAIL.sub(lambda match: placeholder("EMAIL", match.group().lower()), text)
     text = PHONE.sub(phone, text)
-    whole = [(r"\s+".join(map(re.escape, name.split())), name) for name in sorted(names, key=len, reverse=True)]
+
+    def split(name: str) -> list[str]:
+        return [part for part in re.split(r"[\s-]+", name) if part]
+
+    whole = [(r"[\s-]+".join(map(re.escape, split(name))), name) for name in sorted(names, key=len, reverse=True)]
     parts = sorted(
-        ((part, name) for name in names for part in name.split() if len(part) >= 2), key=lambda pair: -len(pair[0])
+        ((part, name) for name in names for part in split(name) if len(part) >= 2), key=lambda pair: -len(pair[0])
     )
     for pattern, name in whole + [(re.escape(part), name) for part, name in parts]:
         found = re.compile(rf"\b{pattern}\b", re.IGNORECASE)
@@ -215,8 +247,8 @@ def ship_problems(new_set: GoldenSet, baseline: Run, candidate: Run, new_ids: li
 
     `new_ids` are the ids of the cases the reviews added. Raise ValueError("no new case ids: name the cases the
     reviews added") when it is empty: with nothing new to check, "ready" would mean nothing. Then, in this order:
-    - "the baseline and the candidate are the same run, <run>" when baseline.run is candidate.run's name: one run
-      cannot both show the failure and show the fix.
+    - "the baseline and the candidate are the same run, <run>" when the baseline and the candidate have the same
+      run name: one run cannot both show the failure and show the fix.
     - For each new id, in order: "<id> is not in <tag>" when new_set has no case with that id, or "<id> is not from a
       reviewed trace" when its case's source does not start with "trace:", such as a written case of an older
       version.
@@ -224,7 +256,8 @@ def ship_problems(new_set: GoldenSet, baseline: Run, candidate: Run, new_ids: li
     - When the run's set_version is not new_set.tag, or its set_hash is not new_set.hash:
       "the <label> <run> was measured on <its set_version> (<its set_hash>): run it on <tag> (<hash>)", and no more
       problems for that run, because its results are for another set.
-    - Otherwise, for each new id, in order: "<id> has no result in the <label>" when it is missing;
+    - Otherwise, for each new id that is in new_set, in order (an id not in it is reported once, above):
+      "<id> has no result in the <label>" when it is missing;
       for the baseline, "<id> passes on the baseline, so it does not show the reviewed failure" when it passed;
       for the candidate, "<id> still fails with the fix" when it failed.
     """
