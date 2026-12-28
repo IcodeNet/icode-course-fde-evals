@@ -65,7 +65,9 @@ prompt: In your own words, why do steps 5.2 and 5.3 both choose requests by the 
 answer: >-
   Because the choice is then the same on every run and in every process, so it can be tested and audited, and
   because it lines up with step 4.5's sampler: the requests chosen first are the ones whose traces it keeps by rate,
-  so a reviewer can open them.
+  so the judged and reviewed requests overlap with the kept traces as much as they can. It is not a promise that
+  every one has a trace: step 5.2 judges 32 WhatsApp requests while a 10% rate keeps about 6 of their traces, so the
+  review queue shows the request itself, whether or not its trace was kept.
 explanation: >-
   The trace id is random already, so the choice is still a fair sample of the traffic.
 ```

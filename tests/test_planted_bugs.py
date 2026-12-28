@@ -1211,14 +1211,14 @@ PLANTED = [
     (
         "54",
         "dashes are not allowed in phone numbers",
-        'PHONE = re.compile(r"(?:\\+44[\\s.-]?|\\(?\\b0)\\d(?:(?:[\\s.-]|\\)\\s?)?\\d){8,9}\\b")',
-        'PHONE = re.compile(r"(?:\\+44[\\s.-]?|\\(?\\b0)\\d(?:(?:[\\s.]|\\)\\s?)?\\d){8,9}\\b")',
+        'PHONE = re.compile(r"(?:\\+44[\\s.-]?(?:\\(0\\)\\s?)?\\(?|\\(?\\b0)\\d(?:(?:[\\s.-]|\\)\\s?)?\\d){8,9}\\b")',
+        'PHONE = re.compile(r"(?:\\+44[\\s.-]?(?:\\(0\\)\\s?)?\\(?|\\(?\\b0)\\d(?:(?:[\\s.]|\\)\\s?)?\\d){8,9}\\b")',
     ),
     (
         "54",
         "brackets are not allowed in phone numbers",
-        'PHONE = re.compile(r"(?:\\+44[\\s.-]?|\\(?\\b0)\\d(?:(?:[\\s.-]|\\)\\s?)?\\d){8,9}\\b")',
-        'PHONE = re.compile(r"(?:\\+44[\\s.-]?|\\b0)\\d(?:[\\s.-]?\\d){8,9}\\b")',
+        'PHONE = re.compile(r"(?:\\+44[\\s.-]?(?:\\(0\\)\\s?)?\\(?|\\(?\\b0)\\d(?:(?:[\\s.-]|\\)\\s?)?\\d){8,9}\\b")',
+        'PHONE = re.compile(r"(?:\\+44[\\s.-]?(?:\\(0\\)\\s?)?\\(?|\\b0)\\d(?:[\\s.-]?\\d){8,9}\\b")',
     ),
     (
         "54",
@@ -1291,6 +1291,30 @@ PLANTED = [
         "    if baseline.run == candidate.run:\n"
         '        problems.append(f"the baseline and the candidate are the same run, {baseline.run}")\n',
         "",
+    ),
+    (
+        "54",
+        "international numbers with brackets are not caught",
+        "(?:\\+44[\\s.-]?(?:\\(0\\)\\s?)?\\(?|",
+        "(?:\\+44[\\s.-]?|",
+    ),
+    (
+        "56",
+        "international mobiles with brackets are not caught",
+        "(?:\\+44[\\s.-]?(?:\\(0\\)\\s?)?\\(?7\\d{3}\\)?|",
+        "(?:\\+44[\\s.-]?7\\d{3}|",
+    ),
+    (
+        "56",
+        "the 0 of +44 (0) is kept in the phone number's normal form",
+        '"0" + digits[2:].removeprefix("0")',
+        '"0" + digits[2:]',
+    ),
+    (
+        "50",
+        "a postcode written with several spaces is not found",
+        "[A-Z0-9]?\\s*[0-9][A-Z]{2}\\b",
+        "[A-Z0-9]?\\s?[0-9][A-Z]{2}\\b",
     ),
 ]
 

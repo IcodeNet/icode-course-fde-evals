@@ -31,8 +31,9 @@ SERVICE_LEVEL_HOURS = {"disagreement": 4, "check failed": 8, "judge failed": 24,
 # The team that owns the reviews of each slice.
 OWNERS = {"email": "planning-desk", "portal": "planning-desk", "whatsapp": "whatsapp-pilot"}
 # Step 4.4's patterns for phone numbers and email addresses, with the phone pattern widened to allow a dash, a dot
-# or brackets between the digit groups: 07700-900123, 07700.900123 and (07700) 900 123.
-PHONE = re.compile(r"(?:\+44[\s.-]?|\(?\b0)\d(?:(?:[\s.-]|\)\s?)?\d){8,9}\b")
+# or brackets between the digit groups: 07700-900123, 07700.900123, (07700) 900 123, +44 (0)7700 900123 and
+# +44 (7700) 900123.
+PHONE = re.compile(r"(?:\+44[\s.-]?(?:\(0\)\s?)?\(?|\(?\b0)\d(?:(?:[\s.-]|\)\s?)?\d){8,9}\b")
 EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
 
 Verdict = Literal["pass", "fail", "no verdict"]

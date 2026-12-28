@@ -36,8 +36,8 @@ LEGAL_LOOKING = re.compile(
 )
 # A full UK-shaped postcode with the space taken out, as in step 1.1.
 POSTCODE = re.compile(r"[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}")
-# The same shape inside a request's text, written with or without its space.
-POSTCODE_IN_TEXT = re.compile(r"\b[A-Z]{1,2}[0-9][A-Z0-9]?\s?[0-9][A-Z]{2}\b", re.IGNORECASE)
+# The same shape inside a request's text, written with no space, one space or several between its two parts.
+POSTCODE_IN_TEXT = re.compile(r"\b[A-Z]{1,2}[0-9][A-Z0-9]?\s*[0-9][A-Z]{2}\b", re.IGNORECASE)
 
 
 class Request(BaseModel):

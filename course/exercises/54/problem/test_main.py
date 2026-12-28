@@ -117,8 +117,10 @@ def test_the_reviewer_sees_no_phone_number_email_address_or_contact_name():
         ("Call 07700-900123", "Call [phone]"),
         ("Call (07700) 900 123", "Call [phone]"),
         ("Call 07700.900.123", "Call [phone]"),
+        ("Call +44 (0)7700 900123", "Call [phone]"),
+        ("Call +44 (7700) 900123", "Call [phone]"),
     ],
-    ids=["first name", "surname", "two spaces", "line break", "dash", "brackets", "dots"],
+    ids=["first name", "surname", "two spaces", "line break", "dash", "brackets", "dots", "+44 (0)", "+44 (7700)"],
 )
 def test_each_part_of_the_name_and_each_way_of_writing_a_phone_number_is_replaced(text, seen):
     assert reviewer_view(item(text=text, contact="Priya Shah")).text == seen

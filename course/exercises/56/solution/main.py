@@ -20,8 +20,9 @@ from pydantic import BaseModel, ConfigDict
 HERE = Path(__file__).parent
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 # A UK mobile number, written 07700 900123, 07700900123, 07700 900 123 or +44 7700 900123, as in step 1.3, and also
-# with a dash, a dot or brackets between the digit groups: 07700-900123, 07700.900.123 or (07700) 900 123.
-PHONE = re.compile(r"(?:\+44[\s.-]?7\d{3}|\(?\b07\d{3}\)?)[\s.-]?\d{3}[\s.-]?\d{3}\b")
+# with a dash, a dot or brackets between the digit groups: 07700-900123, 07700.900.123, (07700) 900 123,
+# +44 (0)7700 900123 or +44 (7700) 900123.
+PHONE = re.compile(r"(?:\+44[\s.-]?(?:\(0\)\s?)?\(?7\d{3}\)?|\(?\b07\d{3}\)?)[\s.-]?\d{3}[\s.-]?\d{3}\b")
 SET_NAME = "bookings-golden"
 
 
@@ -131,7 +132,8 @@ def redact(text: str, names: list[str], seen: dict[str, str]) -> str:
 
     def phone(match: re.Match[str]) -> str:
         digits = re.sub(r"\D", "", match.group())
-        return placeholder("PHONE", "0" + digits[2:] if digits.startswith("44") else digits)
+        # +44 (0)7700 900123 has a 0 after the 44: it is written as 0 once.
+        return placeholder("PHONE", "0" + digits[2:].removeprefix("0") if digits.startswith("44") else digits)
 
     text = EMAIL.sub(lambda match: placeholder("EMAIL", match.group().lower()), text)
     text = PHONE.sub(phone, text)
@@ -171,8 +173,13 @@ def load_runs(path: Path = HERE / "runs.json") -> dict[str, Run]:
 
 
 def next_id(cases: tuple[Case, ...], offset: int = 0) -> str:
-    """The next unused case id after the highest one, "BR-010" after "BR-009", plus `offset`. An id is never reused,
-    even one whose case was removed. Given: nothing to write."""
+    """The next case id after the highest one in `cases`, "BR-010" after "BR-009", plus `offset`. Given: nothing to
+    write.
+
+    An id below the highest whose case was removed, such as BR-004, is never handed out again. The highest id is
+    reused only if its own case is removed: pass the cases of the latest version, which next_version only appends to,
+    and a set whose owners remove cases records the highest id ever used in its changelog (step 1.4).
+    """
     highest = max(int(case.id.removeprefix("BR-")) for case in cases)
     return f"BR-{highest + 1 + offset:03d}"
 

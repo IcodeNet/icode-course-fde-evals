@@ -79,6 +79,12 @@ def test_the_postcode_passes_when_the_booked_one_is_in_the_request_however_eithe
     assert check_postcode(request(PLAIN), booked("le10 3ja")) == (True, "")
 
 
+def test_a_postcode_written_with_several_spaces_still_counts():
+    text = "3 pallets to LE10  3JA on Monday 18 January between 8 and 11."
+    assert check_postcode(request(text), booked("LE10 3JA")) == (True, "")
+    assert check_hand_over(request(text), booked("LE10 3JA")) == (True, "")
+
+
 def test_the_postcode_fails_when_the_model_misread_it():
     text = "Ten boxes to Unit 9, Ansty Park, CV7 9JU, Tuesday 19 January."
     assert check_postcode(request(text), booked("CV7 9UJ")) == (False, "the booked postcode is not in the request")

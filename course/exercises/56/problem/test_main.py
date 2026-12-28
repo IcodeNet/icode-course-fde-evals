@@ -54,12 +54,21 @@ def test_a_wrong_booking_becomes_a_redacted_case_labelled_by_the_planner():
         ("Thanks, Priya. 07700-900123", "Thanks, [NAME-1]. [PHONE-1]"),
         ("Ms Shah, (07700) 900 123", "Ms [NAME-1], [PHONE-1]"),
         ("PRIYA\nSHAH, 07700.900.123", "[NAME-1], [PHONE-1]"),
+        ("Priya, +44 (0)7700 900123", "[NAME-1], [PHONE-1]"),
+        ("Priya, +44 (7700) 900123", "[NAME-1], [PHONE-1]"),
     ],
-    ids=["first name and a dash", "surname and brackets", "a line break and dots"],
+    ids=["first name and a dash", "surname and brackets", "a line break and dots", "+44 (0)", "+44 (7700)"],
 )
 def test_every_part_of_a_name_and_every_way_of_writing_a_mobile_is_redacted(words, redacted):
     review = reviews()["ee88ef37"].model_copy(update={"text": f"Lease papers to CV1 2GT. {words}."})
     assert to_case(review, "BR-010", NAMES).text == f"Lease papers to CV1 2GT. {redacted}."
+
+
+def test_every_way_of_writing_the_same_mobile_gets_the_same_placeholder():
+    review = reviews()["ee88ef37"].model_copy(
+        update={"text": "Lease papers to CV1 2GT. 07700 900123, +44 (0)7700 900123 or +44 7700-900-123."}
+    )
+    assert to_case(review, "BR-010", NAMES).text == "Lease papers to CV1 2GT. [PHONE-1], [PHONE-1] or [PHONE-1]."
 
 
 def test_the_case_leads_back_to_its_trace():
