@@ -11,6 +11,7 @@ invented. Run it with `python main.py`.
 import hashlib
 import json
 import re
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -141,6 +142,27 @@ def uk_phone(found: str) -> tuple[str, int] | None:
     return None
 
 
+def replace_phones(text: str, label: Callable[[str], str]) -> str:
+    """`text` with every UK phone number replaced by label(its normal form). Given: nothing to write.
+
+    It scans with explicit positions, not PHONE.sub: when uk_phone leaves the end of a match out, the scan goes on
+    from where the number ends, so a number written right after it, as in "07700 900123 / 024 7600 1234", is still
+    found. A match that is not a number is skipped by one character, so a number inside it is still found too.
+    """
+    pieces, position = [], 0
+    while (match := PHONE.search(text, position)) is not None:
+        found = uk_phone(match.group())
+        if found is None:
+            pieces.append(text[position : match.start() + 1])
+            position = match.start() + 1
+            continue
+        pieces.append(text[position : match.start()])
+        pieces.append(label(found[0]))
+        position = match.start() + found[1]
+    pieces.append(text[position:])
+    return "".join(pieces)
+
+
 def redact(text: str, names: list[str], seen: dict[str, str]) -> str:
     """Step 1.3's redact: emails, UK phone numbers and contact names replaced by numbered placeholders. Given.
 
@@ -157,14 +179,8 @@ def redact(text: str, names: list[str], seen: dict[str, str]) -> str:
             seen[key] = f"[{kind}-{count + 1}]"
         return seen[key]
 
-    def phone(match: re.Match[str]) -> str:
-        found = uk_phone(match.group())
-        if found is None:
-            return match.group()
-        return placeholder("PHONE", found[0]) + match.group()[found[1] :]
-
     text = EMAIL.sub(lambda match: placeholder("EMAIL", match.group().lower()), text)
-    text = PHONE.sub(phone, text)
+    text = replace_phones(text, lambda number: placeholder("PHONE", number))
 
     def split(name: str) -> list[str]:
         return [part for part in re.split(r"[\s-]+", name) if part]

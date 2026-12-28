@@ -96,6 +96,13 @@ def test_a_golden_case_keeps_no_uk_phone_number_in_the_forms_people_write(words,
     assert to_case(review, "BR-010", NAMES).text == f"Lease papers to CV1 2GT. Call {redacted}."
 
 
+def test_a_number_right_after_another_is_found_and_a_repeat_gets_its_placeholder():
+    review = reviews()["ee88ef37"].model_copy(
+        update={"text": "Call 07700 900123 / 024 7600 1234, 07700-900123 or 07700 900123 12 pallets."}
+    )
+    assert to_case(review, "BR-010", NAMES).text == "Call [PHONE-1] / [PHONE-2], [PHONE-1] or [PHONE-1] 12 pallets."
+
+
 def test_a_date_and_a_time_stay_in_the_case():
     review = reviews()["ee88ef37"].model_copy(update={"text": "Lease papers to CV1 2GT on 05.01.2027 09 to 12."})
     assert to_case(review, "BR-010", NAMES).text == review.text

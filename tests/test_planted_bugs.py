@@ -1339,6 +1339,18 @@ PLANTED = [
         'prefix = re.match(r"\\+?(?:00)?44", found)',
         'prefix = re.match(r"\\+?44", found)',
     ),
+    (
+        "54",
+        "the scan resumes after the whole match, not where the number ends",
+        "        pieces.append(label(found[0]))\n        position = match.start() + found[1]\n",
+        "        pieces.append(label(found[0]) + match.group()[found[1] :])\n        position = match.end()\n",
+    ),
+    (
+        "56",
+        "the scan resumes after the whole match, not where the number ends",
+        "        pieces.append(label(found[0]))\n        position = match.start() + found[1]\n",
+        "        pieces.append(label(found[0]) + match.group()[found[1] :])\n        position = match.end()\n",
+    ),
 ]
 
 

@@ -10,7 +10,7 @@ and team is invented. Run it with `python main.py`.
 """
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
@@ -112,14 +112,30 @@ def uk_phone(found: str) -> tuple[str, int] | None:
     return None
 
 
+def replace_phones(text: str, label: Callable[[str], str]) -> str:
+    """`text` with every UK phone number replaced by label(its normal form). Given: nothing to write.
+
+    It scans with explicit positions, not PHONE.sub: when uk_phone leaves the end of a match out, the scan goes on
+    from where the number ends, so a number written right after it, as in "07700 900123 / 024 7600 1234", is still
+    found. A match that is not a number is skipped by one character, so a number inside it is still found too.
+    """
+    pieces, position = [], 0
+    while (match := PHONE.search(text, position)) is not None:
+        found = uk_phone(match.group())
+        if found is None:
+            pieces.append(text[position : match.start() + 1])
+            position = match.start() + 1
+            continue
+        pieces.append(text[position : match.start()])
+        pieces.append(label(found[0]))
+        position = match.start() + found[1]
+    pieces.append(text[position:])
+    return "".join(pieces)
+
+
 def redact_value(text: str) -> str:
     """Step 4.4's redact_value: email addresses, then UK phone numbers, replaced by labels. Given: nothing to write."""
-
-    def phone(match: re.Match[str]) -> str:
-        found = uk_phone(match.group())
-        return match.group() if found is None else "[phone]" + match.group()[found[1] :]
-
-    return PHONE.sub(phone, EMAIL.sub("[email]", text))
+    return replace_phones(EMAIL.sub("[email]", text), lambda _: "[phone]")
 
 
 def reasons(item: Item, share: float = RANDOM_SHARE) -> list[str]:

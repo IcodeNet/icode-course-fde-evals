@@ -69,8 +69,9 @@ answer: >-
   every one has a trace: step 5.2 judges 32 WhatsApp requests while a 10% rate keeps about 6 of their traces, so the
   review queue shows the request itself, whether or not its trace was kept.
 explanation: >-
-  The trace id is random when the SDK makes it, and its rightmost 56 bits are random when the W3C random flag is
-  set (step 5.2), so the choice is a fair sample of the traffic.
+  The choice is a fair sample only when the bits it reads are random. They are when the SDK makes the trace id,
+  and in the rightmost 56 bits when an upstream system sets the W3C random flag. A trace id that arrives from an
+  upstream system without that promise may not be random in those bits: step 5.2 explains what to check.
 ```
 
 ## Further reading

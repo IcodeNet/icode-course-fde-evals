@@ -126,6 +126,8 @@ def test_the_reviewer_sees_no_phone_number_email_address_or_contact_name():
         ("Call 0770 0900 123 or 077 00 900 123", "Call [phone] or [phone]"),
         ("Call 024 7600 1234, (024) 7600 1234 or +44 24 7600 1234", "Call [phone], [phone] or [phone]"),
         ("Call 07700 900123 12 pallets", "Call [phone] 12 pallets"),
+        ("Call 07700 900123 / 024 7600 1234", "Call [phone] / [phone]"),
+        ("Call 07700 900123, 024 7600 1234 or 0116 496 0123", "Call [phone], [phone] or [phone]"),
     ],
     ids=[
         "first name",
@@ -144,6 +146,8 @@ def test_the_reviewer_sees_no_phone_number_email_address_or_contact_name():
         "other groupings",
         "landlines",
         "a count after the number",
+        "a number right after a trimmed one",
+        "three numbers in a row",
     ],
 )
 def test_each_part_of_the_name_and_each_way_of_writing_a_phone_number_is_replaced(text, seen):
