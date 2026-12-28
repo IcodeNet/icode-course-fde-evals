@@ -265,6 +265,54 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-06-drift-cost-alerts",
+      "title": "Module 6 · Drift and cost alerts",
+      "exercises": [
+        {
+          "id": "input-drift",
+          "title": "Input drift: the mix of requests",
+          "steps": [
+            "60"
+          ]
+        },
+        {
+          "id": "score-drift",
+          "title": "Score drift",
+          "steps": [
+            "62"
+          ]
+        },
+        {
+          "id": "cost-latency-from-spans",
+          "title": "Cost and latency from spans",
+          "steps": [
+            "64"
+          ]
+        },
+        {
+          "id": "burn-rate-alerts",
+          "title": "Burn-rate alerts",
+          "steps": [
+            "66"
+          ]
+        },
+        {
+          "id": "alert-rules-as-code",
+          "title": "Alert rules as tested code",
+          "steps": [
+            "68"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "69"
+          ]
+        }
+      ]
     }
   ]
 }

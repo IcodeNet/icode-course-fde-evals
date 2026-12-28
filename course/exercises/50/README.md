@@ -72,7 +72,7 @@ options:
 answer: It returns the reader's booking unchanged, keeps a score for that check with no value and the comment "the check raised KeyError", and still runs the other checks
 explanation: >-
   A broken measurement must never break the thing it measures. The score with no value shows that the check is
-  broken, and a count of them is worth an alert of its own (Module 6).
+  broken, and a count of them is worth an alert of its own, a rule like step 6.5's.
 ```
 
 ```question

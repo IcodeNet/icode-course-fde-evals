@@ -22,7 +22,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 
 - **The problem.** The judge's lenient passes look like good passes, so reviewing only low scores never finds them, and a review nobody owns is never done.
 - **Our approach.** Reasons for review in a fixed order (a failed check, a judge fail, a disagreement between them on a booking, and a random 2% share of all requests by trace id), the shortest service level of an item's reasons as its deadline, counted in clock hours and kept in UTC so a clock change cannot shorten it, an owning team per slice with no default and every missing owner named at once, and a view with UK phone numbers in the forms the tests list, email addresses, and the known contact's full name and each part of it replaced, while dates and times stay readable. Another person named in the text is caught only by the reviewer's care.
-- **In production?** Yes, in whichever tool holds the queue, such as Langfuse's annotation queues, with these rules as tested code in front of it and overdue reviews alerting their owner (Module 6).
+- **In production?** Yes, in whichever tool holds the queue, such as Langfuse's annotation queues, with these rules as tested code in front of it and overdue reviews alerting their owner through an alert rule like step 6.5's.
 
 ### 5.4 · From a reviewed failure to a golden case
 
@@ -82,4 +82,4 @@ explanation: >-
 - [W3C: Trace Context](https://www.w3.org/TR/trace-context/), the trace id every score names, and [Trace Context Level 2](https://www.w3.org/TR/trace-context-2/), whose random flag says which of its bits are random
 - [AI Agents and Evals, step 5.1](https://github.com/IcodeNet/icode-course-agents-evals/blob/main/course/exercises/50/README.md), traces, observations and scores as ideas
 
-**Next:** Module 6 watches the live scores over time: the mix of requests drifting away from the golden set, scores drifting per slice, cost and latency from the spans, and burn-rate alerts with owners. Module 6 is coming soon; [the course plan](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/docs/course-plan.md) describes it.
+**Next:** Module 6 watches the live scores over time: the mix of requests drifting away from the golden set, scores drifting per slice, cost and latency from the spans, and burn-rate alerts with owners. It starts with [step 6.1, input drift](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/course/exercises/60/README.md).

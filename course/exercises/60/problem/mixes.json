@@ -1,0 +1,7 @@
+{
+  "_about": "The mix of acme-logistics booking requests by channel. golden: the 48 cases of the booking reader's full golden set, by channel. last_month: the 30 days before this week, from step 5.1's scores, which cover every request. this_week: the last 7 days. quiet_week: a quiet week between Christmas and the new year. Every number is invented.",
+  "golden": {"email": 26, "portal": 16, "whatsapp": 6},
+  "last_month": {"email": 37200, "portal": 21000, "whatsapp": 1800},
+  "this_week": {"email": 1290, "portal": 740, "whatsapp": 347, "phone": 23},
+  "quiet_week": {"email": 410, "portal": 170, "whatsapp": 20}
+}

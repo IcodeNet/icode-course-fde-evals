@@ -1,0 +1,30 @@
+{
+  "_about": "Course 2's price file (step 6.2 of Calling frontier models in production), with the snapshot that answers the booking reader's calls listed under its own name, because a reply names the snapshot, not the alias asked for. Invented prices, per million tokens, in an invented currency called credits. They are not any provider's prices: those are on each provider's pricing page, and they change.",
+  "currency": "credits",
+  "per_million_tokens": {
+    "anthropic/claude-haiku-5-5": {
+      "input": "2",
+      "cache_write": "2.5",
+      "cache_read": "0.2",
+      "output": "10"
+    },
+    "anthropic/claude-haiku-5-5-20261201": {
+      "input": "2",
+      "cache_write": "2.5",
+      "cache_read": "0.2",
+      "output": "10"
+    },
+    "anthropic/claude-sonnet-5-6": {
+      "input": "6",
+      "cache_write": "7.5",
+      "cache_read": "0.6",
+      "output": "30"
+    },
+    "openai/gpt-6.2-sol": {
+      "input": "4",
+      "cache_write": "5",
+      "cache_read": "0.4",
+      "output": "16"
+    }
+  }
+}

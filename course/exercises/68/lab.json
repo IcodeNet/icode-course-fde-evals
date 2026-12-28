@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Alert rules as tested code",
+  "description": "Write every alert as a rule with a threshold, a minimum count, a quiet period, an owner and a runbook, refuse the set while any rule is broken, run the rules on recorded hours so one incident sends one message, and send each example request with its phone numbers and email addresses replaced by the course's shared pattern.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement rule_problems, fires and evaluate in main.py, then run the tests."
+}

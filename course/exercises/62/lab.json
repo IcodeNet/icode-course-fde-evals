@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Score drift",
+  "description": "Watch each slice's live pass rate over a rolling week against its own baseline, and call a slice worse only when the whole of Wilson's interval is below it and the window holds enough requests, without pooling the slices or inventing a baseline for a new one.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement window_totals, slice_status and score_drift in main.py, then run the tests."
+}

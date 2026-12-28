@@ -1,0 +1,35 @@
+{
+  "_about": "acme-logistics' alert rules, kept beside the code and changed by pull request like it. The runbook addresses are on example.org, a domain reserved for examples, so they lead nowhere: a team puts its own runbook pages there.",
+  "rules": [
+    {
+      "name": "whatsapp-quality",
+      "signal": "whatsapp.pass_rate.24h",
+      "comparison": "below",
+      "threshold": 0.85,
+      "minimum": 30,
+      "quiet_minutes": 720,
+      "owner": "whatsapp-pilot",
+      "runbook": "https://runbooks.example.org/acme/whatsapp-quality"
+    },
+    {
+      "name": "quality-fast-burn",
+      "signal": "quality.burn.1h",
+      "comparison": "above",
+      "threshold": 14.4,
+      "minimum": 100,
+      "quiet_minutes": 60,
+      "owner": "planning-desk",
+      "runbook": "https://runbooks.example.org/acme/quality-fast-burn"
+    },
+    {
+      "name": "slow-requests",
+      "signal": "latency.p95_ms.1h",
+      "comparison": "above",
+      "threshold": 8000,
+      "minimum": 50,
+      "quiet_minutes": 240,
+      "owner": "platform-team",
+      "runbook": "https://runbooks.example.org/acme/slow-requests"
+    }
+  ]
+}
