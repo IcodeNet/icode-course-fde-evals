@@ -118,6 +118,7 @@ def test_a_new_judge_is_accepted_slice_by_slice_again():
     assert change_problems(change.model_copy(update={"model": "  "}), SPEC, SETS) == ["CHG-004 gives no model"]
     assert change_problems(change.model_copy(update={"model": ""}), SPEC, SETS) == ["CHG-004 gives no model"]
     assert change_problems(change.model_copy(update={"rubric": " "}), SPEC, SETS) == ["CHG-004 gives no rubric"]
+    assert change_problems(change.model_copy(update={"rubric": ""}), SPEC, SETS) == ["CHG-004 gives no rubric"]
     model = CHANGES["CHG-003"]
     assert change_problems(model.model_copy(update={"model": None}), SPEC, SETS) == ["CHG-003 gives no model"]
     assert change_problems(model.model_copy(update={"model": "  "}), SPEC, SETS) == ["CHG-003 gives no model"]

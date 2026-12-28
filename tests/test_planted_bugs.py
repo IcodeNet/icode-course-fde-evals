@@ -2122,6 +2122,18 @@ PLANTED = [
         '        if change.model == "":\n',
     ),
     (
+        "70",
+        "a hash that is not hex at all gets the message for a missing reference",
+        'MALFORMED = re.compile(r"eval spec (\\S+) version (\\d+), SHA-256 \\S+")\n',
+        'MALFORMED = re.compile(r"eval spec (\\S+) version (\\d+), SHA-256 [0-9A-Fa-f]+")\n',
+    ),
+    (
+        "74",
+        "an empty judge rubric is accepted",
+        "        if change.rubric is not None and not change.rubric.strip():\n",
+        "        if change.rubric and not change.rubric.strip():\n",
+    ),
+    (
         "74",
         "a judge rubric of only spaces is accepted",
         "        if change.rubric is not None and not change.rubric.strip():\n",

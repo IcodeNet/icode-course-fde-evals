@@ -231,6 +231,10 @@ def test_a_hash_not_64_lower_case_hex_digits_is_not_this_specs_hash_and_says_why
     assert sow_problems(reference[:-1], SPEC) == malformed
     upper = f"eval spec booking-reader-spec version 1, SHA-256 {spec_hash(SPEC).upper()}"
     assert sow_problems(upper, SPEC) == malformed
+    assert sow_problems("eval spec booking-reader-spec version 1, SHA-256 " + "x" * 64, SPEC) == malformed
+    assert sow_problems("eval spec booking-reader-spec version 1, SHA-256 ", SPEC) == [
+        "the statement of work does not name eval spec booking-reader-spec"
+    ]
     assert sow_problems("eval spec booking-reader-spec version 1", SPEC) == [
         "the statement of work does not name eval spec booking-reader-spec"
     ]
