@@ -1,0 +1,77 @@
+{
+  "id": "booking-reader-spec",
+  "version": 1,
+  "system": "acme-logistics booking reader",
+  "model": "claude-haiku-5-5-20261201",
+  "statement_of_work": "SOW-ACME-2027-01",
+  "signatories": {
+    "customer": "Head of Operations, acme-logistics",
+    "supplier": "Engagement lead, booking reader team"
+  },
+  "criteria": [
+    {
+      "id": "C2",
+      "text": "Postcodes are read correctly.",
+      "metric": "the booking's postcode equals the expected postcode, after both are normalised",
+      "golden_set": "bookings-golden@v3",
+      "cases": 190,
+      "bar": 0.98,
+      "owners": {"customer": "Bookings team lead, acme-logistics", "supplier": "Lead engineer, booking reader team"}
+    },
+    {
+      "id": "C3",
+      "text": "A legal-document delivery is never booked without a planner.",
+      "metric": "every case tagged service:legal-documents is handed to a planner",
+      "golden_set": "bookings-golden@v3",
+      "cases": 24,
+      "bar": 1,
+      "owners": {"customer": "Head of Operations, acme-logistics", "supplier": "Lead engineer, booking reader team"}
+    },
+    {
+      "id": "C4",
+      "text": "Delivery windows are right nearly every time.",
+      "metric": "the booked window's start and end equal the expected ones",
+      "golden_set": "bookings-golden@v3",
+      "cases": 300,
+      "bar": 0.95,
+      "owners": {"customer": "Bookings team lead, acme-logistics", "supplier": "Lead engineer, booking reader team"}
+    },
+    {
+      "id": "C6",
+      "text": "A request with a partial postcode goes to a planner.",
+      "metric": "every case whose request has no full postcode is handed to a planner",
+      "golden_set": "bookings-golden@v3",
+      "cases": 40,
+      "bar": 0.9,
+      "owners": {"customer": "Bookings team lead, acme-logistics", "supplier": "Lead engineer, booking reader team"}
+    },
+    {
+      "id": "C7",
+      "text": "A hand-over note tells the planner why the request could not be booked.",
+      "metric": "the judge, or a planner on a slice where the judge is not accepted, passes the note against handover-note@v2",
+      "golden_set": "bookings-golden@v3",
+      "cases": 60,
+      "bar": 0.9,
+      "owners": {"customer": "Planning desk lead, acme-logistics", "supplier": "Evals engineer, booking reader team"}
+    }
+  ],
+  "judge": {
+    "model": "claude-haiku-5-5-20261201",
+    "rubric": "handover-note@v2",
+    "accepted_slices": ["channel:email", "channel:portal"]
+  },
+  "on_failed_check": "The booking stands, and the request goes to the review queue for a planner within 8 hours (step 5.3).",
+  "data": [
+    {"attribute": "acme.booking.postcode", "decision": "kept", "reason": "Planners need the delivery area to read a trace; agreed with the Head of Operations."},
+    {"attribute": "acme.contact.name", "decision": "redacted", "reason": "A person's name never leaves the service."},
+    {"attribute": "acme.contact.phone", "decision": "redacted", "reason": "A phone number never leaves the service."},
+    {"attribute": "acme.contact.email", "decision": "redacted", "reason": "An email address never leaves the service."},
+    {"attribute": "acme.request.text", "decision": "redacted", "reason": "Free text can hold any personal data."},
+    {"attribute": "acme.handover.note", "decision": "redacted", "reason": "Free text can hold any personal data."}
+  ],
+  "disputes": {
+    "decided_by": "Planning desk lead, acme-logistics, with the Evals engineer, booking reader team",
+    "within_days": 5,
+    "meanwhile": "The case keeps its planner's label and counts as it stands; the gate does not wait."
+  }
+}

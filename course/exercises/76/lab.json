@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Quality after go-live",
+  "description": "Write service levels for quality per slice, measured each week, Monday to Sunday, on the live scores of every request and never on the golden set, with a minimum count, an owner and agreed actions when a level is missed: a written review, then the slice handed to planners after a second missed week in a row.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement level_problems, week_status, actions and weekly_report in main.py, then run the tests."
+}

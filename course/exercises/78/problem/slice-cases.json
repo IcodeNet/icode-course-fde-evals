@@ -1,0 +1,11 @@
+{
+  "_about": "How many cases of bookings-golden@v3 serve each criterion on each slice, as step 1.2's coverage counts them. They add up to the spec's cases for each criterion. Invented.",
+  "set": "bookings-golden@v3",
+  "cases": {
+    "C2": {"channel:email": 80, "channel:portal": 70, "channel:whatsapp": 40},
+    "C3": {"channel:email": 10, "channel:portal": 10, "channel:whatsapp": 4},
+    "C4": {"channel:email": 130, "channel:portal": 120, "channel:whatsapp": 50},
+    "C6": {"channel:email": 15, "channel:portal": 10, "channel:whatsapp": 15},
+    "C7": {"channel:email": 25, "channel:portal": 20, "channel:whatsapp": 15}
+  }
+}

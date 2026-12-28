@@ -88,4 +88,4 @@ explanation: >-
 - [AI Agents and Evals, step 5.2](https://github.com/IcodeNet/icode-course-agents-evals/blob/main/course/exercises/51/README.md), cost and latency as ideas
 - [Course 2, step 6.2](https://github.com/IcodeNet/icode-course-fde-models/blob/main/course/exercises/62/README.md), the cost ledger and the price file step 6.3 reads
 
-**Next:** Module 7 writes, with the customer, what is promised and how both sides know it is kept: the eval spec, the acceptance run and its report, change control, service levels for quality after go-live from this module's live scores, and what evals cannot promise. Module 7 is coming soon; [the course plan](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/docs/course-plan.md) describes it.
+**Next:** Module 7 writes, with the customer, what is promised and how both sides know it is kept: the eval spec, the acceptance run and its report, change control, service levels for quality after go-live from this module's live scores, and what evals cannot promise. It starts with [step 7.1, the eval spec](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/course/exercises/70/README.md).

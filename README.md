@@ -54,7 +54,12 @@ Every lesson connects a concept, the theory with links to official sources, chec
 | 6.4 | Burn-rate alerts | An error budget and a cost budget, and the Google SRE workbook's rules on how fast each is used, over a long and a short window together | Thresholds, windows, two burn rates and the rules that fire | Written |
 | 6.5 | Alert rules as tested code | Rules with a threshold, a minimum count, a quiet period, an owner and a runbook, checked when loaded and run on recorded hours, with examples redacted | A rule check, a firing test and an evaluator that sends at most one message per quiet period, counted from the last message, reminders included | Written |
 | 6.6 | Recap | What Module 6 solved | | Written |
-| 7 | Evals as the contract | The eval spec, the acceptance run and its report, change control, quality after go-live, and what evals cannot promise | | Coming soon |
+| 7.1 | The eval spec | The criteria, set versions, bars, owners on both sides, the judge's slices, the data that leaves the service and the rule for disputes, in one versioned file named by the statement of work | A schema check, checks across files, a SHA-256 of the spec and a check of the statement of work | Written |
+| 7.2 | The acceptance run and its report | One run on the agreed commit and set version, and a report with each criterion's interval, bar and met, not met or not shown in words, and every failure by slice | A check of the run, a result per criterion, failures by slice and the report the customer signs | Written |
+| 7.3 | Change control | A new bar, set version, model or judge approved by both owners and applied as a new spec version, with every report saying which version it measured | A change check, the next spec version with its decision, and the report's first line | Written |
+| 7.4 | Quality after go-live | Service levels per slice on live traffic, never the golden set, measured each week, with a review after a missed week and the slice handed to planners after two | A level check, a week's result, the agreed actions and a weekly report | Written |
+| 7.5 | What evals cannot promise | The limits of the evidence, in the spec and in every report: thin slices, a bar of 1, slices where the judge does not count, requests never seen, and what a passing gate does not say | Four kinds of limit and the customer's report with every one of them | Written |
+| 7.6 | Recap | What Module 7 solved | | Written |
 | 8 | Capstone (advanced) | The acme-logistics AI quality gate | | Coming soon |
 
 The # column is the step number that the workshop shows: the module, a dot, and the step's place in the module.

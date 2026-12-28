@@ -1,0 +1,10 @@
+{
+  "_about": "Live requests per slice over the 28 days to 7 February 2027, from the live scores of step 5.1. Invented.",
+  "days": 28,
+  "requests": {
+    "channel:email": 18295,
+    "channel:portal": 12538,
+    "channel:whatsapp": 1254,
+    "channel:phone": 199
+  }
+}

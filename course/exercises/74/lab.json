@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Change control",
+  "description": "Make every new bar, set version, model or judge a change request with a reason and the approval of both people who answer for what it touches, apply it as a new version of the eval spec with its decision in the spec's history, accept a new judge slice by slice again, and make every report say which spec version it measured and when that is not the version in force.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement change_problems, apply_change and spec_notice in main.py, then run the tests."
+}

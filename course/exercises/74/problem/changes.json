@@ -1,0 +1,50 @@
+{
+  "_about": "Change requests to eval spec booking-reader-spec after version 1 was signed, in the order they were decided. Invented.",
+  "changes": [
+    {
+      "id": "CHG-001",
+      "kind": "bar",
+      "criterion": "C6",
+      "bar": 0.85,
+      "reason": "C6 is not met in the acceptance run; the supplier asks for a lower bar.",
+      "approvals": [{"name": "Lead engineer, booking reader team", "on": "2027-02-10"}],
+      "on": "2027-02-10"
+    },
+    {
+      "id": "CHG-002",
+      "kind": "set",
+      "criterion": "C2",
+      "golden_set": "bookings-golden@v4",
+      "cases": 240,
+      "reason": "C2 is not shown on 190 cases; bookings-golden@v4 adds 50 postcode cases from the review queue, labelled by planners.",
+      "approvals": [
+        {"name": "Bookings team lead, acme-logistics", "on": "2027-02-15"},
+        {"name": "Lead engineer, booking reader team", "on": "2027-02-15"}
+      ],
+      "on": "2027-02-15"
+    },
+    {
+      "id": "CHG-003",
+      "kind": "model",
+      "model": "claude-haiku-5-5-20270301",
+      "reason": "The provider retires the December snapshot; the new one passes the gate on bookings-golden@v4.",
+      "approvals": [
+        {"name": "Head of Operations, acme-logistics", "on": "2027-03-08"},
+        {"name": "Engagement lead, booking reader team", "on": "2027-03-08"}
+      ],
+      "on": "2027-03-08"
+    },
+    {
+      "id": "CHG-004",
+      "kind": "judge",
+      "model": "claude-haiku-5-5-20270301",
+      "accepted_slices": ["channel:portal"],
+      "reason": "The judge moves to the new snapshot; its regression set (step 2.3) shows it more lenient on email, so email notes go to planners.",
+      "approvals": [
+        {"name": "Head of Operations, acme-logistics", "on": "2027-03-10"},
+        {"name": "Engagement lead, booking reader team", "on": "2027-03-10"}
+      ],
+      "on": "2027-03-10"
+    }
+  ]
+}

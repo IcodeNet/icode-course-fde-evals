@@ -66,8 +66,14 @@ Every folder ID this course uses, with its learner number. Add a line when a ste
 | `66` | 6.4 | Burn-rate alerts |
 | `68` | 6.5 | Alert rules as tested code |
 | `69` | 6.6 | Recap: what we learned (Module 6) |
+| `70` | 7.1 | The eval spec |
+| `72` | 7.2 | The acceptance run and its report |
+| `74` | 7.3 | Change control |
+| `76` | 7.4 | Quality after go-live |
+| `78` | 7.5 | What evals cannot promise |
+| `79` | 7.6 | Recap: what we learned (Module 7) |
 
-The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `21`, `23`, `25`, `27`, `28`, `31`, `33`, `35`, `37`, `38`, `41`, `43`, `45`, `47`, `51`, `53`, `55`, `57`, `58`, `61`, `63`, `65` and `67` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 7 and 8, which are coming soon; they are reserved here as each module is written.
+The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `21`, `23`, `25`, `27`, `28`, `31`, `33`, `35`, `37`, `38`, `41`, `43`, `45`, `47`, `51`, `53`, `55`, `57`, `58`, `61`, `63`, `65`, `67`, `71`, `73`, `75` and `77` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Module 8, which is coming soon; they are reserved here when it is written.
 
 ## Plan the course
 

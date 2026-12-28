@@ -1,0 +1,17 @@
+{
+  "_about": "The registry of golden set versions: step 1.4's hash of each version, and how many of its cases serve each criterion. Invented.",
+  "sets": {
+    "bookings-golden@v2": {
+      "hash": "a83f10c6d2e4",
+      "criteria": {"C2": 150, "C3": 20, "C4": 240, "C6": 30, "C7": 48}
+    },
+    "bookings-golden@v3": {
+      "hash": "e19c47b02d5a",
+      "criteria": {"C2": 190, "C3": 24, "C4": 300, "C6": 40, "C7": 60}
+    },
+    "bookings-golden@v4": {
+      "hash": "7a2d90e5c3f1",
+      "criteria": {"C2": 240, "C3": 24, "C4": 300, "C6": 40, "C7": 60}
+    }
+  }
+}
