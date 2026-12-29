@@ -39,7 +39,7 @@ def test_each_module_owns_its_block_of_ids_and_ends_with_its_recap():
     for number, module in enumerate(course()["modules"]):
         assert module["title"].startswith(f"Module {number} · "), module["title"]
         steps = [step for exercise in module["exercises"] for step in exercise["steps"]]
-        # Only written modules are listed; the plan, the README and step 0.1 name the ones coming soon.
+        # Only written modules are listed; a module not yet written is described in the course plan.
         title = module["title"].lower()
         assert steps and "planned" not in title and "coming soon" not in title, module["title"]
         assert all(step[0] == str(number) for step in steps), module["title"]
@@ -263,3 +263,25 @@ def test_every_recorded_reply_has_the_shape_the_sdk_reads(step):
         else:
             assert reply["body"]["type"] == "error" and reply["body"]["error"]["type"], f"{step}: {name}"
         assert reply.get("headers", {}).get("request-id", "req_acme_").startswith("req_acme_"), f"{step}: {name}"
+
+
+def text_files():
+    for folder in ("course/exercises", "docs", "tests", "README.md", "AGENTS.md"):
+        base = ROOT / folder
+        for path in [base] if base.is_file() else base.rglob("*"):
+            if (
+                path.is_file()
+                and path.suffix in {".py", ".json", ".md", ".ini", ".toml"}
+                and "__pycache__" not in path.parts
+            ):
+                yield path
+
+
+def test_no_text_names_a_course_or_module_planned_or_coming_soon():
+    # The wording rule in AGENTS.md: never "planned" or "coming soon"; link the course, module or step instead.
+    # AGENTS.md itself states the rule, so it is the one file that may hold the words.
+    for path in text_files():
+        if path.name in {"AGENTS.md", "test_steps.py"}:
+            continue
+        text = path.read_text(encoding="utf-8")
+        assert not re.search(r"\b(planned|coming soon)\b", text, re.IGNORECASE), path.relative_to(ROOT)
