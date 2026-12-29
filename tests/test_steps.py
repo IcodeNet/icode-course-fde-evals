@@ -10,6 +10,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 EXERCISES = ROOT / "course" / "exercises"
+# A module, course, step or project is never called "planned" or "coming soon" (the wording rule in AGENTS.md);
+# one pattern serves the module titles and the text check. The words are matched whole, so "Unplanned" passes.
+NOT_WRITTEN = re.compile(r"\b(planned|coming\s+soon)\b", re.IGNORECASE)
 HANDS_ON = sorted(path.name for path in EXERCISES.iterdir() if (path / "problem" / "test_main.py").exists())
 # Each file in a step stays under this size, so the workshop's editor and the engine's checks handle it.
 MAX_FILE_BYTES = 100_000
@@ -40,8 +43,7 @@ def test_each_module_owns_its_block_of_ids_and_ends_with_its_recap():
         assert module["title"].startswith(f"Module {number} · "), module["title"]
         steps = [step for exercise in module["exercises"] for step in exercise["steps"]]
         # Only written modules are listed; a module not yet written is described in the course plan.
-        title = module["title"].lower()
-        assert steps and "planned" not in title and "coming soon" not in title, module["title"]
+        assert steps and not NOT_WRITTEN.search(module["title"]), module["title"]
         assert all(step[0] == str(number) for step in steps), module["title"]
         assert steps == sorted(steps) and steps[-1] == f"{number}9", module["title"]
         assert lab(steps[-1]).get("isRecap") is True
@@ -279,9 +281,9 @@ def text_files():
 
 def test_no_text_names_a_course_or_module_planned_or_coming_soon():
     # The wording rule in AGENTS.md: never "planned" or "coming soon"; link the course, module or step instead.
-    # AGENTS.md itself states the rule, so it is the one file that may hold the words.
+    # The root AGENTS.md and this file state the rule, so they are the only files that may hold the words.
+    exempt = {ROOT / "AGENTS.md", ROOT / "tests" / "test_steps.py"}
     for path in text_files():
-        if path.name in {"AGENTS.md", "test_steps.py"}:
+        if path in exempt:
             continue
-        text = path.read_text(encoding="utf-8")
-        assert not re.search(r"\b(planned|coming soon)\b", text, re.IGNORECASE), path.relative_to(ROOT)
+        assert not NOT_WRITTEN.search(path.read_text(encoding="utf-8")), path.relative_to(ROOT)
