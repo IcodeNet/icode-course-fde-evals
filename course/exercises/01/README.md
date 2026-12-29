@@ -56,13 +56,13 @@ How they differ:
 | Course | What it adds | Status |
 |---|---|---|
 | 1. [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python) | Projects, checks, validation, tests, calls to other systems and a service | Written |
-| 2. [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models) | Calling hosted models safely, tested on recorded replies | Being written |
-| 3. [MCP servers and agent skills for customer systems](https://github.com/IcodeNet/icode-course-fde-agents) | Giving agents safe access to a customer's systems | Coming soon |
-| 4. [Retrieval in the enterprise](https://github.com/IcodeNet/icode-course-fde-retrieval) | Finding the right passage in a customer's own documents | Coming soon |
+| 2. [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models) | Calling hosted models safely, tested on recorded replies | Written |
+| 3. [MCP servers and agent skills for customer systems](https://github.com/IcodeNet/icode-course-fde-agents) | Giving agents safe access to a customer's systems | Written |
+| 4. [Retrieval in the enterprise](https://github.com/IcodeNet/icode-course-fde-retrieval) | Finding the right passage in a customer's own documents | Written |
 | **5. Eval gates and production monitoring (this course)** | Proving the system works before release, and watching it after | Written |
-| 6. [Data pipelines for AI](https://github.com/IcodeNet/icode-course-fde-data) | Moving and preparing a customer's data for AI | Coming soon |
-| 7. [Ship it in the customer's environment](https://github.com/IcodeNet/icode-course-fde-ship) | Containers and deployment where the customer runs things | Coming soon |
-| 8. [The field engagement capstone](https://github.com/IcodeNet/icode-course-fde-capstone) | A whole engagement, from first meeting to handover | Coming soon |
+| 6. [Data pipelines for AI](https://github.com/IcodeNet/icode-course-fde-data) | Moving and preparing a customer's data for AI | Modules 0 to 6 written; Modules 7 and 8 coming soon, [its plan](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md) |
+| 7. [Ship it in the customer's environment](https://github.com/IcodeNet/icode-course-fde-ship) | Containers and deployment where the customer runs things | Written |
+| 8. [The field engagement capstone](https://github.com/IcodeNet/icode-course-fde-capstone) | A whole engagement, from first meeting to handover | Written |
 
 Between courses 2 and 3 the track runs through [LangChain and LangGraph](https://github.com/IcodeNet/langchain-langgraph-course), whose lessons 13 (testing and evaluation) and 14 (observability) are where you first test and trace an agent; this course takes those ideas into production for a customer. [Langfuse 101](https://github.com/IcodeNet/langfuse-101) teaches the Langfuse product in depth; this course uses Langfuse only as one place to send traces, and never needs it. After this course, [course 6, Data pipelines for AI](https://github.com/IcodeNet/icode-course-fde-data) feeds the same systems with a customer's data, and [course 8, The field engagement capstone](https://github.com/IcodeNet/icode-course-fde-capstone) writes its success criteria as evals from the first meeting.
 
