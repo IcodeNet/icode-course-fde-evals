@@ -23,7 +23,7 @@ Step 0.2 also shows a second kind of gap: whole slices of real traffic (WhatsApp
 | `criteria` | At least one | What the case is evidence for |
 | `labelled_by` | `planner` or `engineer` | Who decided the expected answer, so the customer can see which cases its experts confirmed |
 
-Some rules involve more than one field: a booking needs a postcode and a whole window that ends after it starts, and a hand-over has none of them. A field type cannot say that, so `Expected` runs `booking_problems` in a model validator, after the fields are read ([Pydantic: model validators](https://docs.pydantic.dev/latest/concepts/validators/#model-validators)). A `ValueError` raised there becomes a validation error on `expected`.
+Some rules involve more than one field: a booking needs a postcode and a whole window that ends after it starts, and a hand-over has none of them. A field type cannot say that, so `Expected` runs `booking_problems` in a model validator, after the fields are read ([Pydantic: model validators](https://pydantic.dev/docs/validation/latest/concepts/validators/)). A `ValueError` raised there becomes a validation error on `expected`.
 
 **One error per problem, with where it is.** `ValidationError.errors()` lists every problem, each with a `loc` (the path to the field, such as `("tags", 0)`) and a `msg`. Writing each as `line 3: tags.0: <msg>` tells the person editing the file exactly what to fix, all at once, instead of one problem per run.
 
