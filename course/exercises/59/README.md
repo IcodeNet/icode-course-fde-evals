@@ -76,7 +76,7 @@ explanation: >-
 
 ## Further reading
 
-- [Langfuse: custom scores](https://langfuse.com/docs/evaluation/evaluation-methods/custom-scores), a score's name, value, trace id and comment
+- [Langfuse: custom scores](https://langfuse.com/docs/evaluation/evaluation-methods/scores-via-sdk), a score's name, value, trace id and comment
 - [Langfuse: annotation queues](https://langfuse.com/docs/evaluation/evaluation-methods/annotation-queues), review queues for domain experts inside Langfuse
 - [Langfuse 101, lesson 12](https://github.com/IcodeNet/langfuse-101/tree/main/12-evaluations-scores), [lesson 14](https://github.com/IcodeNet/langfuse-101/tree/main/14-evaluation) and [lesson 16](https://github.com/IcodeNet/langfuse-101/tree/main/16-user-feedback-loop): scores, evaluators and the feedback loop with Langfuse's SDK
 - [W3C: Trace Context](https://www.w3.org/TR/trace-context/), the trace id every score names, and [Trace Context Level 2](https://www.w3.org/TR/trace-context-2/), whose random flag says which of its bits are random
