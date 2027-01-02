@@ -72,7 +72,7 @@ explanation: >-
 ## Further reading
 
 - [Anthropic: structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs), the `output_config` schema the judge's request sends
-- [Anthropic: models overview](https://platform.claude.com/docs/en/about-claude/models/overview), aliases and dated snapshots
+- [Anthropic: models overview](https://platform.claude.com/docs/en/models/overview), aliases and dated snapshots
 - [AI Agents and Evals, step 4.2: calibration and agreement](https://github.com/IcodeNet/icode-course-agents-evals/blob/main/course/exercises/41/README.md), the confusion matrix and Cohen's kappa
 - [Course 2, Module 6: tokens and money](https://github.com/IcodeNet/icode-course-fde-models/blob/main/course/exercises/60/README.md), counting, a ledger and budgets
 
